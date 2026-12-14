@@ -1,0 +1,59 @@
+// Guarda la app completa para abrirla sin conexión.
+// VERSION y ARCHIVOS los escribe `npm run sellar`: no los edites a mano.
+const VERSION = '547815221f';
+const ARCHIVOS = [
+  './',
+  'index.html',
+  'estilos.css',
+  'app.js',
+  'manifest.json',
+  'datos/db.js',
+  'datos/esquema.js',
+  'datos/perfil.js',
+  'datos/respaldo.js',
+  'fuentes/cinzel.woff2',
+  'fuentes/inter.woff2',
+  'iconos/icono-192.png',
+  'iconos/icono-512.png',
+  'iconos/icono-maskable-512.png',
+  'pantallas/ajustes.js',
+  'pantallas/hoy.js',
+  'pantallas/pendiente.js',
+  'pantallas/ui.js',
+];
+
+// GitHub Pages comparte el dominio entre todos los proyectos: solo se tocan
+// las cachés con este prefijo, para no borrar las de las otras apps.
+const PREFIJO = 'metanoia-';
+const CACHE = PREFIJO + VERSION;
+
+self.addEventListener('install', (evento) => {
+  evento.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    // 'reload' evita guardar copias viejas de la caché HTTP.
+    await cache.addAll(ARCHIVOS.map((ruta) => new Request(ruta, { cache: 'reload' })));
+  })());
+});
+
+self.addEventListener('activate', (evento) => {
+  evento.waitUntil((async () => {
+    for (const nombre of await caches.keys()) {
+      if (nombre.startsWith(PREFIJO) && nombre !== CACHE) await caches.delete(nombre);
+    }
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('message', (evento) => {
+  if (evento.data === 'activar') self.skipWaiting();
+});
+
+self.addEventListener('fetch', (evento) => {
+  const { request } = evento;
+  if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return;
+  evento.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const guardado = await cache.match(request.mode === 'navigate' ? './' : request);
+    return guardado ?? fetch(request);
+  })());
+});
