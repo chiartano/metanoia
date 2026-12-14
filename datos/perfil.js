@@ -1,3 +1,4 @@
+import { CONFIG } from '../reglas/config.js';
 import { guardar, leer } from './db.js';
 
 const ID = 'perfil';
@@ -5,7 +6,7 @@ const ID = 'perfil';
 const INICIAL = {
   id: ID,
   nombre: '',
-  hora_cofre: '21:00',
+  hora_cofre: CONFIG.cofre.hora_por_defecto,
   atributos_foco: [],
   hardcore: { racha_cero: false, abandono_pierde: false, apuestas: false, sin_cambio: false },
   ia_activa: true,

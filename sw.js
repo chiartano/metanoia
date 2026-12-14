@@ -1,6 +1,6 @@
 // Guarda la app completa para abrirla sin conexión.
 // VERSION y ARCHIVOS los escribe `npm run sellar`: no los edites a mano.
-const VERSION = '547815221f';
+const VERSION = '01621966d4';
 const ARCHIVOS = [
   './',
   'index.html',
@@ -20,6 +20,15 @@ const ARCHIVOS = [
   'pantallas/hoy.js',
   'pantallas/pendiente.js',
   'pantallas/ui.js',
+  'reglas/azar.js',
+  'reglas/botin.js',
+  'reglas/config.js',
+  'reglas/fecha.js',
+  'reglas/jefes.js',
+  'reglas/niveles.js',
+  'reglas/racha.js',
+  'reglas/seleccion.js',
+  'reglas/xp.js',
 ];
 
 // GitHub Pages comparte el dominio entre todos los proyectos: solo se tocan

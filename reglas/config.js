@@ -1,0 +1,99 @@
+// Todos los números del juego. Cambiar un valor aquí cambia el comportamiento
+// sin tocar ningún otro archivo. Las probabilidades van en porcentaje y suman 100.
+export const CONFIG = {
+  dia: {
+    hora_cambio: 4, // Lo que se hace antes de esta hora cuenta para el día anterior.
+    dias_para_evitada: 2,
+  },
+
+  xp: {
+    inicio: 30,
+    sesion: { 10: 16, 25: 40, 50: 80 }, // Minutos del temporizador: XP.
+    mision: { facil: 15, media: 30, dura: 60 },
+    factor_golpe: 2.5, // XP de un golpe = XP de su dificultad × este factor.
+    rescate: 10,
+    primer_golpe: 20,
+    primer_golpe_hasta: 11, // Hora límite del primer golpe del día.
+    bienvenida: 100,
+  },
+
+  tickets: {
+    inicio_evitada: 1,
+    golpe: 1,
+  },
+
+  multiplicadores: {
+    evitacion_por_dia: 0.1,
+    evitacion_tope: 3,
+    combo: [1, 1.1, 1.2, 1.3], // 1.er inicio, 2.º, 3.º, 4.º en adelante.
+    racha_por_dia: 0.02,
+    racha_tope: 0.3,
+    racha_tope_hardcore: 0.5,
+    hardcore: 1.15,
+    enfurecido: 1.5,
+    regreso: 2,
+    critico: 2,
+  },
+
+  // Por atributo y por día. Después del último tramo se aplica `resto`.
+  decrecientes: {
+    tramos: [
+      { xp: 150, cuenta: 1 },
+      { xp: 150, cuenta: 0.5 },
+    ],
+    resto: 0.2,
+  },
+
+  niveles: {
+    general: { base: 150, exponente: 1.7 },
+    atributo: { base: 100, exponente: 1.6 },
+    regalo: 0.1, // Parte de la barra que llega llena al subir de nivel.
+  },
+
+  racha: {
+    dias_por_escudo: 7,
+    escudos_maximo: 2,
+    factor_sin_escudo: 0.5,
+    dias_para_regreso: 2,
+  },
+
+  botin: [
+    { tipo: 'xp', cantidad: 10, probabilidad: 60 },
+    { tipo: 'xp', cantidad: 25, probabilidad: 25 },
+    { tipo: 'ticket', cantidad: 1, probabilidad: 10 },
+    { tipo: 'critico', cantidad: 1, probabilidad: 4 },
+    { tipo: 'fragmento', cantidad: 1, probabilidad: 1 },
+  ],
+
+  cofre: {
+    hora_por_defecto: '21:00',
+    // Del más raro al más común: el legendario ocupa las tiradas más bajas y el común,
+    // lo que queda hasta 100. Si cambias una probabilidad, ajusta también la del común.
+    rarezas: [
+      { rareza: 'legendario', probabilidad: 1, xp: 800, tickets: 3, fragmentos: 0, titulos: 1 },
+      { rareza: 'epico', probabilidad: 7, xp: 300, tickets: 2, fragmentos: 1, titulos: 0 },
+      { rareza: 'raro', probabilidad: 22, xp: 120, tickets: 1, fragmentos: 0, titulos: 0 },
+      { rareza: 'comun', probabilidad: 70, xp: 50, tickets: 0, fragmentos: 0, titulos: 0 },
+    ],
+    piedad: 60, // El cofre número 60 sin legendario lo garantiza.
+    margen_casi: 1, // Distancia al legendario para anunciar «Casi legendario».
+    fragmentos_por_titulo: 3,
+  },
+
+  jefes: {
+    pospuesta_para_proponer: 3,
+    dias_para_proponer_dura: 5,
+    golpes_minimo: 3,
+    golpes_maximo: 6,
+    vida: 100,
+    dias_enfurecido: 7,
+    pago_apuesta: 3,
+  },
+
+  seleccion: {
+    candidatas: 5,
+    dificultad: { facil: 1, media: 1.5, dura: 2.5 },
+    golpe: 2,
+    foco: 1.2,
+  },
+};

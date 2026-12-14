@@ -10,6 +10,30 @@ La especificación es el PDF de esta carpeta. Se construye un hito a la vez.
 
 ## Hito 0. Base
 
-- [ ] Se instala en un teléfono Android desde GitHub Pages. *Falta publicarla.*
-- [ ] Abre sin conexión. *Probado en el navegador del computador; falta en el teléfono.*
-- [ ] Exportar, borrar los datos e importar recupera todo. *Probado en el navegador del computador; falta en el teléfono.*
+Publicada en https://chiartano.github.io/metanoia/. Probada por Andrés en su Android el 14 de diciembre de 2026.
+
+- [x] Se instala en un teléfono Android desde GitHub Pages.
+- [x] Abre sin conexión.
+- [x] Exportar, borrar los datos e importar recupera todo.
+
+## Hito 1. Motor de reglas
+
+- [x] Las pruebas cubren XP con cada multiplicador, rendimientos decrecientes, curva de niveles, racha y escudos, botín y cofre con generador aleatorio fijo, piedad y selección ponderada.
+- [x] Cambiar un número en `config.js` cambia el comportamiento sin tocar otro archivo.
+
+### Decisiones sobre puntos abiertos de la especificación
+
+Aprobadas por Andrés el 14 de diciembre de 2026:
+
+1. La XP del botín, el cofre y los regalos es fija: sin multiplicadores y solo para el nivel general.
+2. Los rendimientos decrecientes reducen tanto el atributo como el nivel general.
+3. Una sesión completa paga 16, 40 u 80 XP por 10, 25 o 50 minutos.
+4. Hay una segunda tirada de botín al terminar, con «Hecho» o «Avancé».
+5. El día cambia a las 4 a. m.
+
+Detalles de implementación:
+
+- Cada evento guarda `xp_final` (la fórmula) y `xp_contada` (lo que suma a los niveles). Así, cambiar `config.js` no altera la XP ya ganada.
+- Los días perdidos guardan si se usó escudo y si «racha a cero» estaba activo. Así, cambiar Hardcore no reescribe la racha pasada.
+- El cofre de un jefe no avanza ni reinicia el contador de piedad.
+- Derrotar al jefe el mismo día de la fecha gana la apuesta.
