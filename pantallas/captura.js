@@ -37,7 +37,7 @@ export async function mostrar({ hoy }) {
 
   const lista = el('ul', { class: 'lista' });
   const ayuda = el('p', { id: 'captura-ayuda', class: 'ayuda' });
-  const guardar = el('button', { class: 'boton boton-oro' });
+  const guardar = el('button', { class: 'boton boton-luz' });
 
   function pintar() {
     const actuales = misiones();

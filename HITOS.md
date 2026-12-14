@@ -59,5 +59,10 @@ Andrés pidió una identidad visual propia y menos decisiones por paso.
 - El primer jefe nace con 3 golpes generales. Dividirlo a medida llega con la pantalla Jefes (hito 6).
 - El plan de una misión dura se elige con un toque. La acción siempre es entrar a la mazmorra.
 - La captura es una sola pantalla: lo escrito se clasifica solo y corregirlo es opcional.
-- Hoy es una puerta que se abre más con cada inicio evitado de la semana. El dorado es luz: solo marca lo ganado o lo que hay que hacer.
+- Hoy es una puerta que se abre más con cada inicio evitado de la semana.
+- **Color, distinto de la especificación:** Andrés descartó el negro azulado con dorado por sobreexplotado. La paleta parte de una idea, el musgo crece sobre lo que se deja quieto, y de la combinación 348 de Sanzo Wada (oliva, púrpura cotinga y verde).
+  - Musgo: fondo y muro. Se retira de las piedras con cada inicio de la semana.
+  - Piedra rosada: arco, escalones y lo que queda limpio.
+  - Lila: la luz del otro lado. Solo marca lo ganado, lo elegido o lo que hay que hacer.
+  - Coral: solo los jefes y borrar datos.
 - Cada jefe tiene un sello generado a partir de su nombre, con un tramo de anillo por golpe.

@@ -25,7 +25,7 @@ export function abrirEditor({ nombre, mision, boton, conExtras = false, alGuarda
     campos.nodo,
     el('div', { class: 'botones' },
       el('button', { type: 'button', class: 'boton', onclick: cerrar }, 'Cancelar'),
-      el('button', { class: 'boton boton-oro' }, boton)),
+      el('button', { class: 'boton boton-luz' }, boton)),
     pie?.(cerrar)));
   dialogo.addEventListener('close', () => dialogo.remove());
   document.body.append(dialogo);

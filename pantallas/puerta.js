@@ -16,6 +16,9 @@ const ANGULO_POR_INICIO = 9;
 const ANGULO_MAXIMO = 78;
 const ANGULO_ABIERTA = 90;
 
+const PIEDRAS_LIMPIAS = 0.06;
+const PIEDRAS_POR_INICIO = 0.11;
+
 const rad = (grados) => (grados * Math.PI) / 180;
 const puntos = (lista) => lista.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
 
@@ -60,17 +63,20 @@ function trazarHoja(lado, angulo) {
 }
 
 // Muro de sillares. La semilla fija hace que siempre sea el mismo muro.
-function muro() {
+// El musgo crece sobre lo que se deja quieto: cada inicio de la semana limpia más piedras.
+function muro(inicios) {
   const azar = semilla(11);
+  const limpias = Math.min(PIEDRAS_LIMPIAS + PIEDRAS_POR_INICIO * inicios, 1);
   const piedras = [];
   const alto = 34;
   for (let y = 0, fila = 0; y < SUELO; y += alto, fila++) {
     let x = fila % 2 ? -30 : -4;
     while (x < ANCHO) {
       const ancho = 46 + azar() * 34;
+      const limpia = azar() < limpias;
       piedras.push(svg('rect', {
         x: x.toFixed(1), y: y + 0.75, width: (ancho - 1.5).toFixed(1), height: alto - 1.5,
-        fill: '#7c96d6', 'fill-opacity': (0.025 + azar() * 0.05).toFixed(3),
+        fill: limpia ? 'var(--piedra)' : 'var(--musgo)', 'fill-opacity': (0.35 + azar() * 0.5).toFixed(3),
       }));
       x += ancho;
     }
@@ -87,41 +93,41 @@ const parada = (offset, color, opacidad = 1) =>
 export function dibujarPuerta(inicios) {
   const hojas = [-1, 1].map(() => ({
     hoja: svg('polygon', { fill: 'url(#p-madera)' }),
-    tablas: TABLAS.map(() => svg('polyline', { stroke: '#04070d', 'stroke-width': 1.5, fill: 'none' })),
-    herrajes: HERRAJES.map(() => svg('polygon', { fill: '#2b3c66' })),
-    canto: svg('polyline', { stroke: '#ffe6a6', 'stroke-width': 2, fill: 'none' }),
+    tablas: TABLAS.map(() => svg('polyline', { stroke: 'var(--madera-honda)', 'stroke-width': 1.5, fill: 'none' })),
+    herrajes: HERRAJES.map(() => svg('polygon', { fill: 'var(--piedra-clara)' })),
+    canto: svg('polyline', { stroke: 'var(--luz)', 'stroke-width': 2, fill: 'none' }),
   }));
   const derrame = svg('polygon', { fill: 'url(#p-derrame)' });
   const resplandor = svg('rect', { width: ANCHO, height: ALTO, fill: 'url(#p-resplandor)' });
 
   const nodo = svg('svg', {
-    viewBox: `0 0 ${ANCHO} ${ALTO}`, preserveAspectRatio: 'xMidYMid slice', class: 'puerta', 'aria-hidden': 'true',
+    viewBox: `0 0 ${ANCHO} ${ALTO}`, preserveAspectRatio: 'xMidYMin slice', class: 'puerta', 'aria-hidden': 'true',
   },
   svg('defs', {},
     svg('radialGradient', { id: 'p-luz', gradientUnits: 'userSpaceOnUse', cx: CENTRO, cy: 420, r: 190 },
-      parada(0, '#fffaf0'), parada(0.35, '#ffe6a6'), parada(0.75, '#e2ad45'), parada(1, '#8a5a1c')),
+      parada(0, 'var(--blanco)'), parada(0.4, 'var(--luz)'), parada(1, 'var(--luz-honda)')),
     svg('radialGradient', { id: 'p-resplandor', gradientUnits: 'userSpaceOnUse', cx: CENTRO, cy: 420, r: 300 },
-      parada(0, '#e2ad45', 0.5), parada(0.4, '#b9772c', 0.2), parada(1, '#b9772c', 0)),
-    svg('linearGradient', { id: 'p-madera', x1: 0, y1: 0, x2: 0, y2: 1 }, parada(0, '#1a2747'), parada(1, '#0b1222')),
+      parada(0, 'var(--luz-honda)', 0.5), parada(0.4, 'var(--luz-honda)', 0.18), parada(1, 'var(--luz-honda)', 0)),
+    svg('linearGradient', { id: 'p-madera', x1: 0, y1: 0, x2: 0, y2: 1 }, parada(0, 'var(--madera)'), parada(1, 'var(--madera-honda)')),
     svg('linearGradient', { id: 'p-derrame', gradientUnits: 'userSpaceOnUse', x1: 0, y1: SUELO, x2: 0, y2: ALTO },
-      parada(0, '#ffe6a6', 0.9), parada(0.3, '#e2ad45', 0.5), parada(1, '#e2ad45', 0.04)),
+      parada(0, 'var(--luz)', 0.9), parada(0.3, 'var(--luz-honda)', 0.5), parada(1, 'var(--luz-honda)', 0.04)),
     svg('linearGradient', { id: 'p-cielo', x1: 0, y1: 0, x2: 0, y2: 1 },
-      parada(0, '#070b14'), parada(0.3, '#070b14', 0.55), parada(0.6, '#070b14', 0)),
+      parada(0, 'var(--noche)'), parada(0.4, 'var(--noche)', 0.8), parada(0.68, 'var(--noche)', 0)),
     svg('clipPath', { id: 'p-vano' }, svg('path', { d: contorno() }))),
-  svg('rect', { width: ANCHO, height: ALTO, fill: '#0b1325' }),
-  ...muro(),
+  svg('rect', { width: ANCHO, height: ALTO, fill: 'var(--muro)' }),
+  ...muro(inicios),
   resplandor,
   svg('rect', { width: ANCHO, height: SUELO, fill: 'url(#p-cielo)' }),
   // Arquivoltas: cada anillo entra un poco más en el muro.
-  ...[[34, '#1d2b4e'], [23, '#15203c'], [12, '#2a3b66'], [4, '#0c1427']].map(([margen, color]) =>
+  ...[[34, 'var(--piedra-honda)'], [23, 'var(--hoja)'], [12, 'var(--piedra)'], [4, 'var(--noche)']].map(([margen, color]) =>
     svg('path', { d: contorno(margen), fill: color })),
-  svg('path', { d: contorno(12), fill: 'none', stroke: '#e2ad45', 'stroke-opacity': 0.35, 'stroke-width': 1 }),
+  svg('path', { d: contorno(12), fill: 'none', stroke: 'var(--luz-honda)', 'stroke-opacity': 0.35, 'stroke-width': 1 }),
   svg('path', { d: contorno(), fill: 'url(#p-luz)' }),
   svg('g', { 'clip-path': 'url(#p-vano)' },
     ...hojas.flatMap((h) => [h.hoja, ...h.tablas, ...h.herrajes, h.canto])),
   ...ESCALONES.map(([y1, y2, mitad], i) => svg('g', {},
-    svg('rect', { x: CENTRO - mitad, y: y1, width: mitad * 2, height: y2 - y1, fill: ['#1a2747', '#152039', '#101a30', '#0b1325'][i] }),
-    svg('rect', { x: CENTRO - mitad, y: y1, width: mitad * 2, height: 1.5, fill: '#4a629c', 'fill-opacity': 0.7 }))),
+    svg('rect', { x: CENTRO - mitad, y: y1, width: mitad * 2, height: y2 - y1, fill: 'var(--piedra-honda)', 'fill-opacity': 1 - i * 0.22 }),
+    svg('rect', { x: CENTRO - mitad, y: y1, width: mitad * 2, height: 1.5, fill: 'var(--piedra-clara)', 'fill-opacity': 0.7 }))),
   derrame);
 
   function poner(grados) {

@@ -45,7 +45,7 @@ export function confirmar({ titulo, texto, accion, peligro = false }) {
       el('p', {}, texto),
       el('form', { method: 'dialog' },
         el('button', { class: 'boton', value: 'no', autofocus: true }, 'Cancelar'),
-        el('button', { class: `boton ${peligro ? 'boton-brasa' : 'boton-oro'}`, value: 'si' }, accion)));
+        el('button', { class: `boton ${peligro ? 'boton-peligro' : 'boton-luz'}`, value: 'si' }, accion)));
     dialogo.addEventListener('close', () => {
       dialogo.remove();
       resolver(dialogo.returnValue === 'si');

@@ -78,7 +78,7 @@ export async function mostrar({ hoy, recargar }) {
     dibujo,
     el('h1', {}, el('label', { for: 'respuesta' }, texto)),
     el('div', { class: 'campo campo-grande' }, campo, el('p', { id: 'respuesta-ayuda', class: 'ayuda' }, ayuda)),
-    el('button', { class: 'boton boton-oro' }, boton),
+    el('button', { class: 'boton boton-luz' }, boton),
     pie));
   }
 

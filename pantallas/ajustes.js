@@ -112,8 +112,8 @@ export async function mostrar({ recargar }) {
         el('h2', { id: 'tus-datos' }, 'Tus datos'),
         el('p', { class: 'suave' },
           'Todo se guarda solo en este teléfono. Exporta un respaldo de vez en cuando y guárdalo en otro lugar.'),
-        el('button', { type: 'button', class: 'boton boton-oro', onclick: exportar }, 'Exportar respaldo'),
+        el('button', { type: 'button', class: 'boton boton-luz', onclick: exportar }, 'Exportar respaldo'),
         el('button', { type: 'button', class: 'boton', onclick: () => selector.click() }, 'Importar respaldo'),
         selector,
-        el('button', { type: 'button', class: 'boton boton-brasa', onclick: () => borrar(recargar) }, 'Borrar todos los datos'))));
+        el('button', { type: 'button', class: 'boton boton-peligro', onclick: () => borrar(recargar) }, 'Borrar todos los datos'))));
 }
