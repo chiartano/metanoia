@@ -66,3 +66,26 @@ Andrés pidió una identidad visual propia y menos decisiones por paso.
   - Lila: la luz del otro lado. Solo marca lo ganado, lo elegido o lo que hay que hacer.
   - Coral: solo los jefes y borrar datos.
 - Cada jefe tiene un sello generado a partir de su nombre, con un tramo de anillo por golpe.
+
+## Hito 3. Mazmorra
+
+- [x] De abrir la app a tener el temporizador corriendo hay como máximo 3 toques: Entrar, emoción y Empezar.
+- [x] Salir en los primeros 5 minutos no cuenta ni castiga.
+- [x] El minuto 5 gana el día y lanza la tirada de botín.
+
+Aprobado por Andrés el 14 de diciembre de 2026:
+
+- Una misión cuenta como pospuesta solo cuando la mazmorra la elige y el usuario la cambia. Los golpes de jefe no se cuentan.
+- El tiempo sigue corriendo con el teléfono bloqueado o la app cerrada. Todo sale de la hora de entrada.
+
+Detalles de implementación:
+
+- La partida pertenece al día y la hora en que se entró, aunque se cobre después.
+- El día que se gana ya cuenta en el bono de racha de ese día.
+- «Hecho» se puede marcar desde el minuto 5. Antes de cumplir el tiempo paga la misión, pero no la sesión completa.
+- Salir después del minuto 5 conserva lo cobrado y no lanza la segunda tirada.
+- Al ganar un día se cierran los días perdidos anteriores, con sus escudos. La pantalla de Regreso llega en el hito 4.
+- Las tablas de probabilidad del botín se ven en la pantalla Botín. Las del cofre llegan en el hito 5.
+- Derrotar a un jefe guarda la fecha. **Pendiente para el hito 6:** dar el cofre épico y el trofeo, también a los jefes ya derrotados.
+- «Sin cambio de misión» y «abandono con pérdida» llegan con Hardcore, en el hito 6.
+- Al cruzar la puerta los colores se invierten: luz lila al buscar y cobrar, penumbra púrpura al trabajar.

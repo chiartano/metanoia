@@ -1,14 +1,16 @@
 import { todos } from '../datos/db.js';
 import { misionesPendientes } from '../datos/misiones.js';
+import { botinPendiente, partidaActual } from '../datos/partida.js';
 import { leerPerfil } from '../datos/perfil.js';
 import { estaEnfurecido, vidaRestante } from '../reglas/jefes.js';
 import { iniciosEvitados, jefePrincipal, opcionDeJefe, opcionDeMision } from '../reglas/misiones.js';
 import { progreso, regaloDeNivel } from '../reglas/niveles.js';
-import { calcularRacha } from '../reglas/racha.js';
+import { calcularRacha, cerrarDias } from '../reglas/racha.js';
 import { candidatas } from '../reglas/seleccion.js';
 import { totales } from '../reglas/xp.js';
-import { iconoAtributo, NOMBRE_ATRIBUTO, NOMBRE_DIFICULTAD } from './campos.js';
+import { iconoAtributo } from './campos.js';
 import { editarMision } from './editor.js';
+import { describir } from './misiones.js';
 import { dibujarPuerta } from './puerta.js';
 import { sello } from './sello.js';
 import { el, sinMovimiento } from './ui.js';
@@ -18,18 +20,13 @@ export const titulo = 'Hoy';
 const SUGERIDAS = 3;
 const MS_ENTRADA = 700;
 
-function diasEnPalabras(dias) {
-  if (dias === 0) return 'de hoy';
-  return dias === 1 ? '1 día pendiente' : `${dias} días pendiente`;
-}
-
 function textoDeInicios(inicios) {
   if (inicios === 0) return 'Empieza algo que evitas y se abre más';
   return `${inicios === 1 ? 'vez' : 'veces'} empezaste lo que evitas esta semana`;
 }
 
 // Lo primero que se ve, y lo único que hay que decidir: entrar.
-function escena({ inicios, barra, destino }) {
+function escena({ inicios, barra, destino, accion }) {
   const puerta = dibujarPuerta(inicios);
   const nodo = el('section', { class: 'escena', 'aria-label': 'La puerta' },
     puerta.nodo,
@@ -51,7 +48,7 @@ function escena({ inicios, barra, destino }) {
         await puerta.abrir(MS_ENTRADA);
         location.hash = destino;
       },
-    }, 'Entrar'));
+    }, accion));
   return nodo;
 }
 
@@ -68,26 +65,31 @@ function seccionJefe(jefe, hoy) {
       el('span', { class: 'ayuda' }, `Siguiente golpe: ${golpe.titulo}`)));
 }
 
-function textoDeFila({ titulo: nombre, atributo, dificultad, diasPendiente }) {
-  const detalle = [NOMBRE_ATRIBUTO[atributo], NOMBRE_DIFICULTAD[dificultad].toLowerCase(), diasEnPalabras(diasPendiente)];
-  return el('span', { class: 'fila-texto' },
-    el('span', {}, nombre),
-    el('span', { class: 'ayuda' }, detalle.join(', ')));
-}
+const textoDeFila = (opcion) => el('span', { class: 'fila-texto' },
+  el('span', {}, opcion.titulo),
+  el('span', { class: 'ayuda' }, describir(opcion)));
 
 export async function mostrar({ hoy, recargar }) {
+  // Primero se cobra lo que haya ganado una partida que siguió con la app cerrada.
+  const partida = await partidaActual();
+  const botin = await botinPendiente();
   const [perfil, misiones, jefes, sesiones, dias, eventos] = await Promise.all([
     leerPerfil(), misionesPendientes(), todos('jefes'), todos('sesiones'), todos('dias'), todos('eventos_xp'),
   ]);
   const jefe = jefePrincipal(jefes);
   const sugeridas = candidatas(misiones.map((m) => opcionDeMision(m, hoy)), perfil.atributos_foco).slice(0, SUGERIDAS);
-  const { racha, escudos, dias_ganados } = calcularRacha(dias);
+  const { racha, escudos, dias_ganados } = calcularRacha([...dias, ...cerrarDias(dias, hoy, perfil.hardcore.racha_cero)]);
   const barra = progreso(totales(eventos).general);
   const hayAlgo = Boolean(jefe) || misiones.length > 0;
 
   return el('div', { class: 'hoy' },
     el('h1', { tabindex: '-1', class: 'visualmente-oculto' }, 'Hoy'),
-    escena({ inicios: iniciosEvitados(sesiones, hoy), barra, destino: hayAlgo ? '#mazmorra' : '#captura' }),
+    escena({
+      inicios: iniciosEvitados(sesiones, hoy),
+      barra,
+      destino: hayAlgo || partida || botin ? '#mazmorra' : '#captura',
+      accion: botin ? 'Cobrar' : partida ? 'Seguir' : 'Entrar',
+    }),
     el('div', { class: 'hoy-resto' },
       jefe && el('section', { 'aria-labelledby': 'hoy-jefe' },
         el('h2', { id: 'hoy-jefe' }, 'Lo que más evitas'),

@@ -23,6 +23,20 @@ export function svg(etiqueta, atributos = {}, ...hijos) {
 export const icono = (trazo) =>
   svg('svg', { viewBox: '0 0 24 24', class: 'icono', 'aria-hidden': 'true' }, svg('path', { d: trazo }));
 
+export const vibrar = (patron) => navigator.vibrate?.(patron);
+
+// La barra de estado del teléfono toma el color del fondo.
+export function pintarBarraDeEstado() {
+  document.querySelector('meta[name="theme-color"]').content =
+    getComputedStyle(document.body).getPropertyValue('--noche').trim();
+}
+
+// Cada mundo cambia los colores de toda la app: 'luz' al cruzar la puerta, 'madera' al trabajar.
+export function cambiarMundo(nodo, mundo) {
+  nodo.dataset.mundo = mundo;
+  pintarBarraDeEstado();
+}
+
 export const sinMovimiento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Con `duracion: Infinity` el aviso se queda hasta que el usuario toque su botón.
@@ -35,6 +49,13 @@ export function avisar(texto, { accion, alTocar, duracion = 4000 } = {}) {
   }
   if (Number.isFinite(duracion)) setTimeout(() => aviso.remove(), duracion);
   document.querySelector('#avisos').append(aviso);
+}
+
+// Para lo que ya se ve en pantalla pero un lector de pantalla no diría solo.
+export function anunciar(texto) {
+  const nodo = el('span', { class: 'visualmente-oculto' }, texto);
+  document.querySelector('#avisos').append(nodo);
+  setTimeout(() => nodo.remove(), 4000);
 }
 
 // Devuelve true solo si el usuario toca el botón de confirmar.

@@ -17,6 +17,12 @@ export const CONFIG = {
     bienvenida: 100,
   },
 
+  mazmorra: {
+    segundos_busqueda: 3,
+    minutos_libres: 5, // Salir antes no cuenta; al cumplirlos se gana el día.
+    minutos_por_defecto: 25, // Debe ser uno de los tiempos de xp.sesion.
+  },
+
   tickets: {
     inicio_evitada: 1,
     golpe: 1,

@@ -3,17 +3,19 @@ import { leerPerfil } from './datos/perfil.js';
 import * as ajustes from './pantallas/ajustes.js';
 import * as captura from './pantallas/captura.js';
 import * as hoy from './pantallas/hoy.js';
+import * as botin from './pantallas/botin.js';
+import * as mazmorra from './pantallas/mazmorra.js';
 import { pendiente } from './pantallas/pendiente.js';
 import * as primerUso from './pantallas/primer-uso.js';
-import { avisar, el } from './pantallas/ui.js';
+import { avisar, el, pintarBarraDeEstado } from './pantallas/ui.js';
 import { fechaDeJuego } from './reglas/fecha.js';
 
 const PANTALLAS = {
   hoy,
   captura,
   ajustes,
-  mazmorra: pendiente('Mazmorra', 3),
-  botin: pendiente('Botín', 3),
+  mazmorra,
+  botin,
   cofre: pendiente('Cofre', 5),
   jefes: pendiente('Jefes', 6),
   personaje: pendiente('Personaje', 5),
@@ -22,6 +24,7 @@ const PANTALLAS = {
 const contenedor = document.querySelector('#pantalla');
 let turno = 0;
 let fechaMostrada;
+let salida = new AbortController(); // Avisa a la pantalla que ya no está a la vista.
 
 async function mostrarRuta({ enfocar = true } = {}) {
   const [ruta, id] = location.hash.slice(1).split('/');
@@ -32,6 +35,9 @@ async function mostrarRuta({ enfocar = true } = {}) {
 
   // Si el usuario cambia de pantalla mientras esta carga, se descarta la vieja.
   const miTurno = ++turno;
+  salida.abort();
+  salida = new AbortController();
+  const { signal: senal } = salida;
   const fecha = fechaDeJuego(new Date());
   let pantalla = PANTALLAS[ruta];
   let contenido;
@@ -39,7 +45,7 @@ async function mostrarRuta({ enfocar = true } = {}) {
     // Ajustes queda abierto desde el inicio para poder importar un respaldo.
     const { iniciado_en } = await leerPerfil();
     if (!iniciado_en && ruta !== 'ajustes') pantalla = primerUso;
-    contenido = await pantalla.mostrar({ id, hoy: fecha, recargar: () => mostrarRuta({ enfocar: false }) });
+    contenido = await pantalla.mostrar({ id, hoy: fecha, senal, recargar: () => mostrarRuta({ enfocar: false }) });
   } catch (error) {
     console.error(error);
     contenido = el('div', { class: 'grupo' },
@@ -51,6 +57,7 @@ async function mostrarRuta({ enfocar = true } = {}) {
   fechaMostrada = fecha;
   contenedor.replaceChildren(contenido);
   document.body.classList.toggle('sin-barra', pantalla === primerUso);
+  pintarBarraDeEstado();
   document.title = `${pantalla.titulo} | METANOIA`;
   for (const enlace of document.querySelectorAll('.barra a')) {
     if (enlace.hash === `#${ruta}`) enlace.setAttribute('aria-current', 'page');

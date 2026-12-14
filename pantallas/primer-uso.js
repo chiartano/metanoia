@@ -20,9 +20,10 @@ const vistaPrevia = (texto) => sello(texto, GOLPES_POR_DEFECTO.map(() => ({ hp: 
 // Todo se guarda en una sola transacción: no puede quedar a medias ni pagar dos veces.
 async function terminar({ evitada, facil, cuando }, hoy) {
   const perfil = await leerPerfil();
+  const primera = nuevaMision({ titulo: facil, atributo: adivinarAtributo(facil), dificultad: 'facil' }, hoy);
   await guardar({
     perfil: [{ ...perfil, iniciado_en: hoy, borrador_inicio: null }],
-    misiones: [nuevaMision({ titulo: facil, atributo: adivinarAtributo(facil), dificultad: 'facil' }, hoy)],
+    misiones: [primera],
     jefes: [nuevoJefe({
       titulo: evitada,
       atributo: adivinarAtributo(evitada),
@@ -31,9 +32,10 @@ async function terminar({ evitada, facil, cuando }, hoy) {
     }, hoy)],
     eventos_xp: [{ id: 'bienvenida', fecha: hoy, tipo: 'bienvenida', ...xpFija(xpDeBienvenida()) }],
   });
+  return primera.id;
 }
 
-export async function mostrar({ hoy, recargar }) {
+export async function mostrar({ hoy }) {
   const perfil = await leerPerfil();
   let { evitada = '', facil = '' } = perfil.borrador_inicio ?? {};
   evitada ||= '';
@@ -116,10 +118,10 @@ export async function mostrar({ hoy, recargar }) {
       onclick: async () => {
         for (const b of botones) b.disabled = true;
         try {
-          await terminar({ evitada, facil, cuando }, hoy);
+          // Directo a la primera mazmorra, con lo más fácil.
+          const id = await terminar({ evitada, facil, cuando }, hoy);
           avisar(`Recibiste ${xpDeBienvenida()} XP de bienvenida.`);
-          if (location.hash === '#hoy') recargar();
-          else location.hash = '#hoy';
+          location.hash = `#mazmorra/${id}`;
         } catch {
           for (const b of botones) b.disabled = false;
           avisar('No se pudo guardar. Inténtalo de nuevo.');

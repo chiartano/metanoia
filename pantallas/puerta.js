@@ -26,13 +26,24 @@ const puntos = (lista) => lista.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}
 const alturaArco = (x, mitad = MITAD) => ARRANQUE - Math.sqrt((1.5 * mitad) ** 2 - (Math.abs(x) + 0.5 * mitad) ** 2);
 
 // Contorno del vano, ensanchado en `margen`.
-function contorno(margen = 0) {
+export function contorno(margen = 0) {
   const mitad = MITAD + margen;
   const r = 1.5 * mitad;
   const punta = alturaArco(0, mitad);
   return `M${CENTRO - mitad} ${SUELO}V${ARRANQUE}A${r} ${r} 0 0 1 ${CENTRO} ${punta}`
     + `A${r} ${r} 0 0 1 ${CENTRO + mitad} ${ARRANQUE}V${SUELO}Z`;
 }
+
+// Recuadro del vano con su marco, para dibujarlo solo en otras pantallas.
+const BORDE = 14;
+export const CAJA_VANO = {
+  x: CENTRO - MITAD - BORDE,
+  y: alturaArco(0) - BORDE - 4,
+  ancho: 2 * (MITAD + BORDE),
+  alto: SUELO - alturaArco(0) + BORDE + 4,
+  techo: alturaArco(0),
+  suelo: SUELO,
+};
 
 // Proyecta un punto de una hoja. `u` va de 0 (bisagra) a 1 (canto libre).
 function proyectar(u, y, lado, angulo) {

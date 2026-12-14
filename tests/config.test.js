@@ -7,6 +7,7 @@ import { CONFIG } from '../reglas/config.js';
 import { fechaDeJuego, sumarDias } from '../reglas/fecha.js';
 import * as jefes from '../reglas/jefes.js';
 import * as niveles from '../reglas/niveles.js';
+import * as partida from '../reglas/partida.js';
 import * as racha from '../reglas/racha.js';
 import * as seleccion from '../reglas/seleccion.js';
 import * as xp from '../reglas/xp.js';
@@ -24,7 +25,11 @@ function fotografia() {
   const opciones = hasta(8).map((i) => ({
     id: i, dificultad: DIFICULTADES[i % 3], atributo: i % 2 ? 'mente' : 'cuerpo', diasPendiente: i, esGolpe: i === 4,
   }));
+  const entrada = new Date(2026, 11, 14, 15);
+  const sesion = partida.nuevaSesion({ id: 's', opcion: opciones[0] }, entrada);
   return JSON.stringify([
+    partida.msDeBusqueda(), sesion.minutos_plan,
+    hasta(30).map((m) => partida.estadoDe(sesion, new Date(entrada.getTime() + m * 60_000)).fase),
     hasta(24).map((h) => fechaDeJuego(new Date(2026, 11, 14, h))),
     hasta(24).map((hora) => xp.baseInicio({ numeroInicio: 1, hora })),
     [10, 25, 50].map(xp.baseSesion), DIFICULTADES.map(xp.baseMision), DIFICULTADES.map(xp.baseGolpe),

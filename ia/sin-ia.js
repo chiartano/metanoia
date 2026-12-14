@@ -54,6 +54,17 @@ export function textoAMisiones(texto, atributoPorDefecto) {
     });
 }
 
+// Lo que siente el usuario antes de empezar y el primer paso que le sirve.
+export const EMOCIONES = [
+  { id: 'perdido', texto: 'No sé por dónde empezar', paso: 'Escribe en una línea cómo se vería terminado.' },
+  { id: 'miedo', texto: 'Me da ansiedad o miedo', paso: 'Haz solo la parte más fácil durante 5 minutos.' },
+  { id: 'aburre', texto: 'Me aburre', paso: 'Pon música o un podcast y trabaja 5 minutos con el temporizador.' },
+  { id: 'cansado', texto: 'Estoy cansado', paso: 'Haz la versión de 2 minutos y gana el día.' },
+  { id: 'fastidia', texto: 'Me fastidia', paso: 'Haz un borrador feo a propósito durante 5 minutos.' },
+];
+
+export const primerPaso = (emocion) => EMOCIONES.find((e) => e.id === emocion).paso;
+
 // Golpes para un jefe que el usuario todavía no ha dividido. El primero es el más pequeño.
 export const GOLPES_POR_DEFECTO = [
   'Abrir lo necesario y mirar qué falta',

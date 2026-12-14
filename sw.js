@@ -1,6 +1,6 @@
 // Guarda la app completa para abrirla sin conexión.
 // VERSION y ARCHIVOS los escribe `npm run sellar`: no los edites a mano.
-const VERSION = 'a042e8fcce';
+const VERSION = '2278fe9b90';
 const ARCHIVOS = [
   './',
   'index.html',
@@ -10,6 +10,7 @@ const ARCHIVOS = [
   'datos/db.js',
   'datos/esquema.js',
   'datos/misiones.js',
+  'datos/partida.js',
   'datos/perfil.js',
   'datos/respaldo.js',
   'fuentes/inter.woff2',
@@ -19,13 +20,18 @@ const ARCHIVOS = [
   'iconos/icono-512.png',
   'iconos/icono-maskable-512.png',
   'pantallas/ajustes.js',
+  'pantallas/arco.js',
+  'pantallas/botin.js',
   'pantallas/campos.js',
   'pantallas/captura.js',
   'pantallas/editor.js',
   'pantallas/hoy.js',
+  'pantallas/mazmorra.js',
+  'pantallas/misiones.js',
   'pantallas/pendiente.js',
   'pantallas/primer-uso.js',
   'pantallas/puerta.js',
+  'pantallas/reloj.js',
   'pantallas/sello.js',
   'pantallas/ui.js',
   'reglas/azar.js',
@@ -35,6 +41,7 @@ const ARCHIVOS = [
   'reglas/jefes.js',
   'reglas/misiones.js',
   'reglas/niveles.js',
+  'reglas/partida.js',
   'reglas/racha.js',
   'reglas/seleccion.js',
   'reglas/xp.js',
