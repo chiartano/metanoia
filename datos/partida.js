@@ -1,6 +1,10 @@
-// Guarda la partida en curso y cobra lo ganado. Las reglas están en reglas/partida.js.
+// Guarda la partida en curso, cobra lo ganado y lleva la cuenta de los días.
+// Las reglas están en reglas/partida.js, reglas/rescate.js y reglas/racha.js.
+import { fechaDeJuego } from '../reglas/fecha.js';
 import { opcionDeJefe, opcionDeMision } from '../reglas/misiones.js';
 import { cobrarInicio, enCurso, estadoDe, nuevaSesion, salir, terminar } from '../reglas/partida.js';
+import { cerrarDias } from '../reglas/racha.js';
+import { rescatar } from '../reglas/rescate.js';
 import { guardar, leer, todos } from './db.js';
 import { misionesPendientes } from './misiones.js';
 import { leerPerfil } from './perfil.js';
@@ -45,6 +49,24 @@ async function ponerAlDia(ahora) {
 }
 
 export const partidaActual = (ahora = new Date()) => enFila(() => ponerAlDia(ahora));
+
+// Al abrir la app: cobra lo pendiente y cierra los días que terminaron, con sus escudos.
+// El día de una partida por cobrar sigue abierto, porque todavía se puede ganar.
+export const abrirDia = (ahora = new Date()) => enFila(async () => {
+  const partida = await ponerAlDia(ahora);
+  const [dias, { hardcore }] = await Promise.all([todos('dias'), leerPerfil()]);
+  const abierto = partida && !partida.resultado ? partida.fecha : fechaDeJuego(ahora);
+  const cerrados = cerrarDias(dias, abierto, hardcore.racha_cero);
+  if (cerrados.length > 0) await guardar({ dias: cerrados });
+  return { partida, dias: [...dias, ...cerrados] };
+});
+
+export const rescatarHoy = (rescate) => enFila(async () => {
+  const [eventos, dias, { hardcore }] = await Promise.all([todos('eventos_xp'), todos('dias'), leerPerfil()]);
+  const { cambios, logro } = rescatar(rescate, { eventos, dias, hardcore }, new Date());
+  await guardar(cambios);
+  return logro;
+});
 
 // Si ya había una partida en curso, se sigue con esa.
 export const iniciarPartida = ({ opcion, emocion, minutos }) => enFila(async () => {

@@ -47,6 +47,41 @@ export function cerrarDias(dias, hoy, rachaCero = false) {
   return nuevos;
 }
 
+export const diaGanado = (dias, fecha) => dias.some((d) => d.fecha === fecha && d.ganado);
+
+// Gana el día `fecha`: cierra los perdidos que faltaban y lo suma.
+// `cambios` son los registros por guardar y `dias`, la lista completa ya al día.
+export function ganarDia(dias, fecha, { rachaCero = false, rescate = false } = {}) {
+  const previo = dias.find((d) => d.fecha === fecha);
+  const cerrados = cerrarDias(dias, fecha, rachaCero);
+  const otros = [...dias.filter((d) => d !== previo), ...cerrados];
+  const hoy = {
+    fecha,
+    ganado: true,
+    rescate: rescate || Boolean(previo?.rescate),
+    escudo_usado: false,
+    racha_cero: false,
+  };
+  const todos = [...otros, hoy];
+  const { dias_ganados, escudos } = calcularRacha(todos);
+  const nuevo = !previo?.ganado;
+  return {
+    dias: todos,
+    cambios: [...cerrados, hoy],
+    logro: { dia_ganado: nuevo, dias_ganados, escudo: nuevo && escudos > calcularRacha(otros).escudos },
+  };
+}
+
+export const diasParaEscudo = (dias_ganados) =>
+  CONFIG.racha.dias_por_escudo - (dias_ganados % CONFIG.racha.dias_por_escudo);
+
+// Escudos que cubrieron todos los días perdidos desde el último ganado, o 0 si no alcanzaron.
+export function escudosRecientes(dias, hoy) {
+  const previos = dias.filter((d) => d.fecha < hoy).toSorted(porFecha);
+  const perdidos = previos.slice(previos.findLastIndex((d) => d.ganado) + 1);
+  return perdidos.every((d) => d.escudo_usado) ? perdidos.length : 0;
+}
+
 // Dura todo el primer día que se vuelve a ganar, y espera hasta que eso pase.
 export function regresoActivo(dias, hoy) {
   const ganados = dias.filter((d) => d.ganado && d.fecha < hoy).map((d) => d.fecha).sort();

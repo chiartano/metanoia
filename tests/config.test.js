@@ -42,6 +42,7 @@ function fotografia() {
     hasta(30).map((n) => racha.calcularRacha(dias.slice(0, n))),
     racha.calcularRacha([...dias, ...racha.cerrarDias(dias, '2026-12-06')]),
     hasta(6).map((n) => racha.regresoActivo(dias, sumarDias('2026-12-01', n))),
+    hasta(20).map(racha.diasParaEscudo),
     hasta(1000).map((n) => [botin.tirarBotin(() => n / 1000), botin.tirarCofre(0, () => n / 1000)]),
     hasta(70).map((n) => botin.tirarCofre(n, () => 0.9).rareza), hasta(9).map(botin.canjearFragmentos),
     hasta(10).map((n) => [

@@ -7,9 +7,9 @@ import { tirarBotin } from './botin.js';
 import { CONFIG } from './config.js';
 import { fechaDeJuego } from './fecha.js';
 import { esEvitada, estaDerrotado, estaEnfurecido, ticketsPorGolpe, ticketsPorInicio } from './jefes.js';
-import { nivelDeXp, regalosAlSubir } from './niveles.js';
-import { calcularRacha, cerrarDias, regresoActivo } from './racha.js';
-import { baseGolpe, baseInicio, baseMision, baseSesion, calcularXp, previaDelDia, totales, xpFija } from './xp.js';
+import { eventosDeRegalo } from './niveles.js';
+import { calcularRacha, ganarDia, regresoActivo } from './racha.js';
+import { baseGolpe, baseInicio, baseMision, baseSesion, calcularXp, previaDelDia, xpFija } from './xp.js';
 
 const MS_POR_MINUTO = 60_000;
 
@@ -91,9 +91,8 @@ function pagar(sesion, momento, acciones, tickets, dias, { eventos, inventario, 
   }
   if (premio.tipo === 'xp') anotar('botin', xpFija(premio.cantidad));
 
-  const antes = totales(eventos).general;
-  const regalos = regalosAlSubir(antes, totales(nuevos).general);
-  for (const { nivel, xp } of regalos) anotar(`regalo-${nivel}`, xpFija(xp));
+  const { nivel, regalos } = eventosDeRegalo(eventos, nuevos, { id: `${sesion.id}:${momento}`, fecha });
+  nuevos.push(...regalos);
 
   const ganados = {
     tickets: tickets + (premio.tipo === 'ticket' ? premio.cantidad : 0),
@@ -112,7 +111,7 @@ function pagar(sesion, momento, acciones, tickets, dias, { eventos, inventario, 
       premio,
       pagos: nuevos.map(({ tipo, xp_contada }) => ({ tipo, xp: xp_contada })),
       ...ganados,
-      nivel: regalos.length > 0 ? nivelDeXp(antes + totales(nuevos).general) : null,
+      nivel,
       vista: false,
     },
   };
@@ -126,10 +125,7 @@ export function cobrarInicio(sesion, contexto, ahora) {
   if (estadoDe(sesion, ahora).fase === 'libre') throw new Error('Todavía no pasan los minutos libres.');
 
   const { fecha } = sesion;
-  const previo = contexto.dias.find((d) => d.fecha === fecha);
-  const cerrados = cerrarDias(contexto.dias, fecha, contexto.hardcore?.racha_cero);
-  const hoy = { rescate: false, ...previo, fecha, ganado: true, escudo_usado: false, racha_cero: false };
-  const dias = [...contexto.dias.filter((d) => d !== previo), ...cerrados, hoy];
+  const dia = ganarDia(contexto.dias, fecha, { rachaCero: contexto.hardcore?.racha_cero });
 
   const numero_inicio = 1 + contexto.sesiones
     .filter((s) => s.id !== sesion.id && s.fecha === fecha && contoComoInicio(s)).length;
@@ -137,18 +133,14 @@ export function cobrarInicio(sesion, contexto, ahora) {
   const base = baseInicio({ numeroInicio: numero_inicio, hora: new Date(sesion.inicio).getHours() });
 
   const { recompensa, ...cambios } = pagar(
-    iniciada, 'inicio', [{ tipo: 'inicio', base }], ticketsPorInicio(sesion.tarea), dias, contexto,
+    iniciada, 'inicio', [{ tipo: 'inicio', base }], ticketsPorInicio(sesion.tarea), dia.dias, contexto,
   );
   return {
     ...cambios,
-    dias: [...cerrados, hoy],
+    dias: dia.cambios,
     sesiones: [{
       ...iniciada,
-      recompensas: [{
-        ...recompensa,
-        dia_ganado: !previo?.ganado,
-        dias_ganados: calcularRacha(dias).dias_ganados,
-      }],
+      recompensas: [{ ...recompensa, ...dia.logro }],
     }],
   };
 }

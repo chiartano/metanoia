@@ -1,5 +1,6 @@
 // Curvas de nivel, general y de atributos. `curva` es 'general' o 'atributo'.
 import { CONFIG } from './config.js';
+import { totales, xpFija } from './xp.js';
 
 // XP acumulada necesaria para llegar a un nivel.
 export function xpParaNivel(nivel, curva = 'general') {
@@ -37,4 +38,15 @@ export function regalosAlSubir(xpAntes, xpGanada) {
     xp += regalo;
   }
   return regalos;
+}
+
+// Eventos de regalo por los niveles que hacen subir los eventos `nuevos`, y el nivel
+// al que se llega (null si no se sube).
+export function eventosDeRegalo(eventos, nuevos, { id, fecha }) {
+  const antes = totales(eventos).general;
+  const regalos = regalosAlSubir(antes, totales(nuevos).general).map(({ nivel, xp }) => ({
+    id: `${id}:regalo-${nivel}`, fecha, tipo: `regalo-${nivel}`, ...xpFija(xp),
+  }));
+  const xp = antes + totales([...nuevos, ...regalos]).general;
+  return { regalos, nivel: regalos.length > 0 ? nivelDeXp(xp) : null };
 }

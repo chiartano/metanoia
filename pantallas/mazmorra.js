@@ -1,5 +1,6 @@
 // La mazmorra: buscar misión, decir qué se siente, empezar y trabajar.
 // Entrar, emoción y Empezar: tres toques hasta el temporizador.
+import { leer } from '../datos/db.js';
 import {
   botinPendiente, iniciarPartida, opcionesParaEntrar, partidaActual, posponer, salirDePartida, terminarPartida,
 } from '../datos/partida.js';
@@ -38,7 +39,7 @@ export async function mostrar({ id, hoy, senal }) {
     return raiz;
   }
 
-  const [opciones, { atributos_foco: foco }] = await Promise.all([opcionesParaEntrar(hoy), leerPerfil()]);
+  const [opciones, { atributos_foco: foco }, dia] = await Promise.all([opcionesParaEntrar(hoy), leerPerfil(), leer('dias', hoy)]);
   const directa = opciones.find((o) => o.id === id);
   if (opciones.length === 0) {
     poner('luz',
@@ -136,6 +137,8 @@ export async function mostrar({ id, hoy, senal }) {
       el('p', { class: 'suave' }, opcion.titulo),
       el('h1', { tabindex: '-1' }, primerPaso(emocion)),
       opcion.primer_paso && el('p', {}, `El paso que anotaste: ${opcion.primer_paso}`),
+      // Su primer paso promete ganar el día en 2 minutos: eso lo cumple el rescate.
+      emocion === 'cansado' && !dia?.ganado && el('a', { class: 'boton', href: '#rescate' }, 'Elegir algo de 2 minutos'),
       tiempo.nodo,
       empezar,
       el('p', { class: 'ayuda' }, `Los primeros ${libres} minutos puedes salir sin costo.`),

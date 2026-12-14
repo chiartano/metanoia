@@ -4,6 +4,7 @@ import { botinPendiente, marcarBotinVisto, partidaActual } from '../datos/partid
 import { CONFIG } from '../reglas/config.js';
 import { multiplicadorCombo } from '../reglas/xp.js';
 import { arcoDelAzar } from './arco.js';
+import { cuenta } from './cuenta.js';
 import { sello } from './sello.js';
 import { anunciar, cambiarMundo, el, sinMovimiento, vibrar } from './ui.js';
 
@@ -21,9 +22,6 @@ const PREMIO = {
 };
 const enTexto = ({ tipo, cantidad }) => PREMIO[tipo](cantidad);
 
-const PAGO = { inicio: 'Por empezar', sesion: 'Tiempo cumplido', mision: 'Misión terminada', golpe: 'Golpe al jefe', botin: 'Botín' };
-const nombrePago = (tipo) => PAGO[tipo] ?? `Regalo por llegar al nivel ${tipo.split('-')[1]}`;
-
 const enDecimal = (n) => n.toLocaleString('es-CO', { maximumFractionDigits: 2 });
 
 function encabezado({ momento, jefe, dia_ganado, dias_ganados }, sesion) {
@@ -31,6 +29,7 @@ function encabezado({ momento, jefe, dia_ganado, dias_ganados }, sesion) {
     if (dia_ganado) {
       return ['Inicio logrado', dias_ganados === 1 ? 'Es tu primer día ganado.' : `Ganaste el día. Ya llevas ${dias_ganados}.`];
     }
+    if (sesion.numero_inicio === 1) return ['Inicio logrado', 'Es tu primer inicio de hoy.'];
     return ['Inicio logrado', `Es tu inicio número ${sesion.numero_inicio} de hoy: combo ×${enDecimal(multiplicadorCombo(sesion.numero_inicio))}.`];
   }
   if (jefe?.derrotado) return ['Jefe derrotado', jefe.titulo];
@@ -78,22 +77,17 @@ export async function mostrar({ hoy, senal }) {
 
   function revelar(i) {
     const recompensa = recompensas[i];
-    const { premio, pagos, tickets, fragmentos, nivel, jefe } = recompensa;
+    const { premio, nivel, jefe } = recompensa;
     const [nombre, detalle] = encabezado(recompensa, sesion);
     const cifra = el('strong', {});
     const unidad = el('span', {});
     const escribir = ([a, b]) => { cifra.textContent = a; unidad.textContent = b; };
     const tirada = el('p', { class: 'tirada' }, cifra, ' ', unidad);
 
-    const total = pagos.reduce((suma, p) => suma + p.xp, 0);
-    const cuenta = el('div', { class: 'cobro', hidden: true },
+    const cobro = el('div', { class: 'cobro', hidden: true },
       nivel && el('p', { class: 'subida' }, `Subiste al nivel ${nivel}`),
       jefe && el('div', { class: 'sello-grande' }, sello(jefe.titulo, jefe.golpes)),
-      el('dl', { class: 'cuenta' },
-        ...pagos.map(({ tipo, xp }) => el('div', {}, el('dt', {}, nombrePago(tipo)), el('dd', {}, `+${xp} XP`))),
-        tickets > 0 && el('div', {}, el('dt', {}, tickets === 1 ? 'Ticket' : 'Tickets'), el('dd', {}, `+${tickets}`)),
-        fragmentos > 0 && el('div', {}, el('dt', {}, 'Fragmento de título'), el('dd', {}, `+${fragmentos}`)),
-        pagos.length > 1 && el('div', { class: 'cuenta-total' }, el('dt', {}, 'Total'), el('dd', {}, `+${total} XP`))),
+      cuenta(recompensa),
       ...(i + 1 < recompensas.length
         ? [el('button', { type: 'button', class: 'boton boton-luz boton-grande', onclick: () => revelar(i + 1) }, 'Ver lo siguiente')]
         : despues()),
@@ -103,7 +97,7 @@ export async function mostrar({ hoy, senal }) {
       el('h1', { tabindex: '-1' }, nombre),
       el('p', { class: 'suave' }, detalle),
       arcoDelAzar(tirada),
-      cuenta);
+      cobro);
     cambiarMundo(raiz, 'luz');
     scrollTo(0, 0);
     raiz.querySelector('h1').focus();
@@ -114,7 +108,7 @@ export async function mostrar({ hoy, senal }) {
       tirada.removeAttribute('aria-hidden');
       anunciar(`${enTexto(premio).join(' ')}.`);
       tirada.classList.add('cayo');
-      cuenta.hidden = false;
+      cobro.hidden = false;
       vibrar(premio.tipo === 'xp' ? 60 : [60, 50, 60, 50, 200]);
     };
     if (sinMovimiento()) {

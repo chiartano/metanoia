@@ -89,3 +89,23 @@ Detalles de implementación:
 - Derrotar a un jefe guarda la fecha. **Pendiente para el hito 6:** dar el cofre épico y el trofeo, también a los jefes ya derrotados.
 - «Sin cambio de misión» y «abandono con pérdida» llegan con Hardcore, en el hito 6.
 - Al cruzar la puerta los colores se invierten: luz lila al buscar y cobrar, penumbra púrpura al trabajar.
+
+## Hito 4. Días ganados, racha, día malo y regreso
+
+- [x] Una misión de rescate gana el día.
+- [x] Tras 2 días sin ganar aparece la pantalla de Regreso con el bono activo.
+- [x] Los escudos se ganan y se usan solos.
+
+Aprobado por Andrés el 14 de diciembre de 2026:
+
+- El rescate se confirma tocando «Hecho», sin temporizador.
+- Gana el día y da sus 10 XP de base, sin tirada de botín y una sola vez al día.
+
+Detalles de implementación:
+
+- El rescate solo se ofrece mientras el día no esté ganado. No cuenta como inicio ni sube el combo.
+- Sus 10 XP llevan los bonos de racha, regreso y Hardcore, como toda la XP de base. No llevan el de evitación.
+- Cada rescate suma a un atributo: escritorio a Calma, mensaje a Vínculos, caminar a Cuerpo. La línea sobre lo que se evita suma al atributo de esa tarea y solo aparece si hay una tarea evitada.
+- «Estoy cansado» promete ganar el día en 2 minutos, pero la mazmorra pide 5. Por eso ahí se ofrece el rescate.
+- Regreso aparece al abrir la app, una vez por apertura, hasta que se gane el día. No dice cuántos días faltó.
+- Los días perdidos se cierran al abrir la app, después de cobrar la partida pendiente. Si hay una partida de antes de las 4 a. m. sin cobrar, su día sigue abierto.

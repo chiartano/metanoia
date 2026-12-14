@@ -6,6 +6,8 @@ import * as hoy from './pantallas/hoy.js';
 import * as botin from './pantallas/botin.js';
 import * as mazmorra from './pantallas/mazmorra.js';
 import { pendiente } from './pantallas/pendiente.js';
+import * as regreso from './pantallas/regreso.js';
+import * as rescate from './pantallas/rescate.js';
 import * as primerUso from './pantallas/primer-uso.js';
 import { avisar, el, pintarBarraDeEstado } from './pantallas/ui.js';
 import { fechaDeJuego } from './reglas/fecha.js';
@@ -16,6 +18,8 @@ const PANTALLAS = {
   ajustes,
   mazmorra,
   botin,
+  rescate,
+  regreso,
   cofre: pendiente('Cofre', 5),
   jefes: pendiente('Jefes', 6),
   personaje: pendiente('Personaje', 5),

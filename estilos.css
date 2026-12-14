@@ -165,19 +165,32 @@ progress::-moz-progress-bar { background: var(--luz); }
   text-shadow: 0 0 2.5rem color-mix(in oklab, var(--luz-honda) 55%, transparent);
 }
 .inicios span { margin-top: 0.5rem; font-size: 0.9375rem; line-height: 1.3; }
+[data-mundo="luz"] .inicios strong { text-shadow: none; } /* Sobre fondo claro sería una mancha. */
 .sin-inicios strong { color: var(--niebla); text-shadow: none; }
 
 .entrar {
   position: absolute;
-  inset: 34% 0 0;
+  inset: 34% 0 4.5rem;
   display: grid;
   place-items: end center;
-  padding-bottom: clamp(1.25rem, 5svh, 3rem);
   color: var(--hueso);
   font: 700 3.5rem/1 var(--titulos);
   text-decoration: none;
   text-shadow: 0 2px 1.25rem var(--noche), 0 0 0.5rem var(--noche);
 }
+.escena-pie {
+  position: absolute;
+  inset: auto var(--margen) 0.25rem;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 4rem;
+  color: var(--niebla);
+  font-size: 0.9375rem;
+  text-align: center;
+}
+.escena-pie a:not(.boton) { display: grid; place-items: center; min-height: 2.75rem; color: var(--hueso); text-underline-offset: 0.2em; }
+.escena-pie .boton { display: grid; place-content: center; min-height: 3.5rem; text-decoration: none; }
 .entrar:focus-visible { outline-offset: -0.75rem; }
 
 .entrando .puerta { scale: 3.4; transition: scale 700ms cubic-bezier(0.5, 0, 0.9, 0.6); }
@@ -348,6 +361,8 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
+.momento .ayuda { display: block; margin-top: 0.2rem; font-family: var(--texto); font-weight: 400; }
+.rescate-tarea { display: grid; gap: 0.75rem; padding-block: 12svh 2rem; }
 .elegida { display: grid; gap: 0.5rem; }
 .golpe-a { display: flex; align-items: center; gap: 1rem; color: var(--amenaza); font-weight: 600; overflow-wrap: anywhere; }
 .golpe-a .sello { flex: none; width: 4rem; }
