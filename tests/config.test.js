@@ -4,12 +4,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as botin from '../reglas/botin.js';
 import { CONFIG } from '../reglas/config.js';
-import { fechaDeJuego, sumarDias } from '../reglas/fecha.js';
+import { fechaDeJuego, momentoDe, sumarDias } from '../reglas/fecha.js';
+import { cabeOtraTentacion, inventarioDe, precioSugerido, validarTentacion } from '../reglas/inventario.js';
 import * as jefes from '../reglas/jefes.js';
 import * as niveles from '../reglas/niveles.js';
 import * as partida from '../reglas/partida.js';
 import * as racha from '../reglas/racha.js';
 import * as seleccion from '../reglas/seleccion.js';
+import * as titulos from '../reglas/titulos.js';
 import * as xp from '../reglas/xp.js';
 
 const hasta = (n) => Array.from({ length: n }, (_, i) => i);
@@ -44,7 +46,14 @@ function fotografia() {
     hasta(6).map((n) => racha.regresoActivo(dias, sumarDias('2026-12-01', n))),
     hasta(20).map(racha.diasParaEscudo),
     hasta(1000).map((n) => [botin.tirarBotin(() => n / 1000), botin.tirarCofre(0, () => n / 1000)]),
-    hasta(70).map((n) => botin.tirarCofre(n, () => 0.9).rareza), hasta(9).map(botin.canjearFragmentos),
+    hasta(70).map((n) => botin.tirarCofre(n, () => 0.9).rareza), 
+    hasta(9).map((n) => titulos.sumarPremios(inventarioDe(), { fragmentos: n }, () => 0)),
+    botin.cofresParaLegendario([]),
+    hasta(101).map((n) => titulos.titulosPorHitos({ inicios: n, dias_ganados: n, jefes: n, nivel: n }, [])),
+    hasta(5).map((n) => cabeOtraTentacion(hasta(n))), precioSugerido(),
+    intentar(() => validarTentacion({ nombre: 'x', precio_tickets: 100 })),
+    intentar(() => validarTentacion({ nombre: 'x', precio_tickets: 99 })),
+    momentoDe('2026-12-14', '04:30'),
     hasta(10).map((n) => [
       jefes.esEvitada({ diasPendiente: n }), jefes.ticketsPorInicio({ diasPendiente: n }),
       jefes.convieneJefe({ dificultad: 'facil', veces_pospuesta: n }, 0),

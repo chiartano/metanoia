@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canjearFragmentos, cofreDeJefe, contadorPiedad, tirarBotin, tirarCofre } from '../reglas/botin.js';
+import { cofreDeJefe, contadorPiedad, tirarBotin, tirarCofre } from '../reglas/botin.js';
 import { CONFIG } from '../reglas/config.js';
 import { secuencia, semilla } from './azar-fijo.js';
 
@@ -84,8 +84,6 @@ test('en 200.000 tiradas las frecuencias se acercan a las publicadas', () => {
   }
 });
 
-test('el cofre de jefe es épico y 3 fragmentos dan 1 título', () => {
+test('el cofre de jefe es épico garantizado', () => {
   assert.equal(cofreDeJefe().rareza, 'epico');
-  assert.deepEqual(canjearFragmentos(2), { titulos: 0, fragmentos: 2 });
-  assert.deepEqual(canjearFragmentos(7), { titulos: 2, fragmentos: 1 });
 });

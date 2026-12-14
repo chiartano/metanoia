@@ -6,17 +6,9 @@ import { cobrarInicio, enCurso, estadoDe, nuevaSesion, salir, terminar } from '.
 import { cerrarDias } from '../reglas/racha.js';
 import { rescatar } from '../reglas/rescate.js';
 import { guardar, leer, todos } from './db.js';
+import { enFila } from './fila.js';
 import { misionesPendientes } from './misiones.js';
 import { leerPerfil } from './perfil.js';
-
-// De a una operación: así dos avisos seguidos del reloj no cobran dos veces. Si hubiera
-// otra ventana abierta, el id fijo de cada evento hace fallar el segundo cobro entero.
-let cola = Promise.resolve();
-const enFila = (trabajo) => {
-  const resultado = cola.then(trabajo);
-  cola = resultado.catch(() => {});
-  return resultado;
-};
 
 // Todo lo que se puede jugar: misiones pendientes y el siguiente golpe de cada jefe.
 export async function opcionesParaEntrar(hoy) {

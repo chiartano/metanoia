@@ -2,10 +2,13 @@
 import { leerPerfil } from './datos/perfil.js';
 import * as ajustes from './pantallas/ajustes.js';
 import * as captura from './pantallas/captura.js';
+import * as cofre from './pantallas/cofre.js';
 import * as hoy from './pantallas/hoy.js';
 import * as botin from './pantallas/botin.js';
 import * as mazmorra from './pantallas/mazmorra.js';
 import { pendiente } from './pantallas/pendiente.js';
+import * as personaje from './pantallas/personaje.js';
+import * as probabilidades from './pantallas/probabilidades.js';
 import * as regreso from './pantallas/regreso.js';
 import * as rescate from './pantallas/rescate.js';
 import * as primerUso from './pantallas/primer-uso.js';
@@ -20,9 +23,10 @@ const PANTALLAS = {
   botin,
   rescate,
   regreso,
-  cofre: pendiente('Cofre', 5),
+  cofre,
+  probabilidades,
   jefes: pendiente('Jefes', 6),
-  personaje: pendiente('Personaje', 5),
+  personaje,
 };
 
 const contenedor = document.querySelector('#pantalla');

@@ -2,6 +2,7 @@ import { borrarTodo, leerTodo, reemplazarTodo } from '../datos/db.js';
 import { cambiarPerfil, leerPerfil } from '../datos/perfil.js';
 import { crearRespaldo, leerRespaldo, nombreArchivo } from '../datos/respaldo.js';
 import { elegirFoco } from './campos.js';
+import { seccionTentaciones } from './tentaciones.js';
 import { avisar, confirmar, el } from './ui.js';
 
 export const titulo = 'Ajustes';
@@ -62,7 +63,7 @@ async function borrar(recargar) {
 }
 
 export async function mostrar({ recargar }) {
-  const perfil = await leerPerfil();
+  const [perfil, tentaciones] = await Promise.all([leerPerfil(), seccionTentaciones()]);
   const foco = elegirFoco(perfil.atributos_foco);
   foco.nodo.addEventListener('change', () => {
     if (foco.valido()) guardarCampo({ atributos_foco: foco.leer() });
@@ -83,6 +84,7 @@ export async function mostrar({ recargar }) {
   return el('div', {},
     el('h1', { tabindex: '-1' }, 'Ajustes'),
     el('div', { class: 'pila' },
+      tentaciones, // Primero, porque es lo único que se usa a menudo.
       el('section', { class: 'grupo', 'aria-labelledby': 'tu-partida' },
         el('h2', { id: 'tu-partida' }, 'Tu partida'),
         el('div', { class: 'campo' },
@@ -108,6 +110,9 @@ export async function mostrar({ recargar }) {
             },
           })),
         foco.nodo),
+      el('section', { class: 'grupo', 'aria-labelledby': 'las-reglas' },
+        el('h2', { id: 'las-reglas' }, 'Las reglas a la vista'),
+        el('a', { class: 'boton', href: '#probabilidades' }, 'Probabilidades del botín y del cofre')),
       el('section', { class: 'grupo', 'aria-labelledby': 'tus-datos' },
         el('h2', { id: 'tus-datos' }, 'Tus datos'),
         el('p', { class: 'suave' },

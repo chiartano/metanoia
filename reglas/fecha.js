@@ -15,3 +15,11 @@ export const diasEntre = (desde, hasta) => Math.round((Date.parse(hasta) - Date.
 
 export const sumarDias = (fecha, dias) =>
   new Date(Date.parse(fecha) + dias * MS_POR_DIA).toISOString().slice(0, 10);
+
+// Momento en que llega una hora ('HH:MM') dentro de un día del juego. Las horas de la
+// madrugada, antes del cambio de día, caen en la fecha siguiente del calendario.
+export function momentoDe(fecha, hora) {
+  const [ano, mes, dia] = fecha.split('-').map(Number);
+  const [horas, minutos] = hora.split(':').map(Number);
+  return new Date(ano, mes - 1, dia + (horas < CONFIG.dia.hora_cambio ? 1 : 0), horas, minutos);
+}

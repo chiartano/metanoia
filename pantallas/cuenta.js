@@ -1,4 +1,5 @@
 // La cuenta de lo ganado, igual para el botín y el rescate.
+import { tituloPorId } from '../reglas/titulos.js';
 import { el } from './ui.js';
 
 const PAGO = {
@@ -8,6 +9,7 @@ const PAGO = {
   golpe: 'Golpe al jefe',
   rescate: 'Misión de rescate',
   botin: 'Botín',
+  cofre: 'Cofre',
 };
 const nombrePago = (tipo) => PAGO[tipo] ?? `Regalo por llegar al nivel ${tipo.split('-')[1]}`;
 
@@ -22,3 +24,12 @@ export function cuenta({ pagos, tickets = 0, fragmentos = 0, escudo = false }) {
     escudo && fila('Escudo para tu racha', '+1'),
     pagos.length > 1 && fila('Total', `+${total} XP`, 'cuenta-total'));
 }
+
+const NOMBRE_RAREZA = { hito: 'Título nuevo', raro: 'Título raro', legendario: 'Título legendario' };
+
+// Lo que merece leerse antes que la cuenta: subir de nivel y los títulos nuevos (sus ids).
+export const novedades = ({ nivel, titulos = [] }) => [
+  nivel && el('p', { class: 'subida' }, `Subiste al nivel ${nivel}`),
+  ...titulos.map(tituloPorId).map(({ nombre, rareza }) =>
+    el('p', { class: 'subida' }, `${NOMBRE_RAREZA[rareza]}: ${nombre}`)),
+];

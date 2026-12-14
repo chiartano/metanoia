@@ -1,4 +1,4 @@
-// Botín inmediato, cofres, piedad y fragmentos.
+// Las tiradas al azar: botín inmediato, cofres y piedad.
 import { elegirPonderado } from './azar.js';
 import { CONFIG } from './config.js';
 
@@ -16,6 +16,9 @@ export function contadorPiedad(cofres) {
     .toSorted((a, b) => (a.fecha < b.fecha ? -1 : 1));
   return nocturnos.length - 1 - nocturnos.findLastIndex((c) => c.rareza === 'legendario');
 }
+
+// Cofres que faltan, como mucho, para el próximo legendario.
+export const cofresParaLegendario = (cofres) => CONFIG.cofre.piedad - contadorPiedad(cofres);
 
 export function tirarCofre(sinLegendario, azar = Math.random) {
   const { rarezas, piedad, margen_casi } = CONFIG.cofre;
@@ -37,8 +40,3 @@ export function tirarCofre(sinLegendario, azar = Math.random) {
 
 // El que se abre al derrotar un jefe: épico garantizado, sin tirada.
 export const cofreDeJefe = () => contenidoDe(CONFIG.cofre.rarezas.find((r) => r.rareza === 'epico'));
-
-export function canjearFragmentos(fragmentos) {
-  const precio = CONFIG.cofre.fragmentos_por_titulo;
-  return { titulos: Math.floor(fragmentos / precio), fragmentos: fragmentos % precio };
-}

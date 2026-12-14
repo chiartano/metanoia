@@ -86,6 +86,20 @@ export const CONFIG = {
     fragmentos_por_titulo: 3,
   },
 
+  // Cuánto hay que llegar a tener para cada título. Los nombres están en titulos.js.
+  titulos: {
+    inicios: [1, 25, 100], // Inicios de tareas evitadas, en total.
+    dias_ganados: [7, 30, 100],
+    jefes: [1, 5, 10],
+    nivel: [10, 20, 30],
+  },
+
+  tentaciones: {
+    maximo: 3,
+    precio_sugerido: 1,
+    precio_maximo: 99,
+  },
+
   jefes: {
     pospuesta_para_proponer: 3,
     dias_para_proponer_dura: 5,

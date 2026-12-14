@@ -59,9 +59,18 @@ export function lunesDe(fecha) {
 
 // Cada sesión guarda si la tarea era evitada en ese momento. Salir dentro de los
 // minutos libres no cuenta como inicio.
-export function iniciosEvitados(sesiones, hoy) {
-  const desde = lunesDe(hoy);
-  const hasta = sumarDias(desde, 7);
-  return sesiones.filter((s) => s.evitada && s.resultado && s.resultado !== 'salida_libre'
-    && s.fecha >= desde && s.fecha < hasta).length;
+const esInicioEvitado = (s) => s.evitada && Boolean(s.resultado) && s.resultado !== 'salida_libre';
+
+export const totalIniciosEvitados = (sesiones) => sesiones.filter(esInicioEvitado).length;
+
+// Las últimas `semanas`, de la más antigua a la actual: [{ desde, inicios }].
+export function iniciosPorSemana(sesiones, hoy, semanas) {
+  const actual = lunesDe(hoy);
+  return Array.from({ length: semanas }, (_, i) => {
+    const desde = sumarDias(actual, 7 * (i + 1 - semanas));
+    const hasta = sumarDias(desde, 7);
+    return { desde, inicios: totalIniciosEvitados(sesiones.filter((s) => s.fecha >= desde && s.fecha < hasta)) };
+  });
 }
+
+export const iniciosEvitados = (sesiones, hoy) => iniciosPorSemana(sesiones, hoy, 1)[0].inicios;

@@ -156,6 +156,7 @@ progress::-moz-progress-bar { background: var(--luz); }
 
 .nivel { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0.4rem 1rem; width: 100%; }
 .nivel progress { grid-column: 1 / -1; }
+.nivel-titulo { grid-column: 1 / -1; }
 .nivel-nombre { font: 600 1.125rem/1.2 var(--titulos); }
 
 .inicios { display: grid; justify-items: center; margin-top: clamp(0.5rem, 2svh, 1.25rem); text-align: center; }
@@ -243,8 +244,58 @@ progress::-moz-progress-bar { background: var(--luz); }
 .fila-texto .ayuda { font-weight: 400; }
 summary { padding-block: 0.75rem; color: var(--niebla); cursor: pointer; }
 
+/* ---- Cofre ---- */
+.cofre svg { display: block; width: 100%; overflow: visible; }
+.botin .cofre { width: min(62vw, 30svh, 17rem); margin-block: 1rem; }
+.cofre-madera { fill: var(--cofre-madera); }
+.cofre-veta { fill: none; stroke: var(--cofre-veta); stroke-width: 1.5; }
+.cofre-herraje { fill: var(--cofre-herraje); }
+.cofre-ojo { fill: var(--cofre-veta); }
+.cofre-dentro { fill: var(--cofre-luz); opacity: 0; }
+.cofre-rendija { fill: none; stroke: var(--cofre-luz); stroke-width: 4; opacity: 0; }
+.cofre-rayos { fill: var(--madera); opacity: 0; }
+.cofre-tapa { transform-box: fill-box; transform-origin: 50% 0; }
+.cofre {
+  --cofre-madera: #7c1f68;
+  --cofre-veta: #3b0c31;
+  --cofre-herraje: #d9bdb8;
+  --cofre-luz: #fffaff;
+}
+/* La luz se asoma cuando el día está ganado y crece cuando se puede abrir. */
+.cofre[data-estado="esperando"] .cofre-rendija { opacity: 0.55; }
+.cofre:is([data-estado="listo"], [data-estado="temblando"]) :is(.cofre-rendija, .cofre-ojo) { opacity: 1; fill: var(--cofre-luz); }
+.cofre[data-estado="abierto"] .cofre-tapa { transform: translateY(-20px) scaleY(0.62); }
+.cofre[data-estado="abierto"] .cofre-dentro { opacity: 1; }
+.botin .cofre[data-estado="abierto"] .cofre-rayos { opacity: 0.85; }
+.botin .cofre[data-estado="abierto"] { margin-top: 2.5rem; }
+.cofre-cuando { font: 600 1.375rem/1.15 var(--titulos); }
+.tabla-cofre { display: grid; gap: 0.75rem; text-align: start; }
+.cuenta dt .ayuda { display: block; }
+
+/* ---- Tentaciones ---- */
+.tentacion, .proximo { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4rem; }
+.tentacion .boton { flex: none; }
+
+/* ---- Personaje ---- */
+.titulo-activo { margin-top: 0.5rem; color: var(--luz); font: 600 1.375rem/1.2 var(--titulos); }
+.atributos { display: grid; gap: 1.25rem; }
+.atributo { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.4rem 0.75rem; }
+.atributo .icono { color: var(--luz); }
+.atributo-nombre { font-weight: 500; }
+.atributo progress { grid-column: 2 / -1; }
+.proximo-cuenta { flex: none; color: var(--niebla); font-variant-numeric: tabular-nums; }
+.semanas { display: grid; grid-template-columns: repeat(8, 1fr); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.semana { display: grid; justify-items: center; gap: 0.25rem; color: var(--niebla); font-size: 0.75rem; }
+.semana strong { color: var(--hueso); font: 600 1.125rem/1 var(--titulos); }
+.semana svg { width: 100%; }
+.semana-vano { fill: var(--hoja); }
+.semana-luz { fill: var(--luz-honda); }
+.semana-actual .semana-luz { fill: var(--luz); }
+.semana-actual { color: var(--hueso); }
+
 /* ---- Formularios ---- */
 .grupo { display: grid; gap: 1.5rem; }
+.grupo > h2 { margin-bottom: 0; }
 .pila { display: grid; gap: 3rem; margin-top: 2rem; }
 .campo { display: grid; gap: 0.25rem; }
 .campo label, legend { padding: 0; color: var(--niebla); font-size: 0.9375rem; }
@@ -384,6 +435,7 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 
 /* ---- Botín ---- */
 .botin { justify-items: center; text-align: center; }
+.botin > .boton-grande { justify-self: stretch; }
 .botin > .suave { margin-top: -1rem; overflow-wrap: anywhere; }
 .arco-azar { position: relative; width: min(48vw, 26svh, 14rem); }
 .arco-azar svg { display: block; width: 100%; }
@@ -412,8 +464,14 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
   .reloj-luz { transition: y 1s linear; }
   .cayo { animation: caer 420ms cubic-bezier(0.2, 1.6, 0.4, 1); }
   .cobro { animation: aparecer 300ms 250ms both; }
+  .cofre-tapa { transition: transform var(--apertura, 600ms) cubic-bezier(0.2, 1.4, 0.4, 1); }
+  .cofre-dentro, .cofre-rayos { transition: opacity var(--apertura, 600ms); }
+  .botin .cofre[data-estado="listo"] .cofre-rendija { animation: latir 1.6s ease-in-out infinite alternate; }
+  .cofre[data-estado="temblando"] svg { animation: temblar 150ms linear infinite; }
 }
 @keyframes caer { from { scale: 1.5; } }
+@keyframes latir { from { opacity: 0.45; } }
+@keyframes temblar { 25% { transform: translate(-3px, 1px) rotate(-1deg); } 75% { transform: translate(3px, -1px) rotate(1deg); } }
 @keyframes aparecer { from { opacity: 0; } }
 
 /* ---- Diálogos y avisos ---- */
@@ -455,7 +513,7 @@ dialog form:not(.editor) { display: flex; flex-wrap: wrap; justify-content: end;
 
 /* `font` reinicia las cifras: esta regla va después de todas las que lo usan. */
 :is(body, h1, h2, .nivel-nombre, .inicios strong, .marcadores dd, .jefe-nombre, .boton, .momento, .reloj-cifras, .tirada strong,
-  .subida, .cuenta-total) {
+  .subida, .cuenta-total, .cofre-cuando, .titulo-activo, .semana strong) {
   font-variant-numeric: lining-nums;
 }
 

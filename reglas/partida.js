@@ -6,9 +6,11 @@
 import { tirarBotin } from './botin.js';
 import { CONFIG } from './config.js';
 import { fechaDeJuego } from './fecha.js';
+import { inventarioDe } from './inventario.js';
 import { esEvitada, estaDerrotado, estaEnfurecido, ticketsPorGolpe, ticketsPorInicio } from './jefes.js';
 import { eventosDeRegalo } from './niveles.js';
 import { calcularRacha, ganarDia, regresoActivo } from './racha.js';
+import { sumarPremios } from './titulos.js';
 import { baseGolpe, baseInicio, baseMision, baseSesion, calcularXp, previaDelDia, xpFija } from './xp.js';
 
 const MS_POR_MINUTO = 60_000;
@@ -20,10 +22,6 @@ export const temporizadores = () => ({
   porDefecto: CONFIG.mazmorra.minutos_por_defecto,
   libres: CONFIG.mazmorra.minutos_libres,
 });
-
-export const INVENTARIO_VACIO = {
-  id: 'inventario', tickets: 0, fragmentos: 0, titulos: [], trofeos: [], titulo_activo: null,
-};
 
 // `tarea` es una copia: editar o archivar la misión a mitad de partida no cambia lo que paga.
 export const nuevaSesion = ({ id, opcion, emocion, minutos = CONFIG.mazmorra.minutos_por_defecto }, ahora) => ({
@@ -98,19 +96,16 @@ function pagar(sesion, momento, acciones, tickets, dias, { eventos, inventario, 
     tickets: tickets + (premio.tipo === 'ticket' ? premio.cantidad : 0),
     fragmentos: premio.tipo === 'fragmento' ? premio.cantidad : 0,
   };
-  const previo = { ...INVENTARIO_VACIO, ...inventario };
+  const premios = sumarPremios(inventarioDe(inventario), ganados, azar);
   return {
     eventos_xp: nuevos,
-    inventario: [{
-      ...previo,
-      tickets: previo.tickets + ganados.tickets,
-      fragmentos: previo.fragmentos + ganados.fragmentos,
-    }],
+    inventario: [premios.inventario],
     recompensa: {
       momento,
       premio,
       pagos: nuevos.map(({ tipo, xp_contada }) => ({ tipo, xp: xp_contada })),
       ...ganados,
+      titulos: premios.titulos,
       nivel,
       vista: false,
     },

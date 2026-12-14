@@ -84,8 +84,8 @@ Detalles de implementación:
 - El día que se gana ya cuenta en el bono de racha de ese día.
 - «Hecho» se puede marcar desde el minuto 5. Antes de cumplir el tiempo paga la misión, pero no la sesión completa.
 - Salir después del minuto 5 conserva lo cobrado y no lanza la segunda tirada.
-- Al ganar un día se cierran los días perdidos anteriores, con sus escudos. La pantalla de Regreso llega en el hito 4.
-- Las tablas de probabilidad del botín se ven en la pantalla Botín. Las del cofre llegan en el hito 5.
+- Al ganar un día se cierran los días perdidos anteriores, con sus escudos. 
+- Las tablas de probabilidad del botín se ven en la pantalla Botín.
 - Derrotar a un jefe guarda la fecha. **Pendiente para el hito 6:** dar el cofre épico y el trofeo, también a los jefes ya derrotados.
 - «Sin cambio de misión» y «abandono con pérdida» llegan con Hardcore, en el hito 6.
 - Al cruzar la puerta los colores se invierten: luz lila al buscar y cobrar, penumbra púrpura al trabajar.
@@ -109,3 +109,24 @@ Detalles de implementación:
 - «Estoy cansado» promete ganar el día en 2 minutos, pero la mazmorra pide 5. Por eso ahí se ofrece el rescate.
 - Regreso aparece al abrir la app, una vez por apertura, hasta que se gane el día. No dice cuántos días faltó.
 - Los días perdidos se cierran al abrir la app, después de cobrar la partida pendiente. Si hay una partida de antes de las 4 a. m. sin cobrar, su día sigue abierto.
+
+## Hito 5. Cofre, tickets, tentaciones y títulos
+
+- [x] El cofre se ve con cuenta atrás y solo se abre si el día fue ganado.
+- [x] La piedad garantiza el legendario en el cofre 60.
+- [x] Canjear una tentación descuenta sus tickets.
+
+Decidido sin respuesta de la especificación. Andrés pidió seguir y revisar todo al final (14 de diciembre de 2026):
+
+- Un cofre que no se abre esa noche espera hasta que se abra. Los días ganados antes de este hito también tienen el suyo.
+- Los nombres de los títulos: 12 por hitos, 12 raros y 6 legendarios, en `reglas/titulos.js`. Las metas (1, 25 y 100 inicios evitados; 7, 30 y 100 días; 1, 5 y 10 jefes; niveles 10, 20 y 30) están en `config.js`.
+
+Detalles de implementación:
+
+- Los cofres no se guardan hasta abrirlos: salen de comparar los días ganados con los cofres ya abiertos. Se abren del más antiguo al más nuevo, para que la piedad cuente en orden.
+- Una hora de cofre entre la medianoche y las 4 a. m. cae en la madrugada siguiente, que todavía es el mismo día del juego.
+- Los 3 fragmentos se convierten solos en un título raro. Si algún día se ganan todos, los fragmentos se conservan.
+- Los títulos no se repiten. El primero que se gana se muestra solo; después se elige en Personaje.
+- Las tentaciones van de primeras en Ajustes, con un máximo de 3. Hoy invita a crearlas cuando hay al menos un ticket.
+- Los canjes guardan el nombre y el precio de ese momento.
+- Las tablas de botín y cofre se ven juntas en Probabilidades, desde Ajustes.

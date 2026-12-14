@@ -1,10 +1,13 @@
 // El botín: una tirada a la vista y la cuenta de lo ganado. Lo que se muestra ya está
 // guardado: cerrar la app a mitad de la animación no pierde nada.
+import { recogerTitulos } from '../datos/inventario.js';
 import { botinPendiente, marcarBotinVisto, partidaActual } from '../datos/partida.js';
 import { CONFIG } from '../reglas/config.js';
 import { multiplicadorCombo } from '../reglas/xp.js';
 import { arcoDelAzar } from './arco.js';
-import { cuenta } from './cuenta.js';
+import { cuenta, novedades } from './cuenta.js';
+import { enDecimal } from './formato.js';
+import { tablaDelBotin, textoDePremio } from './probabilidades.js';
 import { sello } from './sello.js';
 import { anunciar, cambiarMundo, el, sinMovimiento, vibrar } from './ui.js';
 
@@ -12,17 +15,6 @@ export const titulo = 'Botín';
 
 const MS_TIRADA = 1500;
 const VUELTAS = 12;
-
-// Cada premio: la cifra grande y su unidad.
-const PREMIO = {
-  xp: (n) => [`+${n}`, 'XP'],
-  ticket: (n) => [`+${n}`, n === 1 ? 'ticket' : 'tickets'],
-  critico: () => ['×2', 'Golpe crítico'],
-  fragmento: (n) => [`+${n}`, 'fragmento de título'],
-};
-const enTexto = ({ tipo, cantidad }) => PREMIO[tipo](cantidad);
-
-const enDecimal = (n) => n.toLocaleString('es-CO', { maximumFractionDigits: 2 });
 
 function encabezado({ momento, jefe, dia_ganado, dias_ganados }, sesion) {
   if (momento === 'inicio') {
@@ -37,14 +29,6 @@ function encabezado({ momento, jefe, dia_ganado, dias_ganados }, sesion) {
   return [sesion.resultado === 'hecho' ? 'Misión cumplida' : 'Avanzaste', sesion.tarea.titulo];
 }
 
-function tablaDeProbabilidades() {
-  return el('details', { class: 'probabilidades' },
-    el('summary', {}, 'Probabilidades del botín'),
-    el('dl', { class: 'cuenta' }, ...CONFIG.botin.map((premio) => el('div', {},
-      el('dt', {}, enTexto(premio).join(' ')),
-      el('dd', {}, `${premio.probabilidad} %`)))));
-}
-
 export async function mostrar({ hoy, senal }) {
   const raiz = el('div', { class: 'botin', 'data-mundo': 'luz' });
   const pendiente = await botinPendiente();
@@ -54,6 +38,7 @@ export async function mostrar({ hoy, senal }) {
   }
   const { sesion, recompensas } = pendiente;
   const enCurso = await partidaActual();
+  const deHitos = await recogerTitulos().catch(() => []); // Si falla, se anuncian después en Hoy.
   marcarBotinVisto(sesion.id).catch(() => {}); // Si falla, se vuelve a mostrar: no se pierde nada.
 
   function despues() {
@@ -77,6 +62,7 @@ export async function mostrar({ hoy, senal }) {
 
   function revelar(i) {
     const recompensa = recompensas[i];
+    const esUltima = i === recompensas.length - 1;
     const { premio, nivel, jefe } = recompensa;
     const [nombre, detalle] = encabezado(recompensa, sesion);
     const cifra = el('strong', {});
@@ -85,13 +71,13 @@ export async function mostrar({ hoy, senal }) {
     const tirada = el('p', { class: 'tirada' }, cifra, ' ', unidad);
 
     const cobro = el('div', { class: 'cobro', hidden: true },
-      nivel && el('p', { class: 'subida' }, `Subiste al nivel ${nivel}`),
+      ...novedades({ nivel, titulos: [...(recompensa.titulos ?? []), ...(esUltima ? deHitos : [])] }),
       jefe && el('div', { class: 'sello-grande' }, sello(jefe.titulo, jefe.golpes)),
       cuenta(recompensa),
-      ...(i + 1 < recompensas.length
+      ...(!esUltima
         ? [el('button', { type: 'button', class: 'boton boton-luz boton-grande', onclick: () => revelar(i + 1) }, 'Ver lo siguiente')]
         : despues()),
-      tablaDeProbabilidades());
+      el('details', {}, el('summary', {}, 'Probabilidades del botín'), tablaDelBotin()));
 
     raiz.replaceChildren(
       el('h1', { tabindex: '-1' }, nombre),
@@ -104,9 +90,9 @@ export async function mostrar({ hoy, senal }) {
 
     const caer = () => {
       if (senal.aborted) return;
-      escribir(enTexto(premio));
+      escribir(textoDePremio(premio));
       tirada.removeAttribute('aria-hidden');
-      anunciar(`${enTexto(premio).join(' ')}.`);
+      anunciar(`${textoDePremio(premio).join(' ')}.`);
       tirada.classList.add('cayo');
       cobro.hidden = false;
       vibrar(premio.tipo === 'xp' ? 60 : [60, 50, 60, 50, 200]);
@@ -117,7 +103,7 @@ export async function mostrar({ hoy, senal }) {
     }
     tirada.setAttribute('aria-hidden', 'true');
     for (let v = 0; v < VUELTAS; v++) {
-      setTimeout(() => escribir(enTexto(CONFIG.botin[v % CONFIG.botin.length])), MS_TIRADA * (v / VUELTAS) ** 1.8);
+      setTimeout(() => escribir(textoDePremio(CONFIG.botin[v % CONFIG.botin.length])), MS_TIRADA * (v / VUELTAS) ** 1.8);
     }
     setTimeout(caer, MS_TIRADA);
   }
