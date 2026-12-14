@@ -1,13 +1,17 @@
 // Enrutador y arranque.
+import { leerPerfil } from './datos/perfil.js';
 import * as ajustes from './pantallas/ajustes.js';
+import * as captura from './pantallas/captura.js';
 import * as hoy from './pantallas/hoy.js';
 import { pendiente } from './pantallas/pendiente.js';
+import * as primerUso from './pantallas/primer-uso.js';
 import { avisar, el } from './pantallas/ui.js';
+import { fechaDeJuego } from './reglas/fecha.js';
 
 const PANTALLAS = {
   hoy,
+  captura,
   ajustes,
-  captura: pendiente('Captura', 2),
   mazmorra: pendiente('Mazmorra', 3),
   botin: pendiente('Botín', 3),
   cofre: pendiente('Cofre', 5),
@@ -17,9 +21,10 @@ const PANTALLAS = {
 
 const contenedor = document.querySelector('#pantalla');
 let turno = 0;
+let fechaMostrada;
 
 async function mostrarRuta({ enfocar = true } = {}) {
-  const ruta = location.hash.slice(1);
+  const [ruta, id] = location.hash.slice(1).split('/');
   if (!Object.hasOwn(PANTALLAS, ruta)) {
     location.replace('#hoy');
     return;
@@ -27,10 +32,14 @@ async function mostrarRuta({ enfocar = true } = {}) {
 
   // Si el usuario cambia de pantalla mientras esta carga, se descarta la vieja.
   const miTurno = ++turno;
-  const pantalla = PANTALLAS[ruta];
+  const fecha = fechaDeJuego(new Date());
+  let pantalla = PANTALLAS[ruta];
   let contenido;
   try {
-    contenido = await pantalla.mostrar({ recargar: () => mostrarRuta({ enfocar: false }) });
+    // Ajustes queda abierto desde el inicio para poder importar un respaldo.
+    const { iniciado_en } = await leerPerfil();
+    if (!iniciado_en && ruta !== 'ajustes') pantalla = primerUso;
+    contenido = await pantalla.mostrar({ id, hoy: fecha, recargar: () => mostrarRuta({ enfocar: false }) });
   } catch (error) {
     console.error(error);
     contenido = el('div', { class: 'grupo' },
@@ -39,7 +48,9 @@ async function mostrarRuta({ enfocar = true } = {}) {
   }
   if (miTurno !== turno) return;
 
+  fechaMostrada = fecha;
   contenedor.replaceChildren(contenido);
+  document.body.classList.toggle('sin-barra', pantalla === primerUso);
   document.title = `${pantalla.titulo} | METANOIA`;
   for (const enlace of document.querySelectorAll('.barra a')) {
     if (enlace.hash === `#${ruta}`) enlace.setAttribute('aria-current', 'page');
@@ -47,7 +58,7 @@ async function mostrarRuta({ enfocar = true } = {}) {
   }
   if (enfocar) {
     scrollTo(0, 0);
-    contenedor.querySelector('h1')?.focus();
+    (contenedor.querySelector('[data-enfoque]') ?? contenedor.querySelector('h1'))?.focus();
   }
 }
 
@@ -61,6 +72,7 @@ async function registrarServiceWorker() {
 
   const registro = await navigator.serviceWorker.register('sw.js');
   const ofrecer = (trabajador) => avisar('Hay una versión nueva.', {
+    duracion: Infinity,
     accion: 'Actualizar',
     alTocar: () => { actualizando = true; trabajador.postMessage('activar'); },
   });
@@ -76,6 +88,11 @@ async function registrarServiceWorker() {
 }
 
 addEventListener('hashchange', () => mostrarRuta());
+// Si la app quedó abierta de un día para otro, Hoy se pone al día al volver.
+document.addEventListener('visibilitychange', () => {
+  const cambioElDia = fechaDeJuego(new Date()) !== fechaMostrada;
+  if (document.visibilityState === 'visible' && cambioElDia && location.hash === '#hoy') mostrarRuta({ enfocar: false });
+});
 mostrarRuta({ enfocar: false });
 registrarServiceWorker().catch((error) => console.error('Sin modo sin conexión:', error));
 // Pide al navegador que no borre los datos cuando falte espacio.

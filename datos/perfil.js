@@ -10,6 +10,8 @@ const INICIAL = {
   atributos_foco: [],
   hardcore: { racha_cero: false, abandono_pierde: false, apuestas: false, sin_cambio: false },
   ia_activa: true,
+  iniciado_en: null, // Fecha en que terminó el primer uso.
+  borrador_inicio: null, // Lo escrito en el primer uso, por si la app se cierra a mitad.
 };
 
 export const leerPerfil = async () => ({ ...INICIAL, ...(await leer('perfil', ID)) });

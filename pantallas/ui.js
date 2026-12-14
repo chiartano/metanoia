@@ -12,13 +12,26 @@ export function el(etiqueta, atributos = {}, ...hijos) {
   return nodo;
 }
 
+export function icono(trazo) {
+  const SVG = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  const camino = document.createElementNS(SVG, 'path');
+  camino.setAttribute('d', trazo);
+  svg.append(camino);
+  return svg;
+}
+
+// Con `duracion: Infinity` el aviso se queda hasta que el usuario toque su botón.
 export function avisar(texto, { accion, alTocar, duracion = 4000 } = {}) {
   const aviso = el('div', { class: 'aviso' }, el('span', {}, texto));
   if (accion) {
-    aviso.append(el('button', { type: 'button', class: 'boton', onclick: alTocar }, accion));
-  } else {
-    setTimeout(() => aviso.remove(), duracion);
+    aviso.append(el('button', {
+      type: 'button', class: 'boton', onclick: () => { aviso.remove(); alTocar(); },
+    }, accion));
   }
+  if (Number.isFinite(duracion)) setTimeout(() => aviso.remove(), duracion);
   document.querySelector('#avisos').append(aviso);
 }
 

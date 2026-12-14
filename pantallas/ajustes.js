@@ -1,6 +1,7 @@
 import { borrarTodo, leerTodo, reemplazarTodo } from '../datos/db.js';
 import { cambiarPerfil, leerPerfil } from '../datos/perfil.js';
 import { crearRespaldo, leerRespaldo, nombreArchivo } from '../datos/respaldo.js';
+import { elegirFoco } from './campos.js';
 import { avisar, confirmar, el } from './ui.js';
 
 export const titulo = 'Ajustes';
@@ -62,6 +63,11 @@ async function borrar(recargar) {
 
 export async function mostrar({ recargar }) {
   const perfil = await leerPerfil();
+  const foco = elegirFoco(perfil.atributos_foco);
+  foco.nodo.addEventListener('change', () => {
+    if (foco.valido()) guardarCampo({ atributos_foco: foco.leer() });
+    else avisar('Elige 2 o 3 atributos para guardar el cambio.');
+  });
 
   const selector = el('input', {
     type: 'file',
@@ -100,7 +106,8 @@ export async function mostrar({ recargar }) {
             onchange: (e) => {
               if (e.target.value) guardarCampo({ hora_cofre: e.target.value });
             },
-          }))),
+          })),
+        foco.nodo),
       el('section', { class: 'grupo', 'aria-labelledby': 'tus-datos' },
         el('h2', { id: 'tus-datos' }, 'Tus datos'),
         el('p', { class: 'suave' },
