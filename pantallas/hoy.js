@@ -1,7 +1,6 @@
 import { todos } from '../datos/db.js';
 import { misionesPendientes } from '../datos/misiones.js';
 import { leerPerfil } from '../datos/perfil.js';
-import { CONFIG } from '../reglas/config.js';
 import { estaEnfurecido, vidaRestante } from '../reglas/jefes.js';
 import { iniciosEvitados, jefePrincipal, opcionDeJefe, opcionDeMision } from '../reglas/misiones.js';
 import { progreso, regaloDeNivel } from '../reglas/niveles.js';
@@ -10,39 +9,63 @@ import { candidatas } from '../reglas/seleccion.js';
 import { totales } from '../reglas/xp.js';
 import { iconoAtributo, NOMBRE_ATRIBUTO, NOMBRE_DIFICULTAD } from './campos.js';
 import { editarMision } from './editor.js';
-import { el } from './ui.js';
+import { dibujarPuerta } from './puerta.js';
+import { sello } from './sello.js';
+import { el, sinMovimiento } from './ui.js';
 
 export const titulo = 'Hoy';
 
 const SUGERIDAS = 3;
+const MS_ENTRADA = 700;
 
 function diasEnPalabras(dias) {
   if (dias === 0) return 'de hoy';
   return dias === 1 ? '1 día pendiente' : `${dias} días pendiente`;
 }
 
-function seccionNivel(xp) {
-  const barra = progreso(xp);
-  const siguiente = barra.nivel + 1;
-  return el('section', { class: 'nivel', 'aria-label': 'Nivel' },
-    el('p', { class: 'nivel-nombre' }, `Nivel ${barra.nivel}`),
-    el('progress', { max: '1', value: String(barra.fraccion), 'aria-label': `Progreso hacia el nivel ${siguiente}` }),
-    el('p', { class: 'ayuda' },
-      `${barra.falta} XP para el nivel ${siguiente}. Al llegar ganas ${regaloDeNivel(siguiente)} XP más.`));
+function textoDeInicios(inicios) {
+  if (inicios === 0) return 'Empieza algo que evitas y se abre más';
+  return `${inicios === 1 ? 'vez' : 'veces'} empezaste lo que evitas esta semana`;
+}
+
+// Lo primero que se ve, y lo único que hay que decidir: entrar.
+function escena({ inicios, barra, destino }) {
+  const puerta = dibujarPuerta(inicios);
+  const nodo = el('section', { class: 'escena', 'aria-label': 'La puerta' },
+    puerta.nodo,
+    el('div', { class: 'nivel' },
+      el('span', { class: 'nivel-nombre' }, `Nivel ${barra.nivel}`),
+      el('span', { class: 'ayuda' }, `Faltan ${barra.falta} XP`),
+      el('progress', { max: '1', value: String(barra.fraccion), 'aria-label': `Progreso hacia el nivel ${barra.nivel + 1}` })),
+    el('p', { class: inicios > 0 ? 'inicios' : 'inicios sin-inicios' },
+      el('strong', {}, String(inicios)),
+      ' ',
+      el('span', {}, textoDeInicios(inicios))),
+    el('a', {
+      class: 'entrar',
+      href: destino,
+      onclick: async (e) => {
+        if (sinMovimiento()) return;
+        e.preventDefault();
+        nodo.classList.add('entrando');
+        await puerta.abrir(MS_ENTRADA);
+        location.hash = destino;
+      },
+    }, 'Entrar'));
+  return nodo;
 }
 
 const marcador = (valor, texto) => el('div', {}, el('dt', {}, texto), el('dd', {}, String(valor)));
 
 function seccionJefe(jefe, hoy) {
-  const vida = vidaRestante(jefe);
   const golpe = opcionDeJefe(jefe, hoy);
-  return el('section', { 'aria-labelledby': 'hoy-jefe' },
-    el('h2', { id: 'hoy-jefe' }, 'Tu jefe'),
-    el('a', { class: 'jefe', href: `#mazmorra/${golpe.id}` },
+  return el('a', { class: 'jefe', href: `#mazmorra/${golpe.id}` },
+    sello(jefe.titulo, jefe.golpes),
+    el('span', { class: 'jefe-texto' },
       el('span', { class: 'jefe-nombre' }, jefe.titulo),
-      estaEnfurecido(jefe, hoy) && el('span', { class: 'enfurecido' }, 'Enfurecido'),
-      el('progress', { class: 'vida', max: String(CONFIG.jefes.vida), value: String(vida), 'aria-label': 'Vida del jefe' }),
-      el('span', { class: 'ayuda' }, `${vida} de vida. Siguiente golpe: ${golpe.titulo}`)));
+      el('span', { class: 'jefe-vida' },
+        `${vidaRestante(jefe)} de vida${estaEnfurecido(jefe, hoy) ? ', enfurecido' : ''}`),
+      el('span', { class: 'ayuda' }, `Siguiente golpe: ${golpe.titulo}`)));
 }
 
 function textoDeFila({ titulo: nombre, atributo, dificultad, diasPendiente }) {
@@ -57,33 +80,32 @@ export async function mostrar({ hoy, recargar }) {
     leerPerfil(), misionesPendientes(), todos('jefes'), todos('sesiones'), todos('dias'), todos('eventos_xp'),
   ]);
   const jefe = jefePrincipal(jefes);
-  const opciones = misiones.map((m) => opcionDeMision(m, hoy));
-  const sugeridas = candidatas(opciones, perfil.atributos_foco).slice(0, SUGERIDAS);
-  const inicios = iniciosEvitados(sesiones, hoy);
+  const sugeridas = candidatas(misiones.map((m) => opcionDeMision(m, hoy)), perfil.atributos_foco).slice(0, SUGERIDAS);
   const { racha, escudos, dias_ganados } = calcularRacha(dias);
+  const barra = progreso(totales(eventos).general);
   const hayAlgo = Boolean(jefe) || misiones.length > 0;
 
   return el('div', { class: 'hoy' },
     el('h1', { tabindex: '-1', class: 'visualmente-oculto' }, 'Hoy'),
-    seccionNivel(totales(eventos).general),
-    el('p', { class: 'inicios' },
-      el('strong', {}, String(inicios)),
-      ' ',
-      el('span', {}, inicios === 1 ? 'tarea evitada que empezaste esta semana' : 'tareas evitadas que empezaste esta semana')),
-    el('a', { class: 'umbral', href: hayAlgo ? '#mazmorra' : '#captura' }, 'Entrar'),
-    !hayAlgo && el('p', { class: 'suave centrado' }, 'Captura algo pendiente y entra a hacerlo.'),
-    el('dl', { class: 'marcadores' },
-      marcador(dias_ganados, 'Días ganados'), marcador(racha, 'Racha'), marcador(escudos, 'Escudos')),
-    jefe && seccionJefe(jefe, hoy),
-    sugeridas.length > 0 && el('section', { 'aria-labelledby': 'hoy-sugeridas' },
-      el('h2', { id: 'hoy-sugeridas' }, 'Entra directo a una'),
-      el('ul', { class: 'lista' }, ...sugeridas.map((o) =>
-        el('li', {}, el('a', { class: 'fila', href: `#mazmorra/${o.id}` }, iconoAtributo(o.atributo), textoDeFila(o)))))),
-    misiones.length > 0 && el('details', { class: 'todas' },
-      el('summary', {}, `Editar misiones (${misiones.length})`),
-      el('ul', { class: 'lista' }, ...misiones
-        .toSorted((a, b) => a.creada.localeCompare(b.creada))
-        .map((m) => el('li', {},
-          el('button', { type: 'button', class: 'fila', onclick: () => editarMision(m, recargar) },
-            iconoAtributo(m.atributo), textoDeFila(opcionDeMision(m, hoy))))))));
+    escena({ inicios: iniciosEvitados(sesiones, hoy), barra, destino: hayAlgo ? '#mazmorra' : '#captura' }),
+    el('div', { class: 'hoy-resto' },
+      jefe && el('section', { 'aria-labelledby': 'hoy-jefe' },
+        el('h2', { id: 'hoy-jefe' }, 'Lo que más evitas'),
+        seccionJefe(jefe, hoy)),
+      sugeridas.length > 0 && el('section', { 'aria-labelledby': 'hoy-sugeridas' },
+        el('h2', { id: 'hoy-sugeridas' }, 'O entra directo a una'),
+        el('ul', { class: 'lista' }, ...sugeridas.map((o) =>
+          el('li', {}, el('a', { class: 'fila', href: `#mazmorra/${o.id}` }, iconoAtributo(o.atributo), textoDeFila(o)))))),
+      el('section', { 'aria-labelledby': 'hoy-camino' },
+        el('h2', { id: 'hoy-camino' }, 'Tu camino'),
+        el('dl', { class: 'marcadores' },
+          marcador(dias_ganados, 'Días ganados'), marcador(racha, 'Racha'), marcador(escudos, 'Escudos')),
+        el('p', { class: 'ayuda' }, `Al llegar al nivel ${barra.nivel + 1} recibes ${regaloDeNivel(barra.nivel + 1)} XP de regalo.`)),
+      misiones.length > 0 && el('details', { class: 'todas' },
+        el('summary', {}, `Editar misiones (${misiones.length})`),
+        el('ul', { class: 'lista' }, ...misiones
+          .toSorted((a, b) => a.creada.localeCompare(b.creada))
+          .map((m) => el('li', {},
+            el('button', { type: 'button', class: 'fila', onclick: () => editarMision(m, recargar) },
+              iconoAtributo(m.atributo), textoDeFila(opcionDeMision(m, hoy)))))))));
 }

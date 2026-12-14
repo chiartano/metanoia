@@ -53,3 +53,10 @@ export function textoAMisiones(texto, atributoPorDefecto) {
       };
     });
 }
+
+// Golpes para un jefe que el usuario todavía no ha dividido. El primero es el más pequeño.
+export const GOLPES_POR_DEFECTO = [
+  'Abrir lo necesario y mirar qué falta',
+  'Hacer la parte más fácil',
+  'Terminar lo que quede',
+];

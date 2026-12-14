@@ -84,7 +84,7 @@ export function elegirAtributo(valor) {
 
 export function elegirFoco(valores = []) {
   const nodo = el('fieldset', { class: 'opciones foco' },
-    el('legend', {}, 'Elige 2 o 3 atributos para enfocarte'),
+    el('legend', {}, 'Atributos de foco (2 o 3)'),
     el('div', { class: 'opciones-fila' }, ...ATRIBUTOS.map((a) =>
       el('label', { class: 'opcion' },
         el('input', { type: 'checkbox', value: a, checked: valores.includes(a) }),
@@ -99,45 +99,75 @@ export function elegirFoco(valores = []) {
   return { nodo, leer, valido };
 }
 
+// El plan «Cuando ___, entonces ___» se elige con un toque. La acción siempre es entrar.
+export const ENTRAR_A_LA_MAZMORRA = 'entro a la mazmorra';
+export const MOMENTOS = [
+  ['termine de desayunar', 'Después de desayunar'],
+  ['termine de almorzar', 'Después de almorzar'],
+  ['me siente a trabajar', 'Al sentarme a trabajar'],
+  ['llegue a casa', 'Al llegar a casa'],
+];
+const OTRO = 'otro';
+
 export function camposPlan(disparador) {
-  const cuando = campoTexto('Cuando…', { valor: disparador?.cuando, obligatorio: true, placeholder: 'termine de almorzar' });
-  const entonces = campoTexto('entonces…', { valor: disparador?.entonces, obligatorio: true, placeholder: 'abro el archivo' });
-  const hora = campoTexto('Hora (opcional)', { valor: disparador?.hora, type: 'time' });
-  const nodo = el('fieldset', { class: 'plan' },
-    el('legend', {}, 'Tu plan para empezar'),
-    cuando.nodo, entonces.nodo, hora.nodo);
-  return { nodo, leer: () => ({ cuando: cuando.leer(), entonces: entonces.leer(), hora: hora.leer() }) };
+  const conocido = MOMENTOS.some(([cuando]) => cuando === disparador?.cuando);
+  const momentos = grupoOpciones('¿Cuándo entras?', [...MOMENTOS, [OTRO, 'Otro momento']], {
+    valor: conocido ? disparador.cuando : disparador?.cuando && OTRO, clase: 'columna', obligatorio: true,
+  });
+  const otro = campoTexto('Cuando…', { valor: conocido ? '' : disparador?.cuando, obligatorio: true });
+  const ajustar = () => {
+    const visible = momentos.leer() === OTRO;
+    otro.nodo.hidden = !visible;
+    otro.entrada.disabled = !visible;
+  };
+  momentos.nodo.addEventListener('change', () => {
+    ajustar();
+    if (momentos.leer() === OTRO) otro.entrada.focus();
+  });
+  ajustar();
+  return {
+    nodo: el('fieldset', { class: 'plan' }, momentos.nodo, otro.nodo),
+    leer: () => ({
+      cuando: momentos.leer() === OTRO ? otro.leer() : momentos.leer(),
+      entonces: disparador?.entonces || ENTRAR_A_LA_MAZMORRA,
+    }),
+  };
 }
 
-// Todos los campos de una misión. El plan aparece, obligatorio, solo si es dura.
-export function camposMision(mision, { conFecha = false } = {}) {
+// Los campos de una misión. El plan aparece, obligatorio, solo si es dura.
+// Lo que no hace falta para empezar queda plegado en «Más opciones».
+export function camposMision(mision, { conExtras = false } = {}) {
   const titulo = campoTexto('Misión', { valor: mision.titulo, obligatorio: true });
   const atributo = elegirAtributo(mision.atributo);
   const dificultad = grupoOpciones('Dificultad', DIFICULTADES.map((d) => [d, NOMBRE_DIFICULTAD[d]]),
     { valor: mision.dificultad, clase: 'segmentos', obligatorio: true });
   const plan = camposPlan(mision.disparador);
-  const paso = campoTexto('Primer paso de 5 minutos (opcional)', { valor: mision.primer_paso });
-  const vence = conFecha ? campoTexto('Fecha límite (opcional)', { valor: mision.vence, type: 'date' }) : null;
+  const paso = campoTexto('Primer paso, de 5 minutos o menos', { valor: mision.primer_paso });
+  const hora = campoTexto('Hora del plan', { valor: mision.disparador?.hora, type: 'time' });
+  const vence = campoTexto('Fecha límite', { valor: mision.vence, type: 'date' });
 
   // Un fieldset desactivado no se valida ni se puede enfocar.
   const ajustar = () => {
     const visible = exigePlan(dificultad.leer());
     plan.nodo.hidden = !visible;
     plan.nodo.disabled = !visible;
+    hora.nodo.hidden = !visible;
   };
   dificultad.nodo.addEventListener('change', ajustar);
   ajustar();
 
   return {
     nodo: el('div', { class: 'grupo' },
-      titulo.nodo, atributo.nodo, dificultad.nodo, plan.nodo, paso.nodo, vence?.nodo),
+      titulo.nodo, atributo.nodo, dificultad.nodo, plan.nodo,
+      conExtras && el('details', { class: 'extras' },
+        el('summary', {}, 'Más opciones'),
+        el('div', { class: 'grupo' }, paso.nodo, vence.nodo, hora.nodo))),
     leer: () => ({
       titulo: titulo.leer(),
       atributo: atributo.leer(),
       dificultad: dificultad.leer(),
-      primer_paso: paso.leer(),
-      disparador: exigePlan(dificultad.leer()) ? plan.leer() : null,
-      ...(vence ? { vence: vence.leer() || null } : {}),
+      disparador: exigePlan(dificultad.leer()) ? { ...plan.leer(), hora: hora.leer() } : null,
+      ...(conExtras ? { primer_paso: paso.leer(), vence: vence.leer() || null } : {}),
     }),
   };
 }

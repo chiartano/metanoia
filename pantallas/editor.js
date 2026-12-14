@@ -1,43 +1,66 @@
-// Diálogo para editar o archivar una misión.
+// Diálogo para ajustar una misión, esté guardada o no.
 import { cambiarMision } from '../datos/misiones.js';
 import { camposMision } from './campos.js';
 import { avisar, el } from './ui.js';
 
-export function editarMision(mision, alCambiar) {
-  const campos = camposMision(mision, { conFecha: true });
-
-  async function aplicar(cambios, texto, opciones) {
-    try {
-      await cambiarMision(mision.id, cambios);
-      dialogo.close();
-      alCambiar();
-      avisar(texto, opciones);
-    } catch {
-      avisar('No se pudo guardar. Inténtalo de nuevo.');
-    }
-  }
-
-  const archivar = () => aplicar({ estado: 'archivada' }, 'Misión archivada.', {
-    duracion: 8000,
-    accion: 'Deshacer',
-    alTocar: async () => {
-      await cambiarMision(mision.id, { estado: 'pendiente' });
-      alCambiar();
-    },
-  });
+// `alGuardar` recibe los cambios. Si falla, el diálogo queda abierto con lo escrito.
+export function abrirEditor({ nombre, mision, boton, conExtras = false, alGuardar, pie }) {
+  const campos = camposMision(mision, { conExtras });
+  const cerrar = () => dialogo.close();
 
   const dialogo = el('dialog', { 'aria-labelledby': 'editor-titulo' },
-    el('h1', { id: 'editor-titulo', tabindex: '-1', autofocus: true }, 'Editar misión'),
+    el('h1', { id: 'editor-titulo', tabindex: '-1', autofocus: true }, nombre),
     el('form', {
       class: 'editor',
-      onsubmit: (e) => { e.preventDefault(); aplicar(campos.leer(), 'Cambios guardados.'); },
+      onsubmit: async (e) => {
+        e.preventDefault();
+        try {
+          await alGuardar(campos.leer());
+          cerrar();
+        } catch {
+          avisar('No se pudo guardar. Inténtalo de nuevo.');
+        }
+      },
     },
     campos.nodo,
     el('div', { class: 'botones' },
-      el('button', { type: 'button', class: 'boton', onclick: () => dialogo.close() }, 'Cancelar'),
-      el('button', { class: 'boton boton-oro' }, 'Guardar')),
-    el('button', { type: 'button', class: 'enlace', onclick: archivar }, 'Archivar misión')));
+      el('button', { type: 'button', class: 'boton', onclick: cerrar }, 'Cancelar'),
+      el('button', { class: 'boton boton-oro' }, boton)),
+    pie?.(cerrar)));
   dialogo.addEventListener('close', () => dialogo.remove());
   document.body.append(dialogo);
   dialogo.showModal();
+}
+
+export function editarMision(mision, alCambiar) {
+  async function archivar(cerrar) {
+    try {
+      await cambiarMision(mision.id, { estado: 'archivada' });
+      cerrar();
+      alCambiar();
+      avisar('Misión archivada.', {
+        duracion: 8000,
+        accion: 'Deshacer',
+        alTocar: async () => {
+          await cambiarMision(mision.id, { estado: 'pendiente' });
+          alCambiar();
+        },
+      });
+    } catch {
+      avisar('No se pudo archivar. Inténtalo de nuevo.');
+    }
+  }
+
+  abrirEditor({
+    nombre: 'Editar misión',
+    mision,
+    boton: 'Guardar',
+    conExtras: true,
+    alGuardar: async (cambios) => {
+      await cambiarMision(mision.id, cambios);
+      alCambiar();
+      avisar('Misión guardada.');
+    },
+    pie: (cerrar) => el('button', { type: 'button', class: 'enlace', onclick: () => archivar(cerrar) }, 'Archivar misión'),
+  });
 }

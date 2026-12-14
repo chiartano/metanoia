@@ -40,14 +40,24 @@ Detalles de implementación:
 
 ## Hito 2. Misiones, captura y Hoy
 
-- [ ] Capturar 5 tareas toma menos de 60 segundos. *Son 3 toques más escribir; falta cronometrarlo en el teléfono.*
+- [ ] Capturar 5 tareas toma menos de 60 segundos. *Es escribir y un toque; falta cronometrarlo en el teléfono.*
 - [x] Capturar, editar y planear dan 0 XP.
 - [x] Las misiones duras piden su plan «si pasa X, entonces hago Y».
 
 Decisiones y detalles:
 
 - El primer jefe se crea con 3 golpes de igual tamaño y un solo plan. Aprobado por Andrés el 14 de diciembre de 2026.
-- El primer uso también pregunta cuál pendiente es el más fácil, porque por ese empieza la primera mazmorra.
 - La lista de todas las misiones está plegada al final de Hoy, para no crear una pantalla que sirva solo para organizar.
 - Las misiones se archivan, no se borran.
 - Hoy todavía no muestra el cofre (hito 5) ni «Día malo» (hito 4).
+
+### Rediseño del 14 de diciembre de 2026
+
+Andrés pidió una identidad visual propia y menos decisiones por paso.
+
+- **Primer uso, distinto de la especificación:** solo pregunta qué evitas, algo fácil para hoy y cuándo das el primer golpe. Nombre, atributos de foco y hora del cofre quedan en Ajustes, con valores por defecto. Las tentaciones se piden en el hito 5, cuando sirven para algo.
+- El primer jefe nace con 3 golpes generales. Dividirlo a medida llega con la pantalla Jefes (hito 6).
+- El plan de una misión dura se elige con un toque. La acción siempre es entrar a la mazmorra.
+- La captura es una sola pantalla: lo escrito se clasifica solo y corregirlo es opcional.
+- Hoy es una puerta que se abre más con cada inicio evitado de la semana. El dorado es luz: solo marca lo ganado o lo que hay que hacer.
+- Cada jefe tiene un sello generado a partir de su nombre, con un tramo de anillo por golpe.

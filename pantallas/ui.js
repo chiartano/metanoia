@@ -12,16 +12,18 @@ export function el(etiqueta, atributos = {}, ...hijos) {
   return nodo;
 }
 
-export function icono(trazo) {
-  const SVG = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(SVG, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('aria-hidden', 'true');
-  const camino = document.createElementNS(SVG, 'path');
-  camino.setAttribute('d', trazo);
-  svg.append(camino);
-  return svg;
+// Como `el`, para dibujos SVG.
+export function svg(etiqueta, atributos = {}, ...hijos) {
+  const nodo = document.createElementNS('http://www.w3.org/2000/svg', etiqueta);
+  for (const [nombre, valor] of Object.entries(atributos)) nodo.setAttribute(nombre, valor);
+  nodo.append(...hijos.filter(Boolean));
+  return nodo;
 }
+
+export const icono = (trazo) =>
+  svg('svg', { viewBox: '0 0 24 24', class: 'icono', 'aria-hidden': 'true' }, svg('path', { d: trazo }));
+
+export const sinMovimiento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Con `duracion: Infinity` el aviso se queda hasta que el usuario toque su botón.
 export function avisar(texto, { accion, alTocar, duracion = 4000 } = {}) {
