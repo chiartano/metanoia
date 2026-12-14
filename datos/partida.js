@@ -60,12 +60,16 @@ export const rescatarHoy = (rescate) => enFila(async () => {
   return logro;
 });
 
-// Si ya había una partida en curso, se sigue con esa.
-export const iniciarPartida = ({ opcion, emocion, minutos }) => enFila(async () => {
+// Si ya había una partida en curso, se sigue con esa. `evitacion` es la respuesta de la
+// conversación que llevó a entrar, para saber en qué terminó.
+export const iniciarPartida = ({ opcion, emocion, minutos, evitacion }) => enFila(async () => {
   const abierta = await buscarEnCurso();
   if (abierta) return abierta;
   const sesion = nuevaSesion({ id: crypto.randomUUID(), opcion, emocion, minutos }, new Date());
-  await guardar({ sesiones: [sesion] });
+  await guardar({
+    sesiones: [sesion],
+    ...(evitacion && { evitaciones: [{ ...evitacion, sesion_reintento_id: sesion.id }] }),
+  });
   return sesion;
 });
 

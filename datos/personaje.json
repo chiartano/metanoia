@@ -1,0 +1,142 @@
+{
+  "lienzo": { "ancho": 1024, "alto": 1536, "pies": 1480, "cabeza": 170 },
+  "expresiones": ["neutral", "contento", "concentrado", "cansado", "pidiendo"],
+  "ropa": {
+    "clave": "#00b140",
+    "colores": [
+      { "id": "musgo", "nombre": "Musgo", "color": "#a3b657" },
+      { "id": "hueso", "nombre": "Hueso", "color": "#f1ead0" },
+      { "id": "piedra", "nombre": "Piedra rosada", "color": "#d39c97" },
+      { "id": "mostaza", "nombre": "Mostaza", "color": "#dca545" },
+      { "id": "turquesa", "nombre": "Turquesa", "color": "#4fb0a2" },
+      { "id": "carbon", "nombre": "Carbón", "color": "#4b4a55" }
+    ]
+  },
+  "frases": {
+    "pedir": ["¿Empezamos con «{mision}»?", "¿Le damos 5 minutos a «{mision}»?"],
+    "pedir_golpe": ["¿Vamos por un golpe a «{jefe}»?", "«{jefe}» nos espera. ¿Le damos un golpe?"],
+    "preguntar_total": "Llevo {dias} días sin empezar nada. Creo que estoy evitando algo. ¿Me ayudas a ver qué es?",
+    "preguntar_regreso": "Me alegra verte. ¿Me ayudas a ver qué nos frenó?",
+    "paso_algo": "Está bien. Hoy basta con algo de 2 minutos."
+  },
+  "frases_por_atributo": {
+    "negocio": {
+      "proponer": [{ "texto": "¿Movemos algo del negocio hoy?", "mision": "Responder un correo pendiente" }],
+      "preguntar": "Llevo {dias} días sin avanzar en el negocio. Creo que estoy evitando algo. ¿Me ayudas a ver qué es?"
+    },
+    "cuerpo": {
+      "proponer": [{ "texto": "¿Nos movemos un rato?", "mision": "Caminar 10 minutos" }],
+      "preguntar": "Llevo {dias} días sin moverme. Creo que estoy evitando algo. ¿Me ayudas a ver qué es?"
+    },
+    "mente": {
+      "proponer": [{ "texto": "¿Leemos un poco?", "mision": "Leer 5 páginas" }],
+      "preguntar": "Llevo {dias} días sin aprender nada. Creo que estoy evitando algo. ¿Me ayudas a ver qué es?"
+    },
+    "creacion": {
+      "proponer": [{ "texto": "¿Hacemos algo con las manos?", "mision": "Hacer un boceto de 10 minutos" }],
+      "preguntar": "Llevo {dias} días sin crear nada. Creo que estoy evitando algo. ¿Me ayudas a ver qué es?"
+    },
+    "vinculos": {
+      "proponer": [{ "texto": "¿A quién hace rato no le escribimos?", "mision": "Escribirle a alguien que quiero" }],
+      "preguntar": "Llevo {dias} días sin buscar a nadie. Creo que estoy evitando algo. ¿Me ayudas a ver qué es?"
+    },
+    "calma": {
+      "proponer": [{ "texto": "¿Ordenamos un rincón?", "mision": "Ordenar el escritorio" }],
+      "preguntar": "Llevo {dias} días sin un momento de calma. Creo que estoy evitando algo. ¿Me ayudas a ver qué es?"
+    }
+  },
+  "atributos": {
+    "cuerpo": {
+      "aprobada": false,
+      "etapas": [
+        { "imagen": "imagenes/cuerpo-e1-{expresion}.png", "provisional": "imagenes/provisional/cuerpo-e1-{expresion}.svg" },
+        { "imagen": "imagenes/cuerpo-e2-{expresion}.png", "provisional": "imagenes/provisional/cuerpo-e2-{expresion}.svg" },
+        { "imagen": "imagenes/cuerpo-e3-{expresion}.png", "provisional": "imagenes/provisional/cuerpo-e3-{expresion}.svg" },
+        { "imagen": "imagenes/cuerpo-e4-{expresion}.png", "provisional": "imagenes/provisional/cuerpo-e4-{expresion}.svg" },
+        { "imagen": "imagenes/cuerpo-e5-{expresion}.png", "provisional": "imagenes/provisional/cuerpo-e5-{expresion}.svg" }
+      ],
+      "detalles": [
+        { "id": "botella-agua", "nivel": 2, "tipo": "objeto", "nombre": "Botella de agua", "imagen": "imagenes/botella-agua.png", "provisional": "imagenes/provisional/botella-agua.svg", "capa": "frente", "x": 745, "y": 1240, "ancho": 250 },
+        { "id": "tenis", "nivel": 3, "tipo": "objeto", "nombre": "Tenis", "imagen": "imagenes/tenis.png", "provisional": "imagenes/provisional/tenis.svg", "capa": "frente", "x": 20, "y": 1275, "ancho": 230 },
+        { "id": "se-estira", "nivel": 4, "tipo": "gesto", "nombre": "Se estira al despertar", "gesto": "estirarse" },
+        { "id": "toalla", "nivel": 6, "tipo": "objeto", "nombre": "Toalla al hombro", "provisional": "imagenes/provisional/toalla.svg", "capa": "cuerpo", "x": 560, "y": 450, "ancho": 240 },
+        { "id": "reloj", "nivel": 7, "tipo": "objeto", "nombre": "Reloj deportivo", "provisional": "imagenes/provisional/reloj.svg", "capa": "cuerpo", "x": 218, "y": 838, "ancho": 110 },
+        { "id": "respira-hondo", "nivel": 8, "tipo": "gesto", "nombre": "Respira hondo antes de empezar", "gesto": "respirar-hondo" },
+        { "id": "cuerda", "nivel": 11, "tipo": "objeto", "nombre": "Cuerda de saltar", "provisional": "imagenes/provisional/cuerda.svg", "capa": "frente", "x": -240, "y": 1270, "ancho": 240 },
+        { "id": "mancuernas", "nivel": 12, "tipo": "objeto", "nombre": "Mancuernas pequeñas", "provisional": "imagenes/provisional/mancuernas.svg", "capa": "frente", "x": 1000, "y": 1270, "ancho": 250 },
+        { "id": "camina-en-su-lugar", "nivel": 13, "tipo": "gesto", "nombre": "Camina en su lugar mientras espera", "gesto": "caminar" },
+        { "id": "sonrie-al-terminar", "nivel": 14, "tipo": "gesto", "nombre": "Sonríe al terminar una sesión de Cuerpo", "gesto": "balancearse" },
+        { "id": "tapete", "nivel": 16, "tipo": "objeto", "nombre": "Tapete de ejercicio", "provisional": "imagenes/provisional/tapete.svg", "capa": "fondo", "x": 62, "y": 1015, "ancho": 900 },
+        { "id": "flexion", "nivel": 17, "tipo": "gesto", "nombre": "Hace una flexión rápida al subir de nivel", "gesto": "agacharse" },
+        { "id": "medalla", "nivel": 1, "tipo": "objeto", "requiere": "jefe", "nombre": "Medalla por derrotar un jefe de Cuerpo", "provisional": "imagenes/provisional/medalla.svg", "capa": "cuerpo", "x": 422, "y": 500, "ancho": 180 }
+      ],
+      "frases": {
+        "proponer": [
+          { "texto": "Llevo días quieto. ¿Caminamos 10 minutos?", "mision": "Caminar 10 minutos" },
+          { "texto": "¿Estiramos 5 minutos antes de seguir?", "mision": "Estirar 5 minutos" }
+        ],
+        "preguntar": "Llevo {dias} días sin moverme. ¿Qué me está frenando?"
+      }
+    },
+    "negocio": {
+      "aprobada": false,
+      "etapas": [
+        { "imagen": "imagenes/negocio-e1.png", "provisional": "imagenes/provisional/negocio-e1.svg", "capa": "fondo", "x": -337, "y": 165, "ancho": 190 },
+        { "imagen": "imagenes/negocio-e2.png", "provisional": "imagenes/provisional/negocio-e2.svg", "capa": "fondo", "x": -337, "y": 165, "ancho": 190 },
+        { "imagen": "imagenes/negocio-e3.png", "provisional": "imagenes/provisional/negocio-e3.svg", "capa": "fondo", "x": -337, "y": 165, "ancho": 190 },
+        { "imagen": "imagenes/negocio-e4.png", "provisional": "imagenes/provisional/negocio-e4.svg", "capa": "fondo", "x": -337, "y": 165, "ancho": 190 },
+        { "imagen": "imagenes/negocio-e5.png", "provisional": "imagenes/provisional/negocio-e5.svg", "capa": "fondo", "x": -337, "y": 165, "ancho": 190 }
+      ],
+      "detalles": [],
+      "frases": {}
+    },
+    "mente": {
+      "aprobada": false,
+      "etapas": [
+        { "imagen": "imagenes/mente-e1.png", "provisional": "imagenes/provisional/mente-e1.svg", "capa": "fondo", "x": -337, "y": 505, "ancho": 190 },
+        { "imagen": "imagenes/mente-e2.png", "provisional": "imagenes/provisional/mente-e2.svg", "capa": "fondo", "x": -337, "y": 505, "ancho": 190 },
+        { "imagen": "imagenes/mente-e3.png", "provisional": "imagenes/provisional/mente-e3.svg", "capa": "fondo", "x": -337, "y": 505, "ancho": 190 },
+        { "imagen": "imagenes/mente-e4.png", "provisional": "imagenes/provisional/mente-e4.svg", "capa": "fondo", "x": -337, "y": 505, "ancho": 190 },
+        { "imagen": "imagenes/mente-e5.png", "provisional": "imagenes/provisional/mente-e5.svg", "capa": "fondo", "x": -337, "y": 505, "ancho": 190 }
+      ],
+      "detalles": [],
+      "frases": {}
+    },
+    "creacion": {
+      "aprobada": false,
+      "etapas": [
+        { "imagen": "imagenes/creacion-e1.png", "provisional": "imagenes/provisional/creacion-e1.svg", "capa": "fondo", "x": -337, "y": 845, "ancho": 190 },
+        { "imagen": "imagenes/creacion-e2.png", "provisional": "imagenes/provisional/creacion-e2.svg", "capa": "fondo", "x": -337, "y": 845, "ancho": 190 },
+        { "imagen": "imagenes/creacion-e3.png", "provisional": "imagenes/provisional/creacion-e3.svg", "capa": "fondo", "x": -337, "y": 845, "ancho": 190 },
+        { "imagen": "imagenes/creacion-e4.png", "provisional": "imagenes/provisional/creacion-e4.svg", "capa": "fondo", "x": -337, "y": 845, "ancho": 190 },
+        { "imagen": "imagenes/creacion-e5.png", "provisional": "imagenes/provisional/creacion-e5.svg", "capa": "fondo", "x": -337, "y": 845, "ancho": 190 }
+      ],
+      "detalles": [],
+      "frases": {}
+    },
+    "vinculos": {
+      "aprobada": false,
+      "etapas": [
+        { "imagen": "imagenes/vinculos-e1.png", "provisional": "imagenes/provisional/vinculos-e1.svg", "capa": "fondo", "x": 1172, "y": 165, "ancho": 190 },
+        { "imagen": "imagenes/vinculos-e2.png", "provisional": "imagenes/provisional/vinculos-e2.svg", "capa": "fondo", "x": 1172, "y": 165, "ancho": 190 },
+        { "imagen": "imagenes/vinculos-e3.png", "provisional": "imagenes/provisional/vinculos-e3.svg", "capa": "fondo", "x": 1172, "y": 165, "ancho": 190 },
+        { "imagen": "imagenes/vinculos-e4.png", "provisional": "imagenes/provisional/vinculos-e4.svg", "capa": "fondo", "x": 1172, "y": 165, "ancho": 190 },
+        { "imagen": "imagenes/vinculos-e5.png", "provisional": "imagenes/provisional/vinculos-e5.svg", "capa": "fondo", "x": 1172, "y": 165, "ancho": 190 }
+      ],
+      "detalles": [],
+      "frases": {}
+    },
+    "calma": {
+      "aprobada": false,
+      "etapas": [
+        { "imagen": "imagenes/calma-e1.png", "provisional": "imagenes/provisional/calma-e1.svg", "capa": "fondo", "x": 1172, "y": 505, "ancho": 190 },
+        { "imagen": "imagenes/calma-e2.png", "provisional": "imagenes/provisional/calma-e2.svg", "capa": "fondo", "x": 1172, "y": 505, "ancho": 190 },
+        { "imagen": "imagenes/calma-e3.png", "provisional": "imagenes/provisional/calma-e3.svg", "capa": "fondo", "x": 1172, "y": 505, "ancho": 190 },
+        { "imagen": "imagenes/calma-e4.png", "provisional": "imagenes/provisional/calma-e4.svg", "capa": "fondo", "x": 1172, "y": 505, "ancho": 190 },
+        { "imagen": "imagenes/calma-e5.png", "provisional": "imagenes/provisional/calma-e5.svg", "capa": "fondo", "x": 1172, "y": 505, "ancho": 190 }
+      ],
+      "detalles": [],
+      "frases": {}
+    }
+  }
+}

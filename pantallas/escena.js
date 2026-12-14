@@ -4,12 +4,14 @@ import { el, sinMovimiento } from './ui.js';
 
 const MS_ENTRADA = 700;
 
-// `arriba` son los textos sobre el arco; `pie`, lo que va debajo de Entrar.
-export function escena({ inicios, arriba, pie = [], destino, accion }) {
+// `arriba` son los textos sobre el arco; `personaje`, su figura de pie ante la puerta;
+// `pedido`, lo que dice, y `pie`, lo que va debajo de Entrar.
+export function escena({ inicios, arriba, personaje, pedido, pie = [], destino, accion }) {
   const puerta = dibujarPuerta(inicios);
   const nodo = el('section', { class: 'escena', 'aria-label': 'La puerta' },
-    puerta.nodo,
+    el('div', { class: 'mundo' }, puerta.nodo, personaje),
     ...arriba,
+    pedido,
     el('a', {
       class: 'entrar',
       href: destino,

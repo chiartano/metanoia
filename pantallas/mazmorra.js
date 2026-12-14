@@ -5,11 +5,13 @@ import {
   botinPendiente, iniciarPartida, opcionesParaEntrar, partidaActual, posponer, salirDePartida, terminarPartida,
 } from '../datos/partida.js';
 import { leerPerfil } from '../datos/perfil.js';
+import { leerPersonaje } from '../datos/personaje.js';
 import { EMOCIONES, primerPaso } from '../ia/sin-ia.js';
 import { estadoDe, msDeBusqueda, temporizadores } from '../reglas/partida.js';
 import { elegirMision } from '../reglas/seleccion.js';
 import { arcoDelAzar } from './arco.js';
 import { grupoOpciones } from './campos.js';
+import { dice, figura } from './figura.js';
 import { describir } from './misiones.js';
 import { textoDePremio } from './probabilidades.js';
 import { dibujarReloj } from './reloj.js';
@@ -43,7 +45,9 @@ export async function mostrar({ id, hoy, senal }) {
     return raiz;
   }
 
-  const [opciones, { atributos_foco: foco, hardcore }, dia] = await Promise.all([opcionesParaEntrar(hoy), leerPerfil(), leer('dias', hoy)]);
+  const [opciones, { atributos_foco: foco, hardcore }, dia, vista] = await Promise.all([
+    opcionesParaEntrar(hoy), leerPerfil(), leer('dias', hoy), leerPersonaje(),
+  ]);
   const directa = opciones.find((o) => o.id === id);
   if (opciones.length === 0) {
     poner('luz',
@@ -124,7 +128,8 @@ export async function mostrar({ id, hoy, senal }) {
 
   // ---- El primer paso ----
 
-  function preparar(opcion, emocion, origen) {
+  async function preparar(opcion, emocion, origen) {
+    const retrato = await figura(vista, 'concentrado', { busto: true, gesto: 'respirar-hondo' });
     const { opciones: minutos, porDefecto, libres } = temporizadores();
     const tiempo = grupoOpciones('Minutos', minutos.map((m) => [String(m), String(m)]),
       { valor: String(porDefecto), clase: 'segmentos', obligatorio: true });
@@ -144,7 +149,7 @@ export async function mostrar({ id, hoy, senal }) {
     }, 'Empezar');
     poner('luz',
       el('p', { class: 'suave' }, opcion.titulo),
-      el('h1', { tabindex: '-1' }, primerPaso(emocion)),
+      dice(retrato, primerPaso(emocion)),
       opcion.primer_paso && el('p', {}, `El paso que anotaste: ${opcion.primer_paso}`),
       // Su primer paso promete ganar el día en 2 minutos: eso lo cumple el rescate.
       emocion === 'cansado' && !dia?.ganado && el('a', { class: 'boton', href: '#rescate' }, 'Elegir algo de 2 minutos'),

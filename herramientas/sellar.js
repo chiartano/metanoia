@@ -6,14 +6,14 @@ import { fileURLToPath } from 'node:url';
 
 const RAIZ = new URL('../', import.meta.url);
 const SUELTOS = ['index.html', 'estilos.css', 'app.js', 'manifest.json'];
-const CARPETAS = ['datos', 'fuentes', 'ia', 'iconos', 'pantallas', 'reglas'];
+const CARPETAS = ['datos', 'fuentes', 'ia', 'iconos', 'imagenes', 'pantallas', 'reglas'];
 
 function archivosDeLaApp() {
   const encontrados = CARPETAS.flatMap((carpeta) => {
     try {
-      return readdirSync(new URL(`${carpeta}/`, RAIZ))
-        .filter((nombre) => /\.(js|css|png|svg|woff2)$/.test(nombre))
-        .map((nombre) => `${carpeta}/${nombre}`);
+      return readdirSync(new URL(`${carpeta}/`, RAIZ), { recursive: true })
+        .filter((nombre) => /\.(js|json|css|png|webp|svg|woff2)$/.test(nombre))
+        .map((nombre) => `${carpeta}/${nombre.replaceAll('\\', '/')}`);
     } catch (error) {
       if (error.code === 'ENOENT') return [];
       throw error;

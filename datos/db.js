@@ -7,12 +7,12 @@ let conexion;
 function abrir() {
   conexion ??= new Promise((resolver, rechazar) => {
     const peticion = indexedDB.open(NOMBRE_BD, VERSION_BD);
-    peticion.onupgradeneeded = ({ oldVersion }) => {
-      if (oldVersion < 1) {
-        for (const [nombre, { clave, indices = [] }] of Object.entries(ALMACENES)) {
-          const almacen = peticion.result.createObjectStore(nombre, { keyPath: clave });
-          for (const campo of indices) almacen.createIndex(campo, campo);
-        }
+    // Crea los almacenes que falten. Los que ya existen conservan sus datos.
+    peticion.onupgradeneeded = () => {
+      for (const [nombre, { clave, indices = [] }] of Object.entries(ALMACENES)) {
+        if (peticion.result.objectStoreNames.contains(nombre)) continue;
+        const almacen = peticion.result.createObjectStore(nombre, { keyPath: clave });
+        for (const campo of indices) almacen.createIndex(campo, campo);
       }
     };
     peticion.onsuccess = () => {

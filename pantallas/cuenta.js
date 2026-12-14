@@ -1,5 +1,6 @@
 // La cuenta de lo ganado, igual para el botín y el rescate.
 import { tituloPorId } from '../reglas/titulos.js';
+import { NOMBRE_ATRIBUTO } from './campos.js';
 import { el } from './ui.js';
 
 const PAGO = {
@@ -29,6 +30,15 @@ export function cuenta({ pagos, tickets = 0, apuesta = 0, fragmentos = 0, escudo
 }
 
 const NOMBRE_RAREZA = { hito: 'Título nuevo', raro: 'Título raro', legendario: 'Título legendario' };
+
+// Lo que cambió en el personaje: { tipo: 'etapa' | 'detalle', … } de reglas/personaje.js.
+export function textosDelPersonaje(cambios) {
+  const detalles = cambios.filter((c) => c.tipo === 'detalle').map((c) => c.detalle.nombre);
+  return [
+    ...cambios.filter((c) => c.tipo === 'etapa').map((c) => `Tu personaje llegó a la etapa ${c.etapa} de ${NOMBRE_ATRIBUTO[c.atributo]}`),
+    ...(detalles.length > 0 ? [`Nuevo en tu personaje: ${detalles.join(', ')}`] : []),
+  ];
+}
 
 // Lo que merece leerse antes que la cuenta: subir de nivel y los títulos nuevos (sus ids).
 export const novedades = ({ nivel, titulos = [] }) => [

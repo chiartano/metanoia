@@ -1,13 +1,15 @@
 import { leerCofres } from '../datos/cofre.js';
 import { todos } from '../datos/db.js';
 import { leerInventario, leerTentaciones, recogerTitulos } from '../datos/inventario.js';
-import { misionesPendientes } from '../datos/misiones.js';
+import { guardarMisiones, misionesPendientes } from '../datos/misiones.js';
 import { abrirDia, botinPendiente } from '../datos/partida.js';
 import { leerPerfil } from '../datos/perfil.js';
+import { crecerPersonaje, leerPersonaje, leerSituacion } from '../datos/personaje.js';
 import { CONFIG } from '../reglas/config.js';
 import { propuestasDeJefe } from '../reglas/jefes.js';
 import { iniciosEvitados, jefePrincipal, opcionDeJefe, opcionDeMision } from '../reglas/misiones.js';
 import { progreso, regaloDeNivel } from '../reglas/niveles.js';
+import { animoDe, conversacionDe, pedidoDe } from '../reglas/personaje.js';
 import { calcularRacha, diaGanado, diasParaEscudo, escudosRecientes, regresoActivo } from '../reglas/racha.js';
 import { candidatas } from '../reglas/seleccion.js';
 import { tituloPorId } from '../reglas/titulos.js';
@@ -16,7 +18,9 @@ import { iconoAtributo } from './campos.js';
 import { cadaMinuto, textoDelCofre, textoDePiedad } from './cofre.js';
 import { dibujarCofre } from './dibujo-cofre.js';
 import { editarMision } from './editor.js';
+import { textosDelPersonaje } from './cuenta.js';
 import { cifraGrande, escena } from './escena.js';
+import { figura } from './figura.js';
 import { tickets } from './formato.js';
 import { describir } from './misiones.js';
 import { propuestaDeJefe, tarjetaDeJefe } from './tarjeta-jefe.js';
@@ -25,7 +29,9 @@ import { avisar, el } from './ui.js';
 export const titulo = 'Hoy';
 
 const SUGERIDAS = 3;
-let regresoVistoEn; // El Regreso recibe una vez cada vez que se abre la app.
+// Una vez cada vez que se abre la app: el Regreso recibe y el personaje despierta.
+let regresoVistoEn;
+let despertoEn;
 
 function textoDeInicios(inicios) {
   if (inicios === 0) return 'Empieza algo que evitas y se abre más';
@@ -34,11 +40,13 @@ function textoDeInicios(inicios) {
 
 // Debajo de Entrar: cómo va el día. El rescate solo se ofrece mientras haga falta.
 function estadoDelDia({ ganado, bono, ocupado, cofre }) {
+  const rescate = !ganado && !ocupado;
   return [
     ganado && !cofre && el('p', {}, 'Hoy ya es un día ganado'),
-    cofre && el('a', { href: '#cofre' }, 'Tienes un cofre listo para abrir'),
     bono && el('p', {}, `Bono de regreso: XP ×${CONFIG.multiplicadores.regreso} hoy`),
-    !ganado && !ocupado && el('a', { href: '#rescate' }, '¿Día malo? Bastan 2 minutos'),
+    (cofre || rescate) && el('div', { class: 'escena-enlaces' },
+      cofre && el('a', { href: '#cofre' }, 'Abrir tu cofre'),
+      rescate && el('a', { href: '#rescate' }, cofre ? '¿Día malo? 2 minutos' : '¿Día malo? Bastan 2 minutos')),
   ];
 }
 
@@ -81,6 +89,27 @@ function lineaDeTickets(saldo, tentaciones) {
     tentaciones.length === 0 ? `Tienes ${tickets(saldo)}. Elige en qué gastarlos` : `Canjear tus tickets (tienes ${saldo})`);
 }
 
+// Un solo pedido. Si no hay nada pendiente en ese atributo, la misión se crea al aceptarlo.
+function pedidoDelPersonaje({ atributo, opcion, texto, mision }, hoy) {
+  const contenido = [el('span', {}, texto), ' ', el('strong', {}, 'Vamos')];
+  if (opcion) return el('a', { class: 'habla pedido', href: `#mazmorra/${opcion.id}` }, ...contenido);
+  const boton = el('button', {
+    type: 'button',
+    class: 'habla pedido',
+    onclick: async () => {
+      boton.disabled = true;
+      try {
+        const [nueva] = await guardarMisiones([{ titulo: mision, atributo, dificultad: 'facil' }], hoy);
+        location.hash = `#mazmorra/${nueva.id}`;
+      } catch {
+        boton.disabled = false;
+        avisar('No se pudo guardar. Inténtalo de nuevo.');
+      }
+    },
+  }, ...contenido);
+  return boton;
+}
+
 const textoDeFila = (opcion) => el('span', { class: 'fila-texto' },
   el('span', {}, opcion.titulo),
   el('span', { class: 'ayuda' }, describir(opcion)));
@@ -92,11 +121,20 @@ export async function mostrar({ hoy, senal, recargar }) {
   const ganado = diaGanado(dias, hoy);
   const bono = regresoActivo(dias, hoy);
   const ocupado = Boolean(partida || botin);
-  if (bono && !ganado && !ocupado && regresoVistoEn !== hoy) {
-    regresoVistoEn = hoy;
-    location.replace('#regreso');
-    return el('div');
+  const situacion = await leerSituacion(hoy);
+  if (!ganado && !ocupado) {
+    if (bono && regresoVistoEn !== hoy) {
+      regresoVistoEn = hoy;
+      location.replace('#regreso');
+      return el('div');
+    }
+    if (conversacionDe(situacion, (await leerPersonaje()).personaje)) {
+      location.replace('#conversacion');
+      return el('div');
+    }
   }
+  const vista = await crecerPersonaje();
+  for (const texto of textosDelPersonaje(vista.novedades)) avisar(`${texto}.`, { duracion: 6000 });
   const nuevos = (await recogerTitulos()).map((id) => tituloPorId(id).nombre);
   if (nuevos.length > 0) avisar(`${nuevos.length === 1 ? 'Título nuevo' : 'Títulos nuevos'}: ${nuevos.join(', ')}.`);
   const [perfil, misiones, jefes, sesiones, eventos, cofres, inventario, tentaciones] = await Promise.all([
@@ -105,7 +143,11 @@ export async function mostrar({ hoy, senal, recargar }) {
   ]);
   const jefe = jefePrincipal(jefes);
   const [propuesta] = propuestasDeJefe(misiones, hoy);
-  const sugeridas = candidatas(misiones.map((m) => opcionDeMision(m, hoy)), perfil.atributos_foco).slice(0, SUGERIDAS);
+  const directas = candidatas(misiones.map((m) => opcionDeMision(m, hoy)), perfil.atributos_foco).slice(0, SUGERIDAS);
+  const pedido = ocupado ? null : pedidoDe(vista.catalogo, situacion);
+  const personaje = await figura(vista, animoDe(situacion, { ocupado, pide: Boolean(pedido) }),
+    { gesto: despertoEn === hoy ? 'caminar' : 'estirarse' });
+  despertoEn = hoy;
   const camino = calcularRacha(dias);
   const barra = progreso(totales(eventos).general);
   const inicios = iniciosEvitados(sesiones, hoy);
@@ -116,6 +158,8 @@ export async function mostrar({ hoy, senal, recargar }) {
     escena({
       inicios,
       arriba: [barraDeNivel(barra, tituloPorId(inventario.titulo_activo)), cifraGrande(inicios, textoDeInicios(inicios), inicios > 0 ? '' : 'sin-inicios')],
+      personaje,
+      pedido: pedido && pedidoDelPersonaje(pedido, hoy),
       pie: estadoDelDia({ ganado, bono, ocupado, cofre: cofres.listos.length > 0 }),
       destino: hayAlgo || ocupado ? '#mazmorra' : '#captura',
       accion: botin ? 'Cobrar' : partida ? 'Seguir' : 'Entrar',
@@ -125,9 +169,9 @@ export async function mostrar({ hoy, senal, recargar }) {
       jefe && el('section', { 'aria-labelledby': 'hoy-jefe' },
         el('h2', { id: 'hoy-jefe' }, 'Lo que más evitas'),
         tarjetaDeJefe(jefe, hoy, `#mazmorra/${opcionDeJefe(jefe, hoy).id}`)),
-      sugeridas.length > 0 && el('section', { 'aria-labelledby': 'hoy-sugeridas' },
-        el('h2', { id: 'hoy-sugeridas' }, 'O entra directo a una'),
-        el('ul', { class: 'lista' }, ...sugeridas.map((o) =>
+      directas.length > 0 && el('details', { class: 'todas' },
+        el('summary', {}, 'Entrar directo a otra misión'),
+        el('ul', { class: 'lista' }, ...directas.map((o) =>
           el('li', {}, el('a', { class: 'fila', href: `#mazmorra/${o.id}` }, iconoAtributo(o.atributo), textoDeFila(o)))))),
       el('section', { 'aria-labelledby': 'hoy-cofre' },
         el('h2', { id: 'hoy-cofre' }, 'Cofre nocturno'),

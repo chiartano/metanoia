@@ -6,6 +6,7 @@ import { svg } from './ui.js';
 const ANCHO = 375;
 const ALTO = 700;
 const CENTRO = ANCHO / 2;
+const LADOS = 240; // El muro sigue a cada lado, para pantallas más anchas que la puerta.
 const MITAD = 82; // Media anchura del vano.
 const ARRANQUE = 370; // Donde empieza el arco.
 const SUELO = 518;
@@ -81,8 +82,8 @@ function muro(inicios) {
   const piedras = [];
   const alto = 34;
   for (let y = 0, fila = 0; y < SUELO; y += alto, fila++) {
-    let x = fila % 2 ? -30 : -4;
-    while (x < ANCHO) {
+    let x = -LADOS - (fila % 2 ? 30 : 4);
+    while (x < ANCHO + LADOS) {
       const ancho = 46 + azar() * 34;
       const limpia = azar() < limpias;
       piedras.push(svg('rect', {
@@ -96,7 +97,7 @@ function muro(inicios) {
 }
 
 // Escalones que se acercan al espectador.
-const ESCALONES = [[SUELO, 542, 104], [542, 574, 126], [574, 618, 154], [618, ALTO, 190]];
+const ESCALONES = [[SUELO, 542, 104], [542, 574, 126], [574, 618, 154], [618, ALTO, CENTRO + LADOS]];
 
 const parada = (offset, color, opacidad = 1) =>
   svg('stop', { offset, 'stop-color': color, 'stop-opacity': opacidad });
@@ -109,10 +110,11 @@ export function dibujarPuerta(inicios) {
     canto: svg('polyline', { stroke: 'var(--luz)', 'stroke-width': 2, fill: 'none' }),
   }));
   const derrame = svg('polygon', { fill: 'url(#p-derrame)' });
-  const resplandor = svg('rect', { width: ANCHO, height: ALTO, fill: 'url(#p-resplandor)' });
+  const todoElMuro = { x: -LADOS, width: ANCHO + 2 * LADOS };
+  const resplandor = svg('rect', { ...todoElMuro, height: ALTO, fill: 'url(#p-resplandor)' });
 
   const nodo = svg('svg', {
-    viewBox: `0 0 ${ANCHO} ${ALTO}`, preserveAspectRatio: 'xMidYMin slice', class: 'puerta', 'aria-hidden': 'true',
+    viewBox: `0 0 ${ANCHO} ${ALTO}`, class: 'puerta', 'aria-hidden': 'true',
   },
   svg('defs', {},
     svg('radialGradient', { id: 'p-luz', gradientUnits: 'userSpaceOnUse', cx: CENTRO, cy: 420, r: 190 },
@@ -125,10 +127,10 @@ export function dibujarPuerta(inicios) {
     svg('linearGradient', { id: 'p-cielo', x1: 0, y1: 0, x2: 0, y2: 1 },
       parada(0, 'var(--noche)'), parada(0.4, 'var(--noche)', 0.8), parada(0.68, 'var(--noche)', 0)),
     svg('clipPath', { id: 'p-vano' }, svg('path', { d: contorno() }))),
-  svg('rect', { width: ANCHO, height: ALTO, fill: 'var(--muro)' }),
+  svg('rect', { ...todoElMuro, height: ALTO, fill: 'var(--muro)' }),
   ...muro(inicios),
   resplandor,
-  svg('rect', { width: ANCHO, height: SUELO, fill: 'url(#p-cielo)' }),
+  svg('rect', { ...todoElMuro, height: SUELO, fill: 'url(#p-cielo)' }),
   // Arquivoltas: cada anillo entra un poco más en el muro.
   ...[[34, 'var(--piedra-honda)'], [23, 'var(--hoja)'], [12, 'var(--piedra)'], [4, 'var(--noche)']].map(([margen, color]) =>
     svg('path', { d: contorno(margen), fill: color })),

@@ -1,7 +1,10 @@
 // Formato del archivo de respaldo. Funciones puras: no tocan la base de datos.
 import { ALMACENES, NOMBRES } from './esquema.js';
 
-export const FORMATO = 1;
+export const FORMATO = 2;
+
+// Almacenes que no existían en los respaldos de cada formato anterior.
+const NUEVOS_DESPUES_DE = { 1: ['personaje', 'evitaciones'] };
 
 export function crearRespaldo(almacenes, ahora = new Date()) {
   return { app: 'metanoia', formato: FORMATO, exportado_en: ahora.toISOString(), almacenes };
@@ -30,7 +33,8 @@ export function leerRespaldo(texto) {
 
   const almacenes = {};
   for (const nombre of NOMBRES) {
-    const registros = datos.almacenes[nombre];
+    const nuevo = NUEVOS_DESPUES_DE[datos.formato]?.includes(nombre);
+    const registros = datos.almacenes[nombre] ?? (nuevo ? [] : undefined);
     const { clave } = ALMACENES[nombre];
     const completo = Array.isArray(registros)
       && registros.every((r) => esObjeto(r) && typeof r[clave] === 'string' && r[clave] !== '');

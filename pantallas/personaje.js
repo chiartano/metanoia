@@ -1,15 +1,20 @@
-// Personaje: en quién te estás convirtiendo. Atributos, títulos, trofeos y los inicios de
-// las últimas semanas.
+// Personaje: en quién te estás convirtiendo. Su antes y después, por qué evitas, atributos,
+// títulos, trofeos y los inicios de las últimas semanas.
 import { todos } from '../datos/db.js';
 import { leerInventario, leerMedidas, mostrarTitulo, recogerTitulos } from '../datos/inventario.js';
 import { leerPerfil } from '../datos/perfil.js';
+import { cambiarColor, crecerPersonaje } from '../datos/personaje.js';
+import { RAZONES } from '../ia/sin-ia.js';
 import { CONFIG } from '../reglas/config.js';
 import { diasEvitado } from '../reglas/jefes.js';
 import { ATRIBUTOS, iniciosPorSemana } from '../reglas/misiones.js';
 import { progreso } from '../reglas/niveles.js';
+import { elPrimerDia, nivelProximaEtapa, porQueEvito } from '../reglas/personaje.js';
 import { metas, tituloPorId } from '../reglas/titulos.js';
 import { hardcoreActivo, totales } from '../reglas/xp.js';
 import { grupoOpciones, iconoAtributo, NOMBRE_ATRIBUTO } from './campos.js';
+import { textosDelPersonaje } from './cuenta.js';
+import { figura } from './figura.js';
 import { cuantos } from './formato.js';
 import { CAJA_VANO, contorno } from './puerta.js';
 import { sello } from './sello.js';
@@ -21,6 +26,76 @@ const SEMANAS = 8;
 
 const seccion = (id, nombre, ...contenido) => el('section', { class: 'grupo', 'aria-labelledby': id },
   el('h2', { id }, nombre), ...contenido);
+
+// ---- Antes y después ----
+
+// El primer día en la penumbra y el de hoy en la luz, al mismo tamaño.
+function nicho(pie, dibujo, clase) {
+  const { x, y, ancho, alto } = CAJA_VANO;
+  const marco = el('div', { class: 'nicho-vano' },
+    svg('svg', { viewBox: `${x} ${y} ${ancho} ${alto}`, 'aria-hidden': 'true' }, svg('path', { d: contorno() })), dibujo);
+  return {
+    nodo: el('figure', { class: `nicho ${clase}` }, marco, el('figcaption', {}, pie)),
+    cambiar: (otro) => marco.querySelector('.figura').replaceWith(otro),
+  };
+}
+
+async function antesYDespues({ catalogo, personaje }) {
+  const [antes, ahora] = await Promise.all([
+    figura({ catalogo, personaje: elPrimerDia(personaje) }, 'neutral'),
+    figura({ catalogo, personaje }, 'contento'),
+  ]);
+  const deHoy = nicho('Hoy', ahora, 'nicho-hoy');
+  const { colores } = catalogo.ropa;
+  const color = grupoOpciones('', colores.map((c) => [c.id, c.nombre, el('span', { class: 'muestra', style: `background: ${c.color}` })]),
+    { valor: personaje.color_ropa, clase: 'solo-iconos' });
+  const nombrar = () => { color.titulo.textContent = `Color de ropa: ${colores.find((c) => c.id === color.leer())?.nombre ?? 'elige uno'}`; };
+  nombrar();
+  color.nodo.addEventListener('change', async () => {
+    const color_ropa = color.leer();
+    nombrar();
+    try {
+      await cambiarColor(color_ropa);
+      const nueva = await figura({ catalogo, personaje: { ...personaje, color_ropa } }, 'contento');
+      if (color.leer() === color_ropa) deHoy.cambiar(nueva);
+    } catch {
+      avisar('No se pudo guardar. Inténtalo de nuevo.');
+    }
+  });
+
+  const proxima = nivelProximaEtapa(personaje.atributos.cuerpo.etapa);
+  const provisional = ATRIBUTOS.some((a) => !catalogo.atributos[a].aprobada);
+  return [
+    el('div', { class: 'nichos' }, nicho('Día 1', antes, 'nicho-antes').nodo, deHoy.nodo),
+    el('p', { class: 'ayuda' }, [
+      proxima ? `Próximo gran cambio: nivel ${proxima} de Cuerpo.` : 'Llegó a la última etapa de Cuerpo.',
+      provisional && 'Estos dibujos son provisionales.',
+    ].filter(Boolean).join(' ')),
+    color.nodo,
+  ];
+}
+
+// ---- Por qué evito ----
+
+function tablaDeRazones({ atributos, razones, total }) {
+  if (total === 0) {
+    return [el('p', { class: 'suave' }, 'Cuando tu personaje te pregunte qué te frena, aquí se cuentan tus respuestas.')];
+  }
+  const texto = (razon) => RAZONES.find((r) => r.id === razon)?.texto ?? razon;
+  const [primera] = razones;
+  const donde = atributos[primera.veces.indexOf(Math.max(...primera.veces))];
+  return [
+    el('p', {}, `Lo que más te frena: «${texto(primera.razon)}», sobre todo en ${NOMBRE_ATRIBUTO[donde]}.`),
+    el('table', { class: 'razones' },
+      el('thead', {}, el('tr', {},
+        el('th', { scope: 'col' }, el('span', { class: 'visualmente-oculto' }, 'Razón')),
+        ...atributos.map((a) => el('th', { scope: 'col' }, iconoAtributo(a), el('span', { class: 'visualmente-oculto' }, NOMBRE_ATRIBUTO[a]))))),
+      el('tbody', {}, ...razones.map(({ razon, veces }) => el('tr', {},
+        el('th', { scope: 'row' }, texto(razon)),
+        ...veces.map((n) => el('td', { class: n === 0 ? 'ninguna' : null }, String(n))))))),
+    el('p', { class: 'ayuda' }, `Veces que respondiste cada razón en las últimas ${CONFIG.personaje.semanas_de_razones} semanas.`),
+  ];
+}
 
 // ---- Atributos ----
 
@@ -110,9 +185,11 @@ function salaDeTrofeos(jefes) {
 
 export async function mostrar({ hoy }) {
   await recogerTitulos();
-  const [perfil, eventos, sesiones, jefes, inventario, medidas] = await Promise.all([
+  const [perfil, eventos, sesiones, jefes, inventario, medidas, evitaciones, vista] = await Promise.all([
     leerPerfil(), todos('eventos_xp'), todos('sesiones'), todos('jefes'), leerInventario(), leerMedidas(),
+    todos('evitaciones'), crecerPersonaje(),
   ]);
+  for (const texto of textosDelPersonaje(vista.novedades)) avisar(`${texto}.`);
   const { atributos } = totales(eventos);
   const foco = perfil.atributos_foco;
   const enOrden = [...ATRIBUTOS.filter((a) => foco.includes(a)), ...ATRIBUTOS.filter((a) => !foco.includes(a))];
@@ -131,6 +208,8 @@ export async function mostrar({ hoy }) {
     el('p', { class: 'suave' }, `Nivel ${medidas.nivel}`),
     hardcoreActivo(perfil.hardcore) && el('p', { class: 'insignia' }, 'Modo Hardcore'),
     el('div', { class: 'pila' },
+      seccion('p-cambio', 'Antes y después', ...await antesYDespues(vista)),
+      seccion('p-razones', 'Por qué evito', ...tablaDeRazones(porQueEvito(evitaciones, hoy))),
       seccion('p-semanas', 'Empezaste lo que evitas',
         puertasPorSemana(iniciosPorSemana(sesiones, hoy, SEMANAS)),
         el('p', { class: 'ayuda' }, 'Inicios por semana, de lunes a domingo. La última puerta es esta semana.')),

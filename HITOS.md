@@ -129,7 +129,44 @@ Detalles de implementación:
 - Los canjes guardan el nombre y el precio de ese momento.
 - Las tablas de botín y cofre se ven juntas en Probabilidades, desde Ajustes.
 
-## Hito 6. Jefes y Hardcore
+## Hito 6. Personaje y conversación de evitación
+
+La especificación del 14 de diciembre de 2026 agregó este hito. Jefes y Hardcore, que ya estaba publicado como hito 6, pasó a ser el 7. La prueba de dos semanas empieza al cerrar este.
+
+- [x] Reemplazar una imagen o editar el catálogo cambia el personaje sin tocar código.
+- [x] Lo que no esté aprobado en su ficha se muestra con imágenes provisionales.
+- [x] Nada hace retroceder una etapa del personaje.
+- [x] Tras 2 días sin inicios aparece la conversación, y desde una respuesta se llega a Entrar en 2 toques.
+
+Aprobado por Andrés (14 de diciembre de 2026):
+
+- **Cuerpo e imagen:** solo el atributo Cuerpo cambia la figura. Los otros cinco cambian la escena, por ahora con un estandarte en el muro desde su nivel 2 y un punto más por etapa.
+- **Color de ropa:** las imágenes del cuerpo llevan la camiseta en verde plano `#00b140`, y la app lo cambia por el color elegido. Empieza en musgo y se cambia en Personaje.
+- **Regreso y conversación:** una sola pantalla, con «Regresaste» y el bono primero. Ahí no se cuentan los días.
+- **«3 días sin un inicio»:** solo cuentan los atributos con algo pendiente, y el foco va primero.
+- **Pedido:** la misión más evitada de ese atributo. Si no tiene ninguna, se crea una fácil del catálogo al tocarlo.
+- **Misiones sugeridas:** quedan plegadas en «Entrar directo a otra misión».
+- **Primer uso:** siguen siendo tres preguntas.
+- **Medalla:** se gana al derrotar un jefe de Cuerpo. Los niveles 9, 18 y 19 de Cuerpo no tienen detalle todavía.
+- **Máximo 2 avisos al día:** queda para el hito 9.
+
+Detalles de implementación:
+
+- Los días sin empezar son días completos, sin contar hoy, igual que en el Regreso. Un rescate también cuenta como empezar.
+- La conversación aparece sola una vez al día y solo antes del primer inicio. Su botón Entrar empieza el temporizador más corto.
+- Cada respuesta queda unida a la sesión que salió de ella. Cambiar de respuesta el mismo día reemplaza la anterior.
+- El ánimo no se guarda, aunque el modelo de datos lo nombra: se calcula con los inicios, y así no puede quedar desactualizado.
+- Las frases de una ficha también esperan a que esté aprobada. Mientras tanto se usan las generales del catálogo.
+- La base de datos pasó a la versión 2 y el respaldo, al formato 2. Los respaldos anteriores se pueden importar.
+
+### Cómo cambiar el personaje
+
+1. Guarda la imagen definitiva en `imagenes/`, con el nombre que tiene en `datos/personaje.json`. El cuerpo mide 1024 × 1536 px y los objetos, 512 × 512 px, todos con fondo transparente.
+2. En `datos/personaje.json`, pon `"aprobada": true` en ese atributo. Si falta alguna imagen, se sigue viendo la provisional.
+3. Ahí mismo se cambian posiciones, niveles, nombres y frases.
+4. Ejecuta `npm run sellar` y `npm test` antes de publicar.
+
+## Hito 7. Jefes y Hardcore
 
 - [x] La app propone convertir en jefe una tarea pospuesta 3 veces.
 - [x] Derrotar un jefe abre un cofre épico y crea su trofeo.

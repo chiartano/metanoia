@@ -111,6 +111,15 @@ export const CONFIG = {
     pago_apuesta: 3,
   },
 
+  // Valores de prototipo. Qué aparece en cada nivel está en datos/personaje.json.
+  personaje: {
+    etapas: 5,
+    niveles_por_etapa: 5, // Cambia de etapa en los niveles 5, 10, 15 y 20 de cada atributo.
+    dias_sin_inicio_atributo: 3, // Días completos sin empezar nada que abren la conversación.
+    dias_sin_inicio_total: 2,
+    semanas_de_razones: 8,
+  },
+
   seleccion: {
     candidatas: 5,
     dificultad: { facil: 1, media: 1.5, dura: 2.5 },

@@ -17,8 +17,11 @@ export const nuevaMision = (borrador, hoy) => validarMision({
   jefe_id: null,
 });
 
-export const guardarMisiones = (borradores, hoy) =>
-  guardar({ misiones: borradores.map((b) => nuevaMision(b, hoy)) });
+export async function guardarMisiones(borradores, hoy) {
+  const misiones = borradores.map((b) => nuevaMision(b, hoy));
+  await guardar({ misiones });
+  return misiones;
+}
 
 export async function cambiarMision(id, cambios) {
   const mision = validarMision({ ...(await leer('misiones', id)), ...cambios });

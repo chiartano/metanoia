@@ -33,6 +33,15 @@ test('rechaza un respaldo al que le falta una parte o trae registros sin clave',
   }
 });
 
+test('un respaldo anterior al personaje se puede importar; uno nuevo debe traerlo', () => {
+  const viejo = vacio();
+  delete viejo.personaje;
+  delete viejo.evitaciones;
+  viejo.dias.push({ fecha: '2026-12-01', ganado: true });
+  assert.deepEqual(leerRespaldo(comoTexto({ formato: 1, almacenes: viejo })), { ...vacio(), dias: viejo.dias });
+  assert.throws(() => leerRespaldo(comoTexto({ almacenes: viejo })), /«personaje»/);
+});
+
 test('el nombre del archivo usa la fecha local', () => {
   assert.equal(nombreArchivo(new Date(2026, 0, 5, 23, 59)), 'metanoia-2026-01-05.json');
 });

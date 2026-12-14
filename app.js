@@ -3,6 +3,7 @@ import { leerPerfil } from './datos/perfil.js';
 import * as ajustes from './pantallas/ajustes.js';
 import * as captura from './pantallas/captura.js';
 import * as cofre from './pantallas/cofre.js';
+import * as conversacion from './pantallas/conversacion.js';
 import * as hoy from './pantallas/hoy.js';
 import * as botin from './pantallas/botin.js';
 import * as formaJefe from './pantallas/forma-jefe.js';
@@ -25,6 +26,7 @@ const PANTALLAS = {
   botin,
   rescate,
   regreso,
+  conversacion,
   cofre,
   probabilidades,
   jefes,

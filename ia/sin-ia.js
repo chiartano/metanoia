@@ -63,6 +63,10 @@ export const EMOCIONES = [
   { id: 'fastidia', texto: 'Me fastidia', paso: 'Haz un borrador feo a propósito durante 5 minutos.' },
 ];
 
+// Lo que responde cuando el personaje pregunta qué lo frena.
+export const PASO_ALGO = 'paso_algo';
+export const RAZONES = [...EMOCIONES, { id: PASO_ALGO, texto: 'Pasó algo' }];
+
 export const primerPaso = (emocion) => EMOCIONES.find((e) => e.id === emocion).paso;
 
 // Golpes para un jefe que el usuario todavía no ha dividido. El primero es el más pequeño.

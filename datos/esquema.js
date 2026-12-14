@@ -1,6 +1,6 @@
 // Almacenes de IndexedDB y la clave de cada uno. Cualquier cambio aquí exige
 // subir VERSION_BD y escribir la migración en db.js.
-export const VERSION_BD = 1;
+export const VERSION_BD = 2;
 
 export const ALMACENES = {
   perfil: { clave: 'id' },
@@ -14,6 +14,9 @@ export const ALMACENES = {
   inventario: { clave: 'id' },
   tentaciones: { clave: 'id' },
   canjes: { clave: 'id', indices: ['fecha'] },
+  // Desde la versión 2.
+  personaje: { clave: 'id' },
+  evitaciones: { clave: 'id', indices: ['fecha'] },
 };
 
 export const NOMBRES = Object.keys(ALMACENES);

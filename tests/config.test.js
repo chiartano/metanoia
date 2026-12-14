@@ -9,6 +9,7 @@ import { cabeOtraTentacion, inventarioDe, precioSugerido, validarTentacion } fro
 import * as jefes from '../reglas/jefes.js';
 import * as niveles from '../reglas/niveles.js';
 import * as partida from '../reglas/partida.js';
+import { conversacionDe, etapaDe, nivelProximaEtapa, porQueEvito } from '../reglas/personaje.js';
 import * as racha from '../reglas/racha.js';
 import * as seleccion from '../reglas/seleccion.js';
 import * as titulos from '../reglas/titulos.js';
@@ -63,6 +64,14 @@ function fotografia() {
     ]),
     intentar(() => jefes.dividir(Object.keys(CONFIG.jefes.tamanos).map((tamano) => ({ tamano }))).map((g) => g.hp)),
     jefes.ticketsPorGolpe(), jefes.resolverApuesta({ tickets: 1, hasta: '2026-12-14' }, '2026-12-14', '2026-12-14'),
+    hasta(40).map((n) => [etapaDe(n), nivelProximaEtapa(n)]),
+    hasta(6).map((n) => ['2026-12-13', '2026-12-01'].map((otra) => conversacionDe({
+      hoy: '2026-12-14',
+      desde: '2026-11-01',
+      opciones: [{ ...opciones[0], diasPendiente: 9 }],
+      eventos: [{ atributo: 'cuerpo', fecha: sumarDias('2026-12-14', -n) }, { atributo: 'calma', fecha: otra }],
+    }, {}))),
+    porQueEvito(hasta(80).map((n) => ({ fecha: sumarDias('2026-12-14', -n), atributo: 'mente', razon: 'miedo' })), '2026-12-14').total,
     seleccion.candidatas(opciones).map((o) => o.id), opciones.map((o) => seleccion.pesoDe(o, ['mente'])),
   ]);
 }

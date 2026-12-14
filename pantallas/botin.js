@@ -3,11 +3,13 @@
 import { leer } from '../datos/db.js';
 import { recogerTitulos } from '../datos/inventario.js';
 import { botinPendiente, marcarBotinVisto, partidaActual } from '../datos/partida.js';
+import { crecerPersonaje } from '../datos/personaje.js';
 import { CONFIG } from '../reglas/config.js';
 import { comboDe } from '../reglas/partida.js';
 import { multiplicadorCombo } from '../reglas/xp.js';
 import { arcoDelAzar } from './arco.js';
-import { cuenta, novedades } from './cuenta.js';
+import { cuenta, novedades, textosDelPersonaje } from './cuenta.js';
+import { figura } from './figura.js';
 import { enDecimal } from './formato.js';
 import { tablaDelBotin, textoDePremio } from './probabilidades.js';
 import { sello } from './sello.js';
@@ -43,6 +45,10 @@ export async function mostrar({ hoy, senal }) {
   const enCurso = await partidaActual();
   const deHitos = await recogerTitulos().catch(() => []); // Si falla, se anuncian después en Hoy.
   const derrotado = sesion.jefe_id && await leer('jefes', sesion.jefe_id);
+  const vista = await crecerPersonaje();
+  // Celebra siempre. Sus gestos aprendidos salen al subir de nivel o al terminar algo de Cuerpo.
+  const gesto = recompensas.some((r) => r.nivel) ? 'agacharse' : sesion.tarea.atributo === 'cuerpo' ? 'balancearse' : null;
+  const celebra = await figura(vista, 'contento', { solo: true, gesto });
   marcarBotinVisto(sesion.id).catch(() => {}); // Si falla, se vuelve a mostrar: no se pierde nada.
 
   function despues({ jefe }) {
@@ -83,6 +89,7 @@ export async function mostrar({ hoy, senal }) {
 
     const cobro = el('div', { class: 'cobro', hidden: true },
       ...novedades({ nivel, titulos: [...(recompensa.titulos ?? []), ...(esUltima ? deHitos : [])] }),
+      ...(esUltima ? textosDelPersonaje(vista.novedades).map((texto) => el('p', {}, `${texto}.`)) : []),
       jefe && el('div', { class: jefe.derrotado ? 'sello-grande trofeo' : 'sello-grande' }, sello(jefe.titulo, jefe.golpes)),
       cuenta(recompensa),
       recompensa.en_juego && el('p', {}, 'Este botín queda en juego. Termina la misión para cobrarlo.'),
@@ -94,8 +101,9 @@ export async function mostrar({ hoy, senal }) {
     raiz.replaceChildren(
       el('h1', { tabindex: '-1' }, nombre),
       el('p', { class: 'suave' }, detalle),
-      arcoDelAzar(tirada),
+      el('div', { class: 'botin-arco' }, arcoDelAzar(tirada), celebra),
       cobro);
+    celebra.hidden = true;
     cambiarMundo(raiz, 'luz');
     scrollTo(0, 0);
     raiz.querySelector('h1').focus();
@@ -107,6 +115,7 @@ export async function mostrar({ hoy, senal }) {
       anunciar(`${textoDePremio(premio).join(' ')}.`);
       tirada.classList.add('cayo');
       cobro.hidden = false;
+      celebra.hidden = false; // Al aparecer, salta.
       vibrar(premio.tipo === 'xp' ? 60 : [60, 50, 60, 50, 200]);
     };
     if (sinMovimiento()) {
