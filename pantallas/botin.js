@@ -1,14 +1,17 @@
 // El botín: una tirada a la vista y la cuenta de lo ganado. Lo que se muestra ya está
 // guardado: cerrar la app a mitad de la animación no pierde nada.
+import { leer } from '../datos/db.js';
 import { recogerTitulos } from '../datos/inventario.js';
 import { botinPendiente, marcarBotinVisto, partidaActual } from '../datos/partida.js';
 import { CONFIG } from '../reglas/config.js';
+import { comboDe } from '../reglas/partida.js';
 import { multiplicadorCombo } from '../reglas/xp.js';
 import { arcoDelAzar } from './arco.js';
 import { cuenta, novedades } from './cuenta.js';
 import { enDecimal } from './formato.js';
 import { tablaDelBotin, textoDePremio } from './probabilidades.js';
 import { sello } from './sello.js';
+import { enlaceDeVictoria } from './testigo.js';
 import { anunciar, cambiarMundo, el, sinMovimiento, vibrar } from './ui.js';
 
 export const titulo = 'Botín';
@@ -22,7 +25,7 @@ function encabezado({ momento, jefe, dia_ganado, dias_ganados }, sesion) {
       return ['Inicio logrado', dias_ganados === 1 ? 'Es tu primer día ganado.' : `Ganaste el día. Ya llevas ${dias_ganados}.`];
     }
     if (sesion.numero_inicio === 1) return ['Inicio logrado', 'Es tu primer inicio de hoy.'];
-    return ['Inicio logrado', `Es tu inicio número ${sesion.numero_inicio} de hoy: combo ×${enDecimal(multiplicadorCombo(sesion.numero_inicio))}.`];
+    return ['Inicio logrado', `Es tu inicio número ${sesion.numero_inicio} de hoy: combo ×${enDecimal(multiplicadorCombo(comboDe(sesion)))}.`];
   }
   if (jefe?.derrotado) return ['Jefe derrotado', jefe.titulo];
   if (jefe) return ['Golpe dado', jefe.titulo];
@@ -39,13 +42,21 @@ export async function mostrar({ hoy, senal }) {
   const { sesion, recompensas } = pendiente;
   const enCurso = await partidaActual();
   const deHitos = await recogerTitulos().catch(() => []); // Si falla, se anuncian después en Hoy.
+  const derrotado = sesion.jefe_id && await leer('jefes', sesion.jefe_id);
   marcarBotinVisto(sesion.id).catch(() => {}); // Si falla, se vuelve a mostrar: no se pierde nada.
 
-  function despues() {
+  function despues({ jefe }) {
+    if (jefe?.derrotado) {
+      return [
+        el('a', { class: 'boton boton-luz boton-grande', href: '#cofre', onclick: reemplazar }, 'Abrir su cofre'),
+        enlaceDeVictoria(derrotado),
+        el('a', { class: 'enlace', href: '#hoy', onclick: reemplazar }, 'Volver a Hoy'),
+      ];
+    }
     if (enCurso) {
       return [el('a', { class: 'boton boton-luz boton-grande', href: '#mazmorra', onclick: reemplazar }, 'Seguir con la misión')];
     }
-    const siguiente = sesion.fecha === hoy ? sesion.numero_inicio + 1 : 1;
+    const siguiente = sesion.fecha === hoy ? comboDe(sesion) + 1 : 1;
     const combo = multiplicadorCombo(siguiente);
     return [
       el('a', { class: 'boton boton-luz boton-grande', href: '#mazmorra', onclick: reemplazar }, 'Otra partida'),
@@ -72,11 +83,12 @@ export async function mostrar({ hoy, senal }) {
 
     const cobro = el('div', { class: 'cobro', hidden: true },
       ...novedades({ nivel, titulos: [...(recompensa.titulos ?? []), ...(esUltima ? deHitos : [])] }),
-      jefe && el('div', { class: 'sello-grande' }, sello(jefe.titulo, jefe.golpes)),
+      jefe && el('div', { class: jefe.derrotado ? 'sello-grande trofeo' : 'sello-grande' }, sello(jefe.titulo, jefe.golpes)),
       cuenta(recompensa),
+      recompensa.en_juego && el('p', {}, 'Este botín queda en juego. Termina la misión para cobrarlo.'),
       ...(!esUltima
         ? [el('button', { type: 'button', class: 'boton boton-luz boton-grande', onclick: () => revelar(i + 1) }, 'Ver lo siguiente')]
-        : despues()),
+        : despues(recompensa)),
       el('details', {}, el('summary', {}, 'Probabilidades del botín'), tablaDelBotin()));
 
     raiz.replaceChildren(

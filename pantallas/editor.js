@@ -61,6 +61,8 @@ export function editarMision(mision, alCambiar) {
       alCambiar();
       avisar('Misión guardada.');
     },
-    pie: (cerrar) => el('button', { type: 'button', class: 'enlace', onclick: () => archivar(cerrar) }, 'Archivar misión'),
+    pie: (cerrar) => el('div', { class: 'editor-pie' },
+      el('a', { class: 'enlace', href: `#jefe-nuevo/${mision.id}`, onclick: cerrar }, 'Convertir en jefe'),
+      el('button', { type: 'button', class: 'enlace', onclick: () => archivar(cerrar) }, 'Archivar misión')),
   });
 }

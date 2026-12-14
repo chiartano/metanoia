@@ -96,6 +96,19 @@ export function calcularXp({
   return { xp_base: base, multiplicadores, xp_final, xp_contada: aplicarDecrecientes(xp_final, previaHoy) };
 }
 
+// Lo que suma un golpe crítico sobre una acción que ya se pagó sin él.
+export function extraCritico({ atributo, xp_base, multiplicadores, xp_final }, previaHoy) {
+  const critico = CONFIG.multiplicadores.critico - 1;
+  const extra = Math.round(xp_final * critico);
+  return {
+    atributo,
+    xp_base,
+    multiplicadores: { ...multiplicadores, critico },
+    xp_final: extra,
+    xp_contada: aplicarDecrecientes(extra, previaHoy),
+  };
+}
+
 // XP del botín, el cofre y los regalos: valor fijo, sin multiplicadores, sin atributo
 // y sin rendimientos decrecientes.
 export const xpFija = (xp) => ({

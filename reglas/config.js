@@ -106,6 +106,7 @@ export const CONFIG = {
     golpes_minimo: 3,
     golpes_maximo: 6,
     vida: 100,
+    tamanos: { corto: 1, normal: 2, largo: 3 }, // Cuánta vida quita cada golpe frente a los otros.
     dias_enfurecido: 7,
     pago_apuesta: 3,
   },

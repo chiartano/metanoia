@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { nuevaMision, nuevoJefe } from '../datos/misiones.js';
+import { nuevoJefe } from '../datos/jefes.js';
+import { nuevaMision } from '../datos/misiones.js';
 import { adivinarAtributo, textoAMisiones } from '../ia/sin-ia.js';
 import {
   ATRIBUTOS, exigePlan, iniciosEvitados, jefePrincipal, lunesDe, opcionDeJefe, opcionDeMision, validarMision,
@@ -54,7 +55,7 @@ test('una misión nueva arranca pendiente, con la fecha de hoy y sin XP', () => 
 });
 
 test('el jefe nuevo reparte 100 de vida y ofrece su primer golpe sin hacer', () => {
-  const jefe = nuevoJefe({ titulo: 'Declaración', atributo: 'negocio', golpes: ['A', 'B', 'C'], disparador: PLAN }, HOY);
+  const jefe = nuevoJefe({ titulo: 'Declaración', atributo: 'negocio', golpes: ['A', 'B', 'C'].map((t) => ({ titulo: t })), disparador: PLAN }, HOY);
   assert.deepEqual(jefe.golpes.map((g) => g.hp), [34, 33, 33]);
   assert.equal(opcionDeJefe(jefe, '2026-12-17').titulo, 'A');
   assert.equal(opcionDeJefe(jefe, '2026-12-17').diasPendiente, 3);
@@ -73,6 +74,7 @@ test('el jefe principal es el que vence antes, y los derrotados no cuentan', () 
   const jefe = (id, vence, creado, derrotado_en = null) => ({ id, vence, creado, derrotado_en });
   assert.equal(jefePrincipal([]), null);
   assert.equal(jefePrincipal([jefe('a', null, '2026-01-01'), jefe('b', '2026-12-30', '2026-12-01')]).id, 'b');
+  assert.equal(jefePrincipal([{ ...jefe('a', null, '2026-01-01'), archivado_en: HOY }]), null);
   assert.equal(jefePrincipal([jefe('a', null, '2026-02-01'), jefe('b', null, '2026-01-01')]).id, 'b');
   assert.equal(jefePrincipal([jefe('a', null, '2026-02-01'), jefe('b', null, '2026-01-01', HOY)]).id, 'a');
 });

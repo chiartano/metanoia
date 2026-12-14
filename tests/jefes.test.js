@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  convieneJefe, esEvitada, estaDerrotado, estaEnfurecido, repartirVida, resolverApuesta,
-  ticketsPorGolpe, ticketsPorInicio, vidaRestante,
+  apostar, convieneJefe, diasEvitado, dividir, esEvitada, estaDerrotado, estaEnfurecido, propuestasDeJefe, repartirVida, resolverApuesta,
+  ticketsPorGolpe, ticketsPorInicio, validarJefe, vidaRestante,
 } from '../reglas/jefes.js';
 
 test('una tarea es evitada desde el segundo día, y un golpe siempre', () => {
@@ -62,4 +62,53 @@ test('la apuesta paga el triple a tiempo y se pierde después de la fecha', () =
   assert.deepEqual(resolverApuesta(apuesta, '2026-12-20', '2026-12-20'), { estado: 'ganada', tickets: 12 });
   assert.deepEqual(resolverApuesta(apuesta, null, '2026-12-21'), { estado: 'perdida', tickets: 0 });
   assert.deepEqual(resolverApuesta(apuesta, '2026-12-21', '2026-12-21'), { estado: 'perdida', tickets: 0 });
+});
+
+test('la app propone convertir en jefe una tarea pospuesta 3 veces', () => {
+  const mision = (id, cambios) => ({ id, estado: 'pendiente', dificultad: 'media', veces_pospuesta: 0, creada: '2026-12-13', ...cambios });
+  const misiones = [
+    mision('dos', { veces_pospuesta: 2 }), mision('tres', { veces_pospuesta: 3 }),
+    mision('dura', { dificultad: 'dura', creada: '2026-12-09' }), mision('dura-nueva', { dificultad: 'dura' }),
+    mision('hecha', { veces_pospuesta: 5, estado: 'hecha' }), mision('no', { veces_pospuesta: 5, sin_proponer: true }),
+  ];
+  assert.deepEqual(propuestasDeJefe(misiones, '2026-12-14').map((m) => m.id), ['dura', 'tres']);
+});
+
+test('los golpes reparten la vida por tamaño; con uno dado, solo cambian de nombre', () => {
+  const golpe = (id, tamano = 'normal', titulo = id) => ({ id, titulo, tamano });
+  assert.deepEqual(dividir([golpe('a'), golpe('b'), golpe('c')]).map((g) => g.hp), [34, 33, 33]);
+  const nuevos = dividir([golpe('a', 'corto'), golpe('b'), golpe('c'), golpe('d', 'largo')]);
+  assert.deepEqual(nuevos.map((g) => g.hp), [13, 25, 25, 37]);
+
+  const empezado = nuevos.map((g, i) => ({ ...g, hecho_en: i === 0 ? '2026-12-14' : null }));
+  const otra = dividir([golpe('a', 'largo'), golpe('b', 'largo', 'Otro'), golpe('c')], empezado);
+  assert.deepEqual(otra.map((g) => [g.titulo, g.hp, g.hecho_en]),
+    [['a', 13, '2026-12-14'], ['Otro', 25, null], ['c', 25, null], ['d', 37, null]]);
+});
+
+test('un jefe necesita su plan aunque sea fácil, y un nombre en cada golpe', () => {
+  const jefe = {
+    titulo: 'Tesis', atributo: 'mente', dificultad: 'facil', golpes: [{ titulo: 'Abrir' }],
+    disparador: { cuando: 'llegue a casa', entonces: 'entro a la mazmorra' },
+  };
+  assert.equal(validarJefe(jefe), jefe);
+  assert.throws(() => validarJefe({ ...jefe, disparador: null }), /plan/);
+  assert.throws(() => validarJefe({ ...jefe, golpes: [{ titulo: '' }] }), /golpe/);
+});
+
+test('apostar descuenta los tickets y exige saldo, fecha y una sola apuesta', () => {
+  const jefe = { id: 'j', vence: '2026-12-20', derrotado_en: null, apuesta: null };
+  const inventario = { id: 'inventario', tickets: 5, fragmentos: 1, titulos: [], titulo_activo: null };
+  const cambios = apostar(jefe, 4, inventario, '2026-12-14');
+  assert.deepEqual(cambios.jefes[0].apuesta, { tickets: 4, hasta: '2026-12-20' });
+  assert.deepEqual(cambios.inventario, [{ ...inventario, tickets: 1 }]);
+  for (const malos of [0, -1, 1.5, 6, NaN]) assert.throws(() => apostar(jefe, malos, inventario, '2026-12-14'), RangeError);
+  assert.throws(() => apostar({ ...jefe, vence: null }, 1, inventario, '2026-12-14'), /fecha/);
+  assert.throws(() => apostar(jefe, 1, inventario, '2026-12-21'), /fecha/);
+  assert.throws(() => apostar(cambios.jefes[0], 1, inventario, '2026-12-14'), /ya tiene/);
+  assert.throws(() => apostar({ ...jefe, archivado_en: '2026-12-14' }, 1, inventario, '2026-12-14'), /en pie/);
+});
+
+test('el trofeo cuenta los días que se evitó', () => {
+  assert.equal(diasEvitado({ creado: '2026-12-01', derrotado_en: '2026-12-14' }), 13);
 });

@@ -10,16 +10,19 @@ const PAGO = {
   rescate: 'Misión de rescate',
   botin: 'Botín',
   cofre: 'Cofre',
+  'botin-inicio': 'Botín que estaba en juego',
+  'critico-inicio': 'Crítico que estaba en juego',
 };
 const nombrePago = (tipo) => PAGO[tipo] ?? `Regalo por llegar al nivel ${tipo.split('-')[1]}`;
 
 const fila = (nombre, valor, clase) => el('div', { class: clase }, el('dt', {}, nombre), el('dd', {}, valor));
 
-export function cuenta({ pagos, tickets = 0, fragmentos = 0, escudo = false }) {
+export function cuenta({ pagos, tickets = 0, apuesta = 0, fragmentos = 0, escudo = false }) {
   const total = pagos.reduce((suma, p) => suma + p.xp, 0);
   return el('dl', { class: 'cuenta' },
     ...pagos.map(({ tipo, xp }) => fila(nombrePago(tipo), `+${xp} XP`)),
     tickets > 0 && fila(tickets === 1 ? 'Ticket' : 'Tickets', `+${tickets}`),
+    apuesta > 0 && fila('Tickets por tu apuesta', `+${apuesta}`),
     fragmentos > 0 && fila('Fragmento de título', `+${fragmentos}`),
     escudo && fila('Escudo para tu racha', '+1'),
     pagos.length > 1 && fila('Total', `+${total} XP`, 'cuenta-total'));

@@ -86,8 +86,6 @@ Detalles de implementación:
 - Salir después del minuto 5 conserva lo cobrado y no lanza la segunda tirada.
 - Al ganar un día se cierran los días perdidos anteriores, con sus escudos. 
 - Las tablas de probabilidad del botín se ven en la pantalla Botín.
-- Derrotar a un jefe guarda la fecha. **Pendiente para el hito 6:** dar el cofre épico y el trofeo, también a los jefes ya derrotados.
-- «Sin cambio de misión» y «abandono con pérdida» llegan con Hardcore, en el hito 6.
 - Al cruzar la puerta los colores se invierten: luz lila al buscar y cobrar, penumbra púrpura al trabajar.
 
 ## Hito 4. Días ganados, racha, día malo y regreso
@@ -130,3 +128,27 @@ Detalles de implementación:
 - Las tentaciones van de primeras en Ajustes, con un máximo de 3. Hoy invita a crearlas cuando hay al menos un ticket.
 - Los canjes guardan el nombre y el precio de ese momento.
 - Las tablas de botín y cofre se ven juntas en Probabilidades, desde Ajustes.
+
+## Hito 6. Jefes y Hardcore
+
+- [x] La app propone convertir en jefe una tarea pospuesta 3 veces.
+- [x] Derrotar un jefe abre un cofre épico y crea su trofeo.
+- [x] Activar o desactivar Hardcore nunca cambia la XP ya ganada.
+
+Decidido sin respuesta de la especificación. Andrés pidió seguir y revisar todo al final (14 de diciembre de 2026):
+
+- **«Abandono con pérdida» contra «lo ganado nunca se pierde».** Con el interruptor encendido, la tirada del minuto 5 se ve pero queda en juego, sin pagarse, hasta terminar con «Hecho» o «Avancé». Salir antes la deja adentro y reinicia el combo. La XP del inicio, su ticket y el día ganado se conservan siempre. Nunca se borra un evento.
+- **Apuestas:** una por jefe, con la fecha que tenga en ese momento. Derrotarlo ese mismo día todavía gana. Apagar el interruptor no cancela una apuesta hecha.
+- **Testigo:** la app abre WhatsApp con el mensaje escrito y el contacto se elige allá. No guarda nombres ni números.
+- **Jefes que ya no aplican:** se archivan, como las misiones.
+
+Detalles de implementación:
+
+- Una misión convertida conserva sus días de espera, su dificultad y su plan, y sale de la lista de misiones.
+- «Dejarla así» no vuelve a proponer esa misión. Sigue disponible «Convertir en jefe» al editarla.
+- Los golpes tienen tamaño corto, normal o largo, que reparte la vida. Todos pagan la XP de la dificultad del jefe.
+- Después del primer golpe dado solo se pueden cambiar los nombres de los golpes, no cuántos son.
+- Un jefe no se edita ni se archiva mientras hay una partida suya en curso.
+- Los trofeos y los cofres de jefe salen de los jefes derrotados. Por eso también los tienen los que cayeron antes de este hito.
+- Con «sin cambio de misión», salir a Hoy y volver a entrar encuentra la misma misión.
+- Los días que ya pasaron se cierran antes de cambiar un interruptor, con las reglas que tenían.

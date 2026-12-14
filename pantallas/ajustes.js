@@ -2,6 +2,7 @@ import { borrarTodo, leerTodo, reemplazarTodo } from '../datos/db.js';
 import { cambiarPerfil, leerPerfil } from '../datos/perfil.js';
 import { crearRespaldo, leerRespaldo, nombreArchivo } from '../datos/respaldo.js';
 import { elegirFoco } from './campos.js';
+import { seccionHardcore } from './hardcore.js';
 import { seccionTentaciones } from './tentaciones.js';
 import { avisar, confirmar, el } from './ui.js';
 
@@ -110,6 +111,7 @@ export async function mostrar({ recargar }) {
             },
           })),
         foco.nodo),
+      seccionHardcore(perfil.hardcore),
       el('section', { class: 'grupo', 'aria-labelledby': 'las-reglas' },
         el('h2', { id: 'las-reglas' }, 'Las reglas a la vista'),
         el('a', { class: 'boton', href: '#probabilidades' }, 'Probabilidades del botín y del cofre')),

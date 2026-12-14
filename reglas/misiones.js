@@ -8,17 +8,17 @@ export const DIFICULTADES = ['facil', 'media', 'dura'];
 export const exigePlan = (dificultad) => dificultad === 'dura';
 export const tienePlan = ({ disparador }) => Boolean(disparador?.cuando && disparador?.entonces);
 
-export function validarMision(mision) {
-  if (!mision.titulo) throw new Error('La misión necesita un título.');
-  if (!ATRIBUTOS.includes(mision.atributo)) throw new Error('La misión necesita un atributo.');
-  if (!DIFICULTADES.includes(mision.dificultad)) throw new Error('La misión necesita una dificultad.');
-  if (exigePlan(mision.dificultad) && !tienePlan(mision)) {
-    throw new Error('Una misión dura necesita su plan.');
-  }
-  return mision;
+// Sirve para misiones y jefes: los dos tienen título, atributo, dificultad y plan.
+export function validarTarea(tarea, { conPlan }) {
+  if (!tarea.titulo) throw new Error('Falta el título.');
+  if (!ATRIBUTOS.includes(tarea.atributo)) throw new Error('Falta el atributo.');
+  if (!DIFICULTADES.includes(tarea.dificultad)) throw new Error('Falta la dificultad.');
+  if (conPlan && !tienePlan(tarea)) throw new Error('Falta su plan.');
+  return tarea;
 }
+export const validarMision = (mision) => validarTarea(mision, { conPlan: exigePlan(mision.dificultad) });
 
-const diasPendiente = (creada, hoy) => Math.max(0, diasEntre(creada, hoy));
+export const diasPendiente = (creada, hoy) => Math.max(0, diasEntre(creada, hoy));
 
 export const opcionDeMision = (mision, hoy) => ({
   id: mision.id,
@@ -43,10 +43,12 @@ export function opcionDeJefe(jefe, hoy) {
   };
 }
 
-// El que vence antes; sin fechas, el más antiguo.
+export const estaVivo = ({ derrotado_en, archivado_en }) => !derrotado_en && !archivado_en;
+
+// De los jefes en pie, el que vence antes; sin fechas, el más antiguo.
 export function jefePrincipal(jefes) {
   const orden = (j) => `${j.vence || '9999-99-99'} ${j.creado}`;
-  return jefes.filter((j) => !j.derrotado_en)
+  return jefes.filter(estaVivo)
     .reduce((mejor, j) => (!mejor || orden(j) < orden(mejor) ? j : mejor), null);
 }
 

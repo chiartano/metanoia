@@ -1,7 +1,8 @@
 // Primer uso: tres preguntas, una por pantalla, y a jugar.
 // Todo lo demás tiene un valor por defecto o se pregunta cuando haga falta.
 import { guardar } from '../datos/db.js';
-import { nuevaMision, nuevoJefe } from '../datos/misiones.js';
+import { nuevoJefe } from '../datos/jefes.js';
+import { nuevaMision } from '../datos/misiones.js';
 import { cambiarPerfil, leerPerfil } from '../datos/perfil.js';
 import { adivinarAtributo, GOLPES_POR_DEFECTO } from '../ia/sin-ia.js';
 import { xpDeBienvenida, xpFija } from '../reglas/xp.js';
@@ -27,7 +28,7 @@ async function terminar({ evitada, facil, cuando }, hoy) {
     jefes: [nuevoJefe({
       titulo: evitada,
       atributo: adivinarAtributo(evitada),
-      golpes: GOLPES_POR_DEFECTO,
+      golpes: GOLPES_POR_DEFECTO.map((titulo) => ({ titulo })),
       disparador: { cuando, entonces: ENTRAR_A_LA_MAZMORRA, hora: '' },
     }, hoy)],
     eventos_xp: [{ id: 'bienvenida', fecha: hoy, tipo: 'bienvenida', ...xpFija(xpDeBienvenida()) }],

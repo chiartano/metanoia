@@ -1,5 +1,4 @@
-// Guardar y leer misiones y jefes. Nada de lo que hay aquí da XP.
-import { repartirVida } from '../reglas/jefes.js';
+// Guardar y leer misiones. Nada de lo que hay aquí da XP.
 import { validarMision } from '../reglas/misiones.js';
 import { guardar, leer, todos } from './db.js';
 
@@ -17,23 +16,6 @@ export const nuevaMision = (borrador, hoy) => validarMision({
   veces_pospuesta: 0,
   jefe_id: null,
 });
-
-export const nuevoJefe = ({ titulo, atributo, golpes, disparador }, hoy) => {
-  const vida = repartirVida(golpes.map(() => 1));
-  return {
-    id: crypto.randomUUID(),
-    titulo,
-    atributo,
-    dificultad: 'dura',
-    golpes: golpes.map((t, i) => ({ id: crypto.randomUUID(), titulo: t, hp: vida[i], hecho_en: null })),
-    disparador,
-    vence: null,
-    creado: hoy,
-    derrotado_en: null,
-    apuesta: null,
-    testigo: null,
-  };
-};
 
 export const guardarMisiones = (borradores, hoy) =>
   guardar({ misiones: borradores.map((b) => nuevaMision(b, hoy)) });

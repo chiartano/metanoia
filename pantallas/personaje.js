@@ -1,16 +1,18 @@
-// Personaje: en quién te estás convirtiendo. Atributos, títulos y los inicios de las
-// últimas semanas.
+// Personaje: en quién te estás convirtiendo. Atributos, títulos, trofeos y los inicios de
+// las últimas semanas.
 import { todos } from '../datos/db.js';
 import { leerInventario, leerMedidas, mostrarTitulo, recogerTitulos } from '../datos/inventario.js';
 import { leerPerfil } from '../datos/perfil.js';
 import { CONFIG } from '../reglas/config.js';
+import { diasEvitado } from '../reglas/jefes.js';
 import { ATRIBUTOS, iniciosPorSemana } from '../reglas/misiones.js';
 import { progreso } from '../reglas/niveles.js';
 import { metas, tituloPorId } from '../reglas/titulos.js';
-import { totales } from '../reglas/xp.js';
+import { hardcoreActivo, totales } from '../reglas/xp.js';
 import { grupoOpciones, iconoAtributo, NOMBRE_ATRIBUTO } from './campos.js';
 import { cuantos } from './formato.js';
 import { CAJA_VANO, contorno } from './puerta.js';
+import { sello } from './sello.js';
 import { avisar, el, svg } from './ui.js';
 
 export const titulo = 'Personaje';
@@ -90,10 +92,26 @@ function elegirTitulo({ titulos, titulo_activo }, alElegir) {
   return grupo.nodo;
 }
 
+// ---- Sala de trofeos ----
+
+const textoEvitado = (dias) => (dias === 0 ? 'Cayó el mismo día' : `Lo evitaste ${cuantos(dias, 'día', 'días')}`);
+
+function salaDeTrofeos(jefes) {
+  const derrotados = jefes.filter((j) => j.derrotado_en).toSorted((a, b) => (a.derrotado_en < b.derrotado_en ? 1 : -1));
+  if (derrotados.length === 0) {
+    return el('p', { class: 'suave' }, 'Cada jefe que derrotes queda aquí, con los días que lo evitaste.');
+  }
+  return el('ul', { class: 'trofeos' }, ...derrotados.map((jefe) =>
+    el('li', {}, el('a', { class: 'trofeo', href: `#jefe/${jefe.id}` },
+      sello(jefe.titulo, jefe.golpes),
+      el('span', { class: 'trofeo-nombre' }, jefe.titulo),
+      el('span', { class: 'ayuda' }, textoEvitado(diasEvitado(jefe)))))));
+}
+
 export async function mostrar({ hoy }) {
   await recogerTitulos();
-  const [perfil, eventos, sesiones, inventario, medidas] = await Promise.all([
-    leerPerfil(), todos('eventos_xp'), todos('sesiones'), leerInventario(), leerMedidas(),
+  const [perfil, eventos, sesiones, jefes, inventario, medidas] = await Promise.all([
+    leerPerfil(), todos('eventos_xp'), todos('sesiones'), todos('jefes'), leerInventario(), leerMedidas(),
   ]);
   const { atributos } = totales(eventos);
   const foco = perfil.atributos_foco;
@@ -111,11 +129,13 @@ export async function mostrar({ hoy }) {
     el('h1', { tabindex: '-1' }, perfil.nombre || 'Tu personaje'),
     activo,
     el('p', { class: 'suave' }, `Nivel ${medidas.nivel}`),
+    hardcoreActivo(perfil.hardcore) && el('p', { class: 'insignia' }, 'Modo Hardcore'),
     el('div', { class: 'pila' },
       seccion('p-semanas', 'Empezaste lo que evitas',
         puertasPorSemana(iniciosPorSemana(sesiones, hoy, SEMANAS)),
         el('p', { class: 'ayuda' }, 'Inicios por semana, de lunes a domingo. La última puerta es esta semana.')),
       seccion('p-atributos', 'Atributos', el('ul', { class: 'lista atributos' }, ...enOrden.map((a) => filaAtributo(a, atributos[a] ?? 0)))),
+      seccion('p-trofeos', 'Sala de trofeos', salaDeTrofeos(jefes)),
       seccion('p-titulos', 'Títulos',
         inventario.titulos.length > 0 && elegirTitulo(inventario, mostrarActivo),
         el('ul', { class: 'lista' },

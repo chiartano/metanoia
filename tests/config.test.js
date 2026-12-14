@@ -61,6 +61,7 @@ function fotografia() {
       intentar(() => jefes.repartirVida(hasta(n).map(() => 1))),
       jefes.estaEnfurecido({ vence: sumarDias('2026-12-14', n) }, '2026-12-14'),
     ]),
+    intentar(() => jefes.dividir(Object.keys(CONFIG.jefes.tamanos).map((tamano) => ({ tamano }))).map((g) => g.hp)),
     jefes.ticketsPorGolpe(), jefes.resolverApuesta({ tickets: 1, hasta: '2026-12-14' }, '2026-12-14', '2026-12-14'),
     seleccion.candidatas(opciones).map((o) => o.id), opciones.map((o) => seleccion.pesoDe(o, ['mente'])),
   ]);

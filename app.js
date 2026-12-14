@@ -5,8 +5,10 @@ import * as captura from './pantallas/captura.js';
 import * as cofre from './pantallas/cofre.js';
 import * as hoy from './pantallas/hoy.js';
 import * as botin from './pantallas/botin.js';
+import * as formaJefe from './pantallas/forma-jefe.js';
+import * as jefe from './pantallas/jefe.js';
+import * as jefes from './pantallas/jefes.js';
 import * as mazmorra from './pantallas/mazmorra.js';
-import { pendiente } from './pantallas/pendiente.js';
 import * as personaje from './pantallas/personaje.js';
 import * as probabilidades from './pantallas/probabilidades.js';
 import * as regreso from './pantallas/regreso.js';
@@ -25,7 +27,10 @@ const PANTALLAS = {
   regreso,
   cofre,
   probabilidades,
-  jefes: pendiente('Jefes', 6),
+  jefes,
+  jefe,
+  'jefe-nuevo': formaJefe.nuevo,
+  'jefe-editar': formaJefe.editar,
   personaje,
 };
 
@@ -68,7 +73,7 @@ async function mostrarRuta({ enfocar = true } = {}) {
   pintarBarraDeEstado();
   document.title = `${pantalla.titulo} | METANOIA`;
   for (const enlace of document.querySelectorAll('.barra a')) {
-    if (enlace.hash === `#${ruta}`) enlace.setAttribute('aria-current', 'page');
+    if (enlace.hash === `#${pantalla.seccion ?? ruta}`) enlace.setAttribute('aria-current', 'page');
     else enlace.removeAttribute('aria-current');
   }
   if (enfocar) {

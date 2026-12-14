@@ -7,11 +7,11 @@ import { tirarBotin } from './botin.js';
 import { CONFIG } from './config.js';
 import { fechaDeJuego } from './fecha.js';
 import { inventarioDe } from './inventario.js';
-import { esEvitada, estaDerrotado, estaEnfurecido, ticketsPorGolpe, ticketsPorInicio } from './jefes.js';
+import { esEvitada, estaDerrotado, estaEnfurecido, resolverApuesta, ticketsPorGolpe, ticketsPorInicio } from './jefes.js';
 import { eventosDeRegalo } from './niveles.js';
 import { calcularRacha, ganarDia, regresoActivo } from './racha.js';
 import { sumarPremios } from './titulos.js';
-import { baseGolpe, baseInicio, baseMision, baseSesion, calcularXp, previaDelDia, xpFija } from './xp.js';
+import { baseGolpe, baseInicio, baseMision, baseSesion, calcularXp, extraCritico, previaDelDia, xpFija } from './xp.js';
 
 const MS_POR_MINUTO = 60_000;
 
@@ -45,6 +45,8 @@ export const nuevaSesion = ({ id, opcion, emocion, minutos = CONFIG.mazmorra.min
   resultado: null,
   evitada: esEvitada(opcion),
   numero_inicio: null,
+  combo: null, // Su puesto en el combo del día. Solo difiere de numero_inicio tras un abandono.
+  en_juego: null, // Hardcore «abandono con pérdida»: el botín del inicio, que se cobra al terminar.
   recompensas: [],
 });
 
@@ -64,12 +66,28 @@ const minutosDe = (sesion, ahora) => Math.floor(estadoDe(sesion, ahora).pasado /
 
 const contoComoInicio = ({ resultado }) => Boolean(resultado) && resultado !== 'salida_libre';
 
-// Paga una o más acciones con una sola tirada de botín.
-function pagar(sesion, momento, acciones, tickets, dias, { eventos, inventario, jefe, hardcore, azar }) {
+// Los inicios del día en orden. Un abandono en Hardcore corta el combo, no la cuenta.
+function inicioEnElDia(sesion, sesiones) {
+  const previos = sesiones
+    .filter((s) => s.id !== sesion.id && s.fecha === sesion.fecha && contoComoInicio(s))
+    .toSorted((a, b) => (a.inicio < b.inicio ? -1 : 1));
+  return {
+    numero_inicio: previos.length + 1,
+    combo: previos.length - previos.findLastIndex((s) => s.resultado === 'abandono'),
+  };
+}
+export const comboDe = ({ combo, numero_inicio }) => combo ?? numero_inicio;
+
+// Paga una o más acciones con una sola tirada de botín. `retener` la deja en juego, sin
+// pagarla, y `retenido` es la del inicio, que se cobra ahora.
+function pagar(sesion, momento, { acciones, tickets = 0, apuesta = 0, retener = false, retenido = null }, dias, contexto) {
+  const { eventos, inventario, jefe, hardcore, azar } = contexto;
   const { fecha, tarea } = sesion;
   const premio = tirarBotin(azar);
+  const cobrado = retener ? null : premio;
   const nuevos = [];
   const anotar = (tipo, xp) => nuevos.push({ id: `${sesion.id}:${momento}:${tipo}`, fecha, tipo, ...xp });
+  const previa = () => previaDelDia([...eventos, ...nuevos], tarea.atributo, fecha);
 
   for (const { tipo, base } of acciones) {
     anotar(tipo, {
@@ -77,26 +95,29 @@ function pagar(sesion, momento, acciones, tickets, dias, { eventos, inventario, 
       ...calcularXp({
         base,
         diasPendiente: tarea.diasPendiente,
-        numeroInicio: sesion.numero_inicio,
+        numeroInicio: comboDe(sesion),
         diasRacha: calcularRacha(dias.filter((d) => d.fecha <= fecha)).racha,
         hardcore,
         enfurecido: Boolean(jefe) && estaEnfurecido(jefe, fecha),
         regreso: regresoActivo(dias, fecha),
-        critico: premio.tipo === 'critico',
-        previaHoy: previaDelDia([...eventos, ...nuevos], tarea.atributo, fecha),
+        critico: cobrado?.tipo === 'critico',
+        previaHoy: previa(),
       }),
     });
   }
-  if (premio.tipo === 'xp') anotar('botin', xpFija(premio.cantidad));
+  if (cobrado?.tipo === 'xp') anotar('botin', xpFija(cobrado.cantidad));
+  if (retenido?.tipo === 'xp') anotar('botin-inicio', xpFija(retenido.cantidad));
+  if (retenido?.tipo === 'critico') {
+    const inicio = eventos.find((e) => e.id === `${sesion.id}:inicio:inicio`);
+    if (inicio) anotar('critico-inicio', extraCritico(inicio, previa()));
+  }
 
   const { nivel, regalos } = eventosDeRegalo(eventos, nuevos, { id: `${sesion.id}:${momento}`, fecha });
   nuevos.push(...regalos);
 
-  const ganados = {
-    tickets: tickets + (premio.tipo === 'ticket' ? premio.cantidad : 0),
-    fragmentos: premio.tipo === 'fragmento' ? premio.cantidad : 0,
-  };
-  const premios = sumarPremios(inventarioDe(inventario), ganados, azar);
+  const cuantos = (tipo) => [cobrado, retenido].reduce((n, p) => n + (p?.tipo === tipo ? p.cantidad : 0), 0);
+  const ganados = { tickets: tickets + cuantos('ticket'), fragmentos: cuantos('fragmento') };
+  const premios = sumarPremios(inventarioDe(inventario), { ...ganados, tickets: ganados.tickets + apuesta }, azar);
   return {
     eventos_xp: nuevos,
     inventario: [premios.inventario],
@@ -104,7 +125,9 @@ function pagar(sesion, momento, acciones, tickets, dias, { eventos, inventario, 
       momento,
       premio,
       pagos: nuevos.map(({ tipo, xp_contada }) => ({ tipo, xp: xp_contada })),
+      en_juego: retener,
       ...ganados,
+      apuesta,
       titulos: premios.titulos,
       nivel,
       vista: false,
@@ -122,19 +145,21 @@ export function cobrarInicio(sesion, contexto, ahora) {
   const { fecha } = sesion;
   const dia = ganarDia(contexto.dias, fecha, { rachaCero: contexto.hardcore?.racha_cero });
 
-  const numero_inicio = 1 + contexto.sesiones
-    .filter((s) => s.id !== sesion.id && s.fecha === fecha && contoComoInicio(s)).length;
-  const iniciada = { ...sesion, numero_inicio, resultado: 'inicio', minutos: minutosDe(sesion, ahora) };
-  const base = baseInicio({ numeroInicio: numero_inicio, hora: new Date(sesion.inicio).getHours() });
+  const iniciada = {
+    ...sesion, ...inicioEnElDia(sesion, contexto.sesiones), resultado: 'inicio', minutos: minutosDe(sesion, ahora),
+  };
+  const base = baseInicio({ numeroInicio: iniciada.numero_inicio, hora: new Date(sesion.inicio).getHours() });
+  const retener = Boolean(contexto.hardcore?.abandono_pierde);
 
-  const { recompensa, ...cambios } = pagar(
-    iniciada, 'inicio', [{ tipo: 'inicio', base }], ticketsPorInicio(sesion.tarea), dia.dias, contexto,
-  );
+  const { recompensa, ...cambios } = pagar(iniciada, 'inicio', {
+    acciones: [{ tipo: 'inicio', base }], tickets: ticketsPorInicio(sesion.tarea), retener,
+  }, dia.dias, contexto);
   return {
     ...cambios,
     dias: dia.cambios,
     sesiones: [{
       ...iniciada,
+      en_juego: retener ? recompensa.premio : null,
       recompensas: [{ ...recompensa, ...dia.logro }],
     }],
   };
@@ -159,25 +184,30 @@ export function terminar(sesion, resultado, contexto, ahora) {
   }
 
   const cerrada = { ...sesion, resultado, fin: ahora.toISOString(), minutos: minutosDe(sesion, ahora) };
-  const { recompensa, ...cambios } = pagar(
-    cerrada, 'final', acciones, hecho && tarea.esGolpe ? ticketsPorGolpe() : 0, contexto.dias, contexto,
-  );
+  const jefe = hecho ? contexto.jefe : null;
+  const golpes = jefe?.golpes.map((g) => (g.id === sesion.golpe_id ? { ...g, hecho_en: fecha } : g));
+  const derrotado = Boolean(jefe) && estaDerrotado({ golpes });
+  const { recompensa, ...cambios } = pagar(cerrada, 'final', {
+    acciones,
+    tickets: hecho && tarea.esGolpe ? ticketsPorGolpe() : 0,
+    apuesta: derrotado && jefe.apuesta ? resolverApuesta(jefe.apuesta, fecha, fecha).tickets : 0,
+    retenido: sesion.en_juego,
+  }, contexto.dias, contexto);
 
   if (hecho && contexto.mision) cambios.misiones = [{ ...contexto.mision, estado: 'hecha', hecha_en: fecha }];
-  if (hecho && contexto.jefe) {
-    const golpes = contexto.jefe.golpes.map((g) => (g.id === sesion.golpe_id ? { ...g, hecho_en: fecha } : g));
-    const derrotado = estaDerrotado({ golpes });
-    cambios.jefes = [{ ...contexto.jefe, golpes, derrotado_en: derrotado ? fecha : null }];
-    recompensa.jefe = { titulo: contexto.jefe.titulo, golpes, derrotado };
+  if (jefe) {
+    cambios.jefes = [{ ...jefe, golpes, derrotado_en: derrotado ? fecha : null }];
+    recompensa.jefe = { id: jefe.id, titulo: jefe.titulo, golpes, derrotado };
   }
   return { ...cambios, sesiones: [{ ...cerrada, recompensas: [...sesion.recompensas, recompensa] }] };
 }
 
-// Salir en los minutos libres no cuenta. Después, se conserva el inicio ya cobrado.
+// Salir en los minutos libres no cuenta. Después, se conserva el inicio ya cobrado; solo
+// con «abandono con pérdida» se quedan adentro el botín en juego y el combo del día.
 export function salir(sesion, ahora) {
   return {
     ...sesion,
-    resultado: sesion.resultado ?? 'salida_libre',
+    resultado: sesion.en_juego ? 'abandono' : sesion.resultado ?? 'salida_libre',
     fin: ahora.toISOString(),
     minutos: minutosDe(sesion, ahora),
   };

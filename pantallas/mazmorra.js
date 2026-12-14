@@ -11,11 +11,15 @@ import { elegirMision } from '../reglas/seleccion.js';
 import { arcoDelAzar } from './arco.js';
 import { grupoOpciones } from './campos.js';
 import { describir } from './misiones.js';
+import { textoDePremio } from './probabilidades.js';
 import { dibujarReloj } from './reloj.js';
 import { sello } from './sello.js';
 import { anunciar, avisar, cambiarMundo, el, sinMovimiento, vibrar } from './ui.js';
 
 export const titulo = 'Mazmorra';
+
+// Hardcore «sin cambio de misión»: salir y volver a entrar encuentra la misma.
+let fijada = null;
 
 const CAMBIOS_DE_NOMBRE = 11; // Cuántos nombres pasan durante la búsqueda.
 const noSeGuardo = () => avisar('No se pudo guardar. Inténtalo de nuevo.');
@@ -39,7 +43,7 @@ export async function mostrar({ id, hoy, senal }) {
     return raiz;
   }
 
-  const [opciones, { atributos_foco: foco }, dia] = await Promise.all([opcionesParaEntrar(hoy), leerPerfil(), leer('dias', hoy)]);
+  const [opciones, { atributos_foco: foco, hardcore }, dia] = await Promise.all([opcionesParaEntrar(hoy), leerPerfil(), leer('dias', hoy)]);
   const directa = opciones.find((o) => o.id === id);
   if (opciones.length === 0) {
     poner('luz',
@@ -48,6 +52,8 @@ export async function mostrar({ id, hoy, senal }) {
       el('a', { class: 'boton boton-luz', href: '#captura' }, 'Escribir algo'));
   } else if (directa) {
     presentar(directa);
+  } else if (hardcore.sin_cambio && fijada?.fecha === hoy && opciones.some((o) => o.id === fijada.id)) {
+    presentar(opciones.find((o) => o.id === fijada.id), { alAzar: true });
   } else {
     buscar();
   }
@@ -57,6 +63,7 @@ export async function mostrar({ id, hoy, senal }) {
 
   function buscar(rechazada = null) {
     const elegida = elegirMision(opciones, { foco, rechazada });
+    fijada = { fecha: hoy, id: elegida.id };
     const nombre = el('p', { class: 'ruleta', 'aria-hidden': 'true' });
     poner('luz', el('div', { class: 'busqueda' },
       el('h1', { tabindex: '-1' }, 'Buscando misión…'),
@@ -96,7 +103,7 @@ export async function mostrar({ id, hoy, senal }) {
         el('h2', { id: 'que-sientes' }, '¿Qué sientes al verla?'),
         el('div', { class: 'momentos' }, ...EMOCIONES.map((e) =>
           el('button', { type: 'button', class: 'momento', onclick: () => preparar(opcion, e.id, origen) }, e.texto)))),
-      alAzar && !yaCambio && opciones.length > 1 && el('button', {
+      alAzar && !yaCambio && !hardcore.sin_cambio && opciones.length > 1 && el('button', {
         type: 'button',
         class: 'enlace',
         onclick: async (e) => {
@@ -111,6 +118,7 @@ export async function mostrar({ id, hoy, senal }) {
           }
         },
       }, 'Cambiarla por otra (una vez)'),
+      alAzar && hardcore.sin_cambio && el('p', { class: 'ayuda' }, 'Hardcore: esta es tu misión, sin cambios.'),
       !alAzar && el('a', { class: 'enlace', href: '#hoy' }, 'Volver a Hoy'));
   }
 
@@ -127,6 +135,7 @@ export async function mostrar({ id, hoy, senal }) {
         empezar.disabled = true;
         try {
           trabajar(await iniciarPartida({ opcion, emocion, minutos: Number(tiempo.leer()) }));
+          fijada = null;
         } catch {
           empezar.disabled = false;
           noSeGuardo();
@@ -169,6 +178,7 @@ export async function mostrar({ id, hoy, senal }) {
     const salir = cerrar(async () => {
       const cerrada = await salirDePartida();
       if (cerrada?.resultado === 'salida_libre') avisar('Saliste a tiempo. Vuelve cuando quieras.');
+      if (cerrada?.resultado === 'abandono') avisar('Tu inicio y tu día siguen contigo. El combo vuelve a empezar.', { duracion: 6000 });
       location.hash = '#hoy';
     });
     const boton = (texto, clase, onclick) => el('button', { type: 'button', class: clase, onclick }, texto);
@@ -177,7 +187,9 @@ export async function mostrar({ id, hoy, senal }) {
       libre: () => [boton('Salir sin costo', 'boton', salir)],
       dentro: () => [
         boton('Ya la terminé', 'boton boton-luz', terminar('hecho')),
-        boton('Salir y conservar lo ganado', 'enlace', salir),
+        boton(partida.en_juego
+          ? `Salir y perder ${textoDePremio(partida.en_juego).join(' ')} y el combo`
+          : 'Salir y conservar lo ganado', 'enlace', salir),
       ],
       cumplida: () => [
         boton('Hecho', 'boton boton-luz boton-grande', terminar('hecho')),

@@ -244,6 +244,47 @@ progress::-moz-progress-bar { background: var(--luz); }
 .fila-texto .ayuda { font-weight: 400; }
 summary { padding-block: 0.75rem; color: var(--niebla); cursor: pointer; }
 
+/* ---- Jefes ---- */
+.jefes { display: grid; gap: 2rem; }
+.boton-enlace, .botones a.boton { display: grid; place-content: center; text-align: center; text-decoration: none; }
+.ficha, .forma-jefe { display: grid; gap: 2rem; }
+.ficha-sello { width: min(52vw, 26svh, 13rem); }
+.golpe-fila { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.5rem; }
+.golpe-hecho .fila-texto > :first-child { color: var(--niebla); text-decoration: line-through; }
+.campos-golpes { display: grid; gap: 1rem; }
+.campos-golpes li { display: flex; align-items: end; gap: 0.75rem; }
+.campos-golpes .campo { flex: 1; }
+.quitar { min-height: 3rem; padding: 0 0.25rem; border: 0; background: none; color: var(--niebla); font: inherit; cursor: pointer; }
+details > .grupo { margin-top: 1rem; }
+.editor-pie { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
+/* Un jefe derrotado pasa del coral al lila: ya es algo ganado. */
+.trofeo .sello :is(.golpe, .signo) { stroke: var(--luz); }
+.trofeo .sello .golpe { stroke-width: 5; }
+.trofeos { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 1.5rem 1rem; margin: 0; padding: 0; list-style: none; }
+.trofeos .trofeo { display: grid; gap: 0.25rem; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.trofeos .sello { width: min(100%, 7rem); margin-bottom: 0.25rem; }
+.trofeo-nombre { font: 600 1.0625rem/1.2 var(--titulos); }
+.insignia { width: fit-content; margin-top: 0.75rem; padding: 0.25rem 0.75rem; border: 2px solid var(--amenaza); color: var(--amenaza); font-weight: 600; }
+
+/* ---- Interruptores ---- */
+.interruptor { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; padding-block: 0.875rem; cursor: pointer; }
+.interruptor input {
+  appearance: none;
+  flex: none;
+  display: grid;
+  align-items: center;
+  width: 3.25rem;
+  height: 1.75rem;
+  margin: 0;
+  padding: 0.25rem;
+  background: var(--hoja);
+  box-shadow: inset 0 0 0 2px var(--piedra);
+  cursor: pointer;
+}
+.interruptor input::before { content: ""; width: 1.25rem; height: 1.25rem; background: var(--piedra); }
+.interruptor input:checked { background: var(--luz); box-shadow: none; }
+.interruptor input:checked::before { margin-left: auto; background: var(--noche); }
+
 /* ---- Cofre ---- */
 .cofre svg { display: block; width: 100%; overflow: visible; }
 .botin .cofre { width: min(62vw, 30svh, 17rem); margin-block: 1rem; }
@@ -513,7 +554,7 @@ dialog form:not(.editor) { display: flex; flex-wrap: wrap; justify-content: end;
 
 /* `font` reinicia las cifras: esta regla va después de todas las que lo usan. */
 :is(body, h1, h2, .nivel-nombre, .inicios strong, .marcadores dd, .jefe-nombre, .boton, .momento, .reloj-cifras, .tirada strong,
-  .subida, .cuenta-total, .cofre-cuando, .titulo-activo, .semana strong) {
+  .subida, .cuenta-total, .cofre-cuando, .titulo-activo, .semana strong, .trofeo-nombre) {
   font-variant-numeric: lining-nums;
 }
 

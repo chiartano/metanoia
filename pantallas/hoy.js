@@ -5,7 +5,7 @@ import { misionesPendientes } from '../datos/misiones.js';
 import { abrirDia, botinPendiente } from '../datos/partida.js';
 import { leerPerfil } from '../datos/perfil.js';
 import { CONFIG } from '../reglas/config.js';
-import { estaEnfurecido, vidaRestante } from '../reglas/jefes.js';
+import { propuestasDeJefe } from '../reglas/jefes.js';
 import { iniciosEvitados, jefePrincipal, opcionDeJefe, opcionDeMision } from '../reglas/misiones.js';
 import { progreso, regaloDeNivel } from '../reglas/niveles.js';
 import { calcularRacha, diaGanado, diasParaEscudo, escudosRecientes, regresoActivo } from '../reglas/racha.js';
@@ -19,7 +19,7 @@ import { editarMision } from './editor.js';
 import { cifraGrande, escena } from './escena.js';
 import { tickets } from './formato.js';
 import { describir } from './misiones.js';
-import { sello } from './sello.js';
+import { propuestaDeJefe, tarjetaDeJefe } from './tarjeta-jefe.js';
 import { avisar, el } from './ui.js';
 
 export const titulo = 'Hoy';
@@ -58,17 +58,6 @@ const barraDeNivel = (barra, titulo) => el('div', { class: 'nivel' },
   titulo && el('span', { class: 'ayuda nivel-titulo' }, titulo.nombre));
 
 const marcador = (valor, texto) => el('div', {}, el('dt', {}, texto), el('dd', {}, String(valor)));
-
-function seccionJefe(jefe, hoy) {
-  const golpe = opcionDeJefe(jefe, hoy);
-  return el('a', { class: 'jefe', href: `#mazmorra/${golpe.id}` },
-    sello(jefe.titulo, jefe.golpes),
-    el('span', { class: 'jefe-texto' },
-      el('span', { class: 'jefe-nombre' }, jefe.titulo),
-      el('span', { class: 'jefe-vida' },
-        `${vidaRestante(jefe)} de vida${estaEnfurecido(jefe, hoy) ? ', enfurecido' : ''}`),
-      el('span', { class: 'ayuda' }, `Siguiente golpe: ${golpe.titulo}`)));
-}
 
 // El cofre a la vista todo el día. Su cuenta atrás se actualiza sola.
 function seccionCofre({ deHoy, hora, listos, paraLegendario }, senal, recargar) {
@@ -115,6 +104,7 @@ export async function mostrar({ hoy, senal, recargar }) {
     leerCofres(), leerInventario(), leerTentaciones(),
   ]);
   const jefe = jefePrincipal(jefes);
+  const [propuesta] = propuestasDeJefe(misiones, hoy);
   const sugeridas = candidatas(misiones.map((m) => opcionDeMision(m, hoy)), perfil.atributos_foco).slice(0, SUGERIDAS);
   const camino = calcularRacha(dias);
   const barra = progreso(totales(eventos).general);
@@ -131,9 +121,10 @@ export async function mostrar({ hoy, senal, recargar }) {
       accion: botin ? 'Cobrar' : partida ? 'Seguir' : 'Entrar',
     }),
     el('div', { class: 'hoy-resto' },
+      propuesta && !ocupado && propuestaDeJefe(propuesta, hoy, recargar),
       jefe && el('section', { 'aria-labelledby': 'hoy-jefe' },
         el('h2', { id: 'hoy-jefe' }, 'Lo que más evitas'),
-        seccionJefe(jefe, hoy)),
+        tarjetaDeJefe(jefe, hoy, `#mazmorra/${opcionDeJefe(jefe, hoy).id}`)),
       sugeridas.length > 0 && el('section', { 'aria-labelledby': 'hoy-sugeridas' },
         el('h2', { id: 'hoy-sugeridas' }, 'O entra directo a una'),
         el('ul', { class: 'lista' }, ...sugeridas.map((o) =>

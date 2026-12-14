@@ -1,7 +1,7 @@
 // Guarda la partida en curso, cobra lo ganado y lleva la cuenta de los días.
 // Las reglas están en reglas/partida.js, reglas/rescate.js y reglas/racha.js.
 import { fechaDeJuego } from '../reglas/fecha.js';
-import { opcionDeJefe, opcionDeMision } from '../reglas/misiones.js';
+import { estaVivo, opcionDeJefe, opcionDeMision } from '../reglas/misiones.js';
 import { cobrarInicio, enCurso, estadoDe, nuevaSesion, salir, terminar } from '../reglas/partida.js';
 import { cerrarDias } from '../reglas/racha.js';
 import { rescatar } from '../reglas/rescate.js';
@@ -15,12 +15,12 @@ export async function opcionesParaEntrar(hoy) {
   const [misiones, jefes] = await Promise.all([misionesPendientes(), todos('jefes')]);
   return [
     ...misiones.map((m) => ({ ...opcionDeMision(m, hoy), primer_paso: m.primer_paso, disparador: m.disparador })),
-    ...jefes.filter((j) => !j.derrotado_en)
+    ...jefes.filter(estaVivo)
       .map((j) => ({ ...opcionDeJefe(j, hoy), disparador: j.disparador, jefe: j })),
   ];
 }
 
-const buscarEnCurso = async () => (await todos('sesiones')).find(enCurso) ?? null;
+export const buscarEnCurso = async () => (await todos('sesiones')).find(enCurso) ?? null;
 
 async function contextoDe(sesion) {
   const [eventos, dias, sesiones, inventario, perfil, jefe, mision] = await Promise.all([
