@@ -1,79 +1,238 @@
-// El personaje, armado por capas según datos/personaje.json.
-import { capasDe, gestosDe } from '../reglas/personaje.js';
+// El personaje en pantalla: sus piezas según datos/personaje.json, lo que lleva puesto y,
+// en la puerta o en su cuarto, las cosas que ha ganado. Se mueve solo mientras se ve.
+import { cuartoDe, gestosDe, juntoDe, puestosDe } from '../reglas/personaje.js';
+import { ASENTARSE, CUARTO, paredes, ponerCosa } from './cuarto.js';
+import { nuevoPersonaje } from './dibujo-personaje.js';
 import { tenir } from './tenir.js';
-import { el } from './ui.js';
-
-const ALTO_CUERPO = 1024; // Puntos de alto del cuerpo ya teñido: nítido en un teléfono, y liviano.
+import { el, sinMovimiento } from './ui.js';
 
 const SIENTE = {
   neutral: 'tranquilo', contento: 'contento', concentrado: 'concentrado', cansado: 'cansado', pidiendo: 'con algo que pedirte',
 };
 
-async function cargar({ imagen, respaldo }) {
-  for (const ruta of new Set([imagen, respaldo])) {
-    try {
-      const nodo = new Image();
-      nodo.src = ruta;
-      await nodo.decode();
-      return nodo;
-    } catch {
-      console.error('No se pudo cargar', ruta);
-    }
+// Lo que se ve de cada figura, en unidades de su escena. `pies` es dónde se para y `escala`,
+// cuánto mide el dibujo original allí. La puerta usa las medidas de pantallas/puerta.js.
+const MARCOS = {
+  figura: { x: 60, y: 0, ancho: 744, alto: 1100, pies: [432, 1046], escala: 1 },
+  busto: { x: 232, y: 100, ancho: 400, alto: 480, pies: [432, 1046], escala: 1 },
+  puerta: { x: 12.5, y: 205, ancho: 350, alto: 400, pies: [187.5, 549], escala: 0.25 },
+  cuarto: { x: 0, y: 0, ...CUARTO, pies: [175, 498], escala: 0.25 },
+};
+const BASE = ['cuerpo', 'brazo_i', 'brazo_d', 'pies', 'cabeza', 'ojo_i', 'ojo_d', 'ceja_i', 'ceja_d', 'oreja_i', 'oreja_d'];
+const NITIDEZ = 2; // Puntos por píxel como máximo: más no se nota y cuesta batería.
+
+// ---- Imágenes ----
+
+const imagenes = new Map();
+function cargar(ruta) {
+  if (!imagenes.has(ruta)) {
+    imagenes.set(ruta, (async () => {
+      const imagen = new Image();
+      imagen.src = ruta;
+      try {
+        await imagen.decode();
+        return imagen;
+      } catch {
+        console.error('No se pudo cargar', ruta);
+        imagenes.delete(ruta); // Se vuelve a intentar la próxima vez.
+        return null; // Sin esa pieza, el resto del personaje se ve igual.
+      }
+    })());
   }
-  return null; // Sin esa pieza, el resto del personaje se ve igual.
+  return imagenes.get(ruta);
 }
 
-// Teñir tarda; cada cuerpo se tiñe una vez por color mientras la app está abierta.
-const tenidos = new Map();
-
-async function cuerpoTenido(capa, clave, color) {
-  const id = `${capa.imagen} ${color}`;
-  if (!tenidos.has(id)) {
-    const original = await cargar(capa);
-    if (!original) return null;
-    const lienzo = el('canvas');
-    lienzo.height = ALTO_CUERPO;
-    lienzo.width = Math.round((ALTO_CUERPO * original.naturalWidth) / original.naturalHeight);
-    const pincel = lienzo.getContext('2d', { willReadFrequently: true });
-    pincel.drawImage(original, 0, 0, lienzo.width, lienzo.height);
-    const datos = pincel.getImageData(0, 0, lienzo.width, lienzo.height);
-    tenir(datos.data, clave, color);
-    pincel.putImageData(datos, 0, 0);
-    tenidos.set(id, lienzo);
+// La camiseta viene en un verde plano (`ropa.clave`) y se tiñe del color elegido, una vez
+// por color mientras la app está abierta.
+const tenidas = new Map();
+function tenida(ruta, clave, color) {
+  const id = `${ruta} ${color}`;
+  if (!tenidas.has(id)) {
+    tenidas.set(id, cargar(ruta).then((original) => {
+      if (!original) { tenidas.delete(id); return null; }
+      const lienzo = el('canvas', { width: original.naturalWidth, height: original.naturalHeight });
+      const pincel = lienzo.getContext('2d', { willReadFrequently: true });
+      pincel.drawImage(original, 0, 0);
+      const datos = pincel.getImageData(0, 0, lienzo.width, lienzo.height);
+      tenir(datos.data, clave, color);
+      pincel.putImageData(datos, 0, 0);
+      return lienzo;
+    }));
   }
-  const { width, height } = tenidos.get(id);
-  const copia = el('canvas', { width, height });
-  copia.getContext('2d').drawImage(tenidos.get(id), 0, 0);
-  return copia;
+  return tenidas.get(id);
 }
 
-// `vista`: { catalogo, personaje }. La caja de la figura va de la cabeza a los pies y los
-// objetos pueden salirse de ella. `solo` quita lo que lo rodea y `busto`, además, lo
-// muestra de la cintura para arriba.
-// `gesto` se mueve solo si ya lo aprendió.
-export async function figura({ catalogo, personaje }, expresion, { busto = false, solo = busto, gesto } = {}) {
-  const { lienzo, ropa } = catalogo;
+// Lo que lleva puesto, por capa del dibujo.
+function capasDe(puestos) {
+  const capas = {};
+  for (const { capas: suyas } of puestos) {
+    for (const [capa, pieza] of Object.entries(suyas)) (capas[capa] ??= []).push(pieza);
+  }
+  return capas;
+}
+
+// Todo lo que hace falta para dibujarlo: { img, capas, cosas }.
+async function armar(catalogo, personaje, lugar) {
+  const { carpeta, piezas, ropa } = catalogo;
   const color = (ropa.colores.find((c) => c.id === personaje.color_ropa) ?? ropa.colores[0]).color;
-  const alto = lienzo.pies - lienzo.cabeza;
+  const { etapas } = catalogo.atributos.cuerpo;
+  const suya = etapas[Math.min(personaje.atributos.cuerpo.etapa, etapas.length) - 1]?.carpeta ?? carpeta;
+  const capas = capasDe(puestosDe(catalogo, personaje));
+  const cosas = lugar === 'cuarto' ? cuartoDe(catalogo, personaje) : lugar === 'puerta' ? juntoDe(catalogo, personaje) : [];
+  const nombres = [
+    ...BASE.map((n) => [n, suya]),
+    ...Object.values(capas).flat().map((p) => [typeof p === 'string' ? p : p.imagen, carpeta]),
+    ...cosas.map((c) => [c.accesorio.id, carpeta]),
+  ];
+  const img = {};
+  await Promise.all(nombres.map(async ([nombre, desde]) => {
+    const ruta = `${desde}${nombre}.webp`;
+    const imagen = await (ropa.tenidas.includes(nombre) ? tenida(ruta, ropa.clave, color) : cargar(ruta));
+    if (!imagen) return;
+    const [x, y] = piezas[nombre] ?? [0, 0];
+    img[nombre] = { imagen, x, y };
+  }));
+  return { img, capas, cosas: cosas.filter((c) => img[c.accesorio.id]) };
+}
 
-  const pieza = async (capa) => {
-    const nodo = await (capa.es === 'figura' ? cuerpoTenido(capa, ropa.clave, color) : cargar(capa));
-    if (!nodo) return null;
-    nodo.className = 'pieza';
-    nodo.style.cssText = `left: ${(100 * capa.x) / lienzo.ancho}%; top: ${(100 * (capa.y - lienzo.cabeza)) / alto}%; width: ${(100 * capa.ancho) / lienzo.ancho}%`;
-    return nodo;
-  };
-  const capas = capasDe(catalogo, personaje, expresion);
-  const [fondo, cuerpo, frente] = await Promise.all(
-    [solo ? [] : capas.fondo, capas.cuerpo, solo ? [] : capas.frente].map((lista) => Promise.all(lista.map(pieza))));
+// ---- El reloj ----
+// Uno solo para todas las figuras. Se detiene cuando ninguna se ve.
 
-  const vivo = el('div', { class: 'figura-cuerpo' }, ...cuerpo);
+const vivas = new Set();
+let pedido = 0;
+let antes = null;
+function cuadro(ahora) {
+  const dt = antes === null ? 0 : Math.min(0.05, (ahora - antes) / 1000);
+  antes = ahora;
+  for (const viva of vivas) {
+    if (viva.nodo.isConnected) viva.puesta = true;
+    else if (viva.puesta || ahora - viva.creada > 10000) { vivas.delete(viva); viva.soltar(); continue; }
+    if (viva.visible) viva.paso(dt);
+  }
+  pedido = vivas.size > 0 ? requestAnimationFrame(cuadro) : 0;
+  if (!pedido) antes = null;
+}
+function animar(viva) {
+  vivas.add(viva);
+  if (!pedido) pedido = requestAnimationFrame(cuadro);
+}
+
+// ---- La figura ----
+
+// `vista`: { catalogo, personaje }. `lugar`: 'puerta' o 'cuarto' para dibujarlo allí con las
+// cosas que ha ganado; sin él va solo. `busto` lo muestra de la cintura para arriba.
+// `gesto` se mueve solo si ya lo aprendió. `nuevos`: ids que acaba de ganar, para que caigan.
+// El nodo trae saludar(), agacharse() y vestir(personaje).
+export async function figura({ catalogo, personaje }, expresion, { busto = false, gesto, lugar = null, nuevos = [] } = {}) {
+  const marco = MARCOS[busto ? 'busto' : lugar ?? 'figura'];
+  const armado = await armar(catalogo, personaje, lugar);
+  const personajeVivo = nuevoPersonaje(armado.img, armado.capas, expresion);
+  const lienzo = el('canvas');
+  const fondo = lugar && el('canvas', { class: 'figura-escena' });
+  const vivo = el('div', { class: 'figura-cuerpo' }, lienzo);
+  const [px, py] = marco.pies;
+  vivo.style.transformOrigin = `${(100 * (px - marco.x)) / marco.ancho}% ${(100 * (py - marco.y)) / marco.alto}%`;
   const aprendido = gestosDe(catalogo, personaje).includes(gesto);
   if (aprendido) vivo.classList.add(`gesto-${gesto}`);
-  else if (expresion === 'contento') vivo.classList.add('gesto-saltar'); // Lo hace desde el primer día.
-  const nodo = el('div', { class: busto ? 'figura busto' : 'figura', role: 'img', 'aria-label': `Tu personaje, ${SIENTE[expresion]}` },
-    ...fondo, vivo, ...frente);
-  nodo.style.setProperty('--forma', `${lienzo.ancho} / ${alto}`);
+  const salta = !aprendido && expresion === 'contento'; // Lo hace desde el primer día.
+  const clase = ['figura', busto && 'busto', lugar && `en-${lugar}`].filter(Boolean).join(' ');
+  const etiqueta = lugar === 'cuarto' ? 'Tu personaje en su cuarto' : 'Tu personaje';
+  const nodo = el('div', { class: clase, role: 'img', 'aria-label': `${etiqueta}, ${SIENTE[expresion] ?? SIENTE.neutral}` }, fondo, vivo);
+  nodo.style.setProperty('--forma', `${marco.ancho} / ${marco.alto}`);
+
+  let reloj = 0;
+  let sucio = true;
+  let ancho = 0;
+  const llegadas = Object.fromEntries(nuevos.map((id) => [id, null])); // Empiezan a caer al verse.
+
+  function medir() {
+    const visto = nodo.clientWidth;
+    if (visto > 0 && ancho === 0 && salta && !sinMovimiento()) personajeVivo.saltar(); // Al aparecer, salta.
+    ancho = visto;
+    if (!visto) return;
+    const escala = Math.min(devicePixelRatio || 1, NITIDEZ);
+    for (const lamina of [lienzo, fondo].filter(Boolean)) {
+      lamina.width = Math.round(visto * escala);
+      lamina.height = Math.round((visto * escala * marco.alto) / marco.ancho);
+    }
+    sucio = true;
+    if (sinMovimiento()) dibujar();
+  }
+
+  const enEscena = (pincel, lamina) => {
+    const k = lamina.width / marco.ancho;
+    pincel.setTransform(k, 0, 0, k, -marco.x * k, -marco.y * k);
+  };
+  function dibujarFondo() {
+    const pincel = fondo.getContext('2d');
+    pincel.setTransform(1, 0, 0, 1, 0, 0);
+    pincel.clearRect(0, 0, fondo.width, fondo.height);
+    enEscena(pincel, fondo);
+    if (lugar === 'cuarto') paredes(pincel);
+    for (const cosa of armado.cosas) {
+      const desde = llegadas[cosa.accesorio.id];
+      const llego = desde === undefined || sinMovimiento() ? 9 : reloj - (desde ?? reloj);
+      ponerCosa(pincel, armado.img[cosa.accesorio.id].imagen, cosa, llego);
+    }
+  }
+  function dibujar() {
+    if (!lienzo.width) return;
+    if (fondo) {
+      for (const id of Object.keys(llegadas)) llegadas[id] ??= reloj;
+      const cayendo = Object.values(llegadas).some((desde) => reloj - desde < ASENTARSE);
+      if (sucio || cayendo) dibujarFondo();
+    }
+    sucio = false;
+    const pincel = lienzo.getContext('2d');
+    pincel.setTransform(1, 0, 0, 1, 0, 0);
+    pincel.clearRect(0, 0, lienzo.width, lienzo.height);
+    enEscena(pincel, lienzo);
+    pincel.translate(px, py);
+    pincel.scale(marco.escala, marco.escala);
+    pincel.translate(-catalogo.lienzo.pies[0], -catalogo.lienzo.pies[1]);
+    personajeVivo.dibujar(pincel);
+  }
+
+  const viva = {
+    nodo,
+    creada: performance.now(),
+    puesta: false,
+    visible: true,
+    paso(dt) {
+      if (sinMovimiento()) {
+        if (sucio) { personajeVivo.posar(); dibujar(); }
+        return;
+      }
+      reloj += dt;
+      personajeVivo.avanzar(dt / 2);
+      personajeVivo.avanzar(dt / 2);
+      dibujar();
+    },
+    soltar() { tamano.disconnect(); vista.disconnect(); },
+  };
+  const tamano = new ResizeObserver(medir);
+  tamano.observe(nodo);
+  const vista = new IntersectionObserver(([entrada]) => { viva.visible = entrada.isIntersecting; });
+  vista.observe(nodo);
+  animar(viva);
+
+  vivo.addEventListener('click', (e) => {
+    const { left, width } = vivo.getBoundingClientRect();
+    personajeVivo.tocar(e.clientX < left + width / 2 ? -1 : 1);
+  });
+  const siSeMueve = (accion) => () => { if (!sinMovimiento()) accion(); };
+  Object.assign(nodo, {
+    saludar: siSeMueve(() => personajeVivo.saludar(0.3)),
+    agacharse: siSeMueve(() => personajeVivo.agacharse()),
+    async vestir(otro) {
+      const nuevo = await armar(catalogo, otro, lugar);
+      Object.assign(armado.img, nuevo.img);
+      armado.cosas = nuevo.cosas;
+      personajeVivo.vestir(nuevo.capas);
+      sucio = true;
+      if (sinMovimiento()) dibujar();
+    },
+  });
   return nodo;
 }
 

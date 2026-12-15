@@ -18,6 +18,7 @@ export function escena({ inicios, arriba, personaje, pedido, pie = [], destino, 
       onclick: async (e) => {
         if (sinMovimiento()) return;
         e.preventDefault();
+        personaje.agacharse?.();
         nodo.classList.add('entrando');
         await puerta.abrir(MS_ENTRADA);
         location.hash = destino;

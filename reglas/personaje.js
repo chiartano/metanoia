@@ -5,7 +5,7 @@
 import { CONFIG } from './config.js';
 import { diasEntre, sumarDias } from './fecha.js';
 import { ATRIBUTOS, lunesDe } from './misiones.js';
-import { nivelDeXp } from './niveles.js';
+import { nivelDeXp, xpParaNivel } from './niveles.js';
 import { candidatas } from './seleccion.js';
 import { totales } from './xp.js';
 
@@ -27,20 +27,27 @@ export const personajeDe = (guardado, { color, iniciado_en = null }) => ({
   id: 'personaje',
   color_ropa: color,
   atributos: alPrincipio(),
-  detalles: [],
+  detalles: [], // Lo que ha ganado, en el orden en que lo ganó.
+  puestos: {}, // Lo que eligió ponerse en cada sitio: { sitio: { id, con } }.
   captura_dia_1: { fecha: iniciado_en, color_ropa: color },
   conversacion_en: null, // Último día en que preguntó.
   ...guardado,
 });
 
 export const elPrimerDia = ({ captura_dia_1 }) => ({
-  color_ropa: captura_dia_1.color_ropa, atributos: alPrincipio(), detalles: [],
+  color_ropa: captura_dia_1.color_ropa, atributos: alPrincipio(), detalles: [], puestos: {},
 });
+
+// Los detalles de cada atributo y los de constancia, que se ganan con días ganados.
+export const todosLosDetalles = (catalogo) => [
+  ...ATRIBUTOS.flatMap((atributo) => catalogo.atributos[atributo].detalles.map((d) => ({ ...d, atributo }))),
+  ...catalogo.constancia.detalles.map((d) => ({ ...d, atributo: 'constancia' })),
+];
 
 // Pone al día nivel, etapa y detalles. Nada baja, aunque después cambien la curva de
 // niveles o el catálogo: se guarda lo más alto que alcanzó.
-// `medidas`: { jefes: [atributo de cada jefe derrotado] }.
-export function crecer(personaje, eventos, catalogo, { jefes = [] } = {}) {
+// `medidas`: { jefes: [atributo de cada jefe derrotado], dias_ganados }.
+export function crecer(personaje, eventos, catalogo, { jefes = [], dias_ganados = 0 } = {}) {
   const xp = totales(eventos).atributos;
   const novedades = [];
   const atributos = {};
@@ -50,52 +57,96 @@ export function crecer(personaje, eventos, catalogo, { jefes = [] } = {}) {
     const nivel = Math.max(antes.nivel, nivelDeXp(xp[atributo] ?? 0, 'atributo'));
     const etapa = Math.max(antes.etapa, etapaDe(nivel));
     atributos[atributo] = { nivel, etapa };
-    if (etapa > antes.etapa) novedades.push({ tipo: 'etapa', atributo, etapa });
-    for (const detalle of catalogo.atributos[atributo].detalles) {
-      const cumple = detalle.nivel <= nivel && (detalle.requiere !== 'jefe' || jefes.includes(atributo));
-      if (!cumple || detalles.includes(detalle.id)) continue;
-      detalles.push(detalle.id);
-      novedades.push({ tipo: 'detalle', atributo, detalle });
-    }
+    // Se anuncia solo la etapa que tiene su propio dibujo.
+    if (etapa > antes.etapa && catalogo.atributos[atributo].etapas?.[etapa - 1]) novedades.push({ tipo: 'etapa', atributo, etapa });
+  }
+  for (const detalle of todosLosDetalles(catalogo)) {
+    const { atributo } = detalle;
+    const cumple = atributo === 'constancia'
+      ? detalle.dias <= dias_ganados
+      : detalle.nivel <= atributos[atributo].nivel && (detalle.requiere !== 'jefe' || jefes.includes(atributo));
+    if (!cumple || detalles.includes(detalle.id)) continue;
+    detalles.push(detalle.id);
+    novedades.push({ tipo: 'detalle', atributo, detalle });
   }
   return { personaje: { ...personaje, atributos, detalles }, novedades };
 }
 
 // ---- Cómo se ve ----
 
-// Lo que no está aprobado en su ficha se ve con su imagen provisional.
-const imagenDe = ({ aprobada }, pieza) => (aprobada && pieza.imagen) || pieza.provisional;
-const conExpresion = (ruta, expresion) => ruta.replace('{expresion}', expresion);
+// Los accesorios que ya ganó, del más viejo al más nuevo.
+export function accesoriosDe(catalogo, { detalles }) {
+  const orden = new Map(detalles.map((id, i) => [id, i]));
+  return todosLosDetalles(catalogo)
+    .filter((d) => d.tipo === 'accesorio' && orden.has(d.id))
+    .toSorted((a, b) => orden.get(a.id) - orden.get(b.id));
+}
 
-const ATRIBUTO_DEL_CUERPO = 'cuerpo';
+const delSitio = (catalogo, personaje, sitio) => accesoriosDe(catalogo, personaje).filter((a) => a.sitio === sitio);
 
-// Las piezas por capa: 'fondo' va detrás, 'cuerpo' se mueve con él y 'frente' va delante.
-// Cada una es { es, imagen, respaldo, x, y, ancho }, en las unidades del lienzo del cuerpo.
-// `respaldo` es la provisional, por si falta el archivo de la imagen aprobada.
-export function capasDe(catalogo, { atributos, detalles }, expresion) {
-  const capas = { fondo: [], cuerpo: [], frente: [] };
-  const agregar = (ficha, pieza, es) => capas[pieza.capa].push({
-    es, imagen: imagenDe(ficha, pieza), respaldo: pieza.provisional, x: pieza.x, y: pieza.y, ancho: pieza.ancho,
+// Lo que lleva puesto: uno por sitio. Manda lo más nuevo, salvo que haya elegido otra cosa
+// (o nada) después de ganarlo.
+export function puestosDe(catalogo, personaje) {
+  const puestos = personaje.puestos ?? {};
+  const sitios = [...new Set(accesoriosDe(catalogo, personaje).filter((a) => a.sitio).map((a) => a.sitio))];
+  return sitios.flatMap((sitio) => {
+    const lista = delSitio(catalogo, personaje, sitio);
+    const elegido = puestos[sitio];
+    if (elegido?.con === lista.length) {
+      if (elegido.id === null) return [];
+      const cual = lista.find((a) => a.id === elegido.id);
+      if (cual) return [cual];
+    }
+    return [lista.at(-1)];
   });
-  for (const atributo of ATRIBUTOS) {
-    const ficha = catalogo.atributos[atributo];
-    const { nivel, etapa } = atributos[atributo] ?? PRIMER_DIA;
-    const actual = ficha.etapas[etapa - 1];
-    if (atributo === ATRIBUTO_DEL_CUERPO) {
-      capas.cuerpo.unshift({
-        es: 'figura',
-        imagen: conExpresion(imagenDe(ficha, actual), expresion),
-        respaldo: conExpresion(actual.provisional, expresion),
-        x: 0, y: 0, ancho: catalogo.lienzo.ancho,
-      });
-    } else if (nivel > 1) {
-      agregar(ficha, actual, atributo); // Los demás aparecen en la escena desde su nivel 2.
-    }
-    for (const detalle of ficha.detalles) {
-      if (detalle.tipo === 'objeto' && detalles.includes(detalle.id)) agregar(ficha, detalle, detalle.id);
-    }
-  }
-  return capas;
+}
+
+// `id` null deja el sitio vacío.
+export function ponerse(catalogo, personaje, sitio, id) {
+  const con = delSitio(catalogo, personaje, sitio).length;
+  return { ...personaje, puestos: { ...personaje.puestos, [sitio]: { id, con } } };
+}
+
+// Lo que se queda en su cuarto, de atrás hacia adelante, con su lugar: { accesorio, x, y, alto }.
+// Lo que va sobre un mueble espera en el piso hasta que llega el mueble.
+export function cuartoDe(catalogo, personaje) {
+  const tiene = accesoriosDe(catalogo, personaje).filter((a) => a.lugar);
+  const ids = new Set(tiene.map((a) => a.id));
+  return tiene
+    .map((accesorio) => {
+      const encima = accesorio.sobre && ids.has(accesorio.sobre);
+      const [x, y, alto] = encima ? accesorio.encima : accesorio.lugar;
+      return { accesorio, x, y, alto, orden: accesorio.lugar[1] + (accesorio.sobre ? 1 : 0) };
+    })
+    .toSorted((a, b) => a.orden - b.orden)
+    .map(({ orden, ...lugar }) => lugar);
+}
+
+// Junto a la puerta van solo las cosas más nuevas que caben ahí. Cada una ocupa siempre el
+// mismo lugar: la nueva reemplaza a la más vieja.
+export function juntoDe(catalogo, personaje) {
+  const { junto, escala } = catalogo.puerta;
+  const caben = accesoriosDe(catalogo, personaje).filter((a) => a.lugar && !a.cuelga && !a.grande);
+  return caben
+    .map((accesorio, i) => ({ accesorio, i }))
+    .slice(-junto.length)
+    .map(({ accesorio, i }) => {
+      const [x, y] = junto[i % junto.length];
+      return { accesorio, x, y, alto: accesorio.lugar[2] * escala };
+    })
+    .toSorted((a, b) => a.y - b.y);
+}
+
+// El accesorio de un atributo que está más cerca, por la XP que le falta.
+// `xp`: la XP de cada atributo. Devuelve { accesorio, atributo, nivel } o null.
+export function proximoAccesorio(catalogo, { detalles }, xp) {
+  const faltan = todosLosDetalles(catalogo)
+    .filter((d) => d.tipo === 'accesorio' && d.atributo !== 'constancia' && !d.requiere && !detalles.includes(d.id))
+    .map((accesorio) => ({ accesorio, falta: xpParaNivel(accesorio.nivel, 'atributo') - (xp[accesorio.atributo] ?? 0) }))
+    .toSorted((a, b) => a.falta - b.falta);
+  if (faltan.length === 0) return null;
+  const { accesorio } = faltan[0];
+  return { accesorio, atributo: accesorio.atributo, nivel: accesorio.nivel };
 }
 
 // Los gestos que ya tiene, para moverlo.
@@ -218,6 +269,11 @@ export function porQueEvito(evitaciones, hoy) {
     .toSorted((a, b) => b.total - a.total);
   return { total: recientes.length, atributos, razones };
 }
+
+// ---- Saludo ----
+
+// Saluda al abrir la app y al volver después de un buen rato fuera.
+export const saludaAlVolver = (minutosFuera) => minutosFuera >= CONFIG.personaje.minutos_para_saludar;
 
 // ---- Ánimo ----
 

@@ -6,8 +6,8 @@ import { sumarDias } from '../reglas/fecha.js';
 import { ATRIBUTOS } from '../reglas/misiones.js';
 import { xpParaNivel } from '../reglas/niveles.js';
 import {
-  animoDe, capasDe, conversacionDe, crecer, elPrimerDia, etapaDe, gestosDe, nivelProximaEtapa, nuevaEvitacion, pedidoDe,
-  personajeDe, porQueEvito, preguntaDe,
+  accesoriosDe, animoDe, conversacionDe, crecer, cuartoDe, elPrimerDia, etapaDe, gestosDe, juntoDe, nivelProximaEtapa,
+  nuevaEvitacion, pedidoDe, personajeDe, ponerse, porQueEvito, preguntaDe, proximoAccesorio, puestosDe, saludaAlVolver, todosLosDetalles,
 } from '../reglas/personaje.js';
 
 const RAIZ = new URL('../', import.meta.url);
@@ -30,13 +30,21 @@ test('cambia de etapa en los niveles 5, 10, 15 y 20, y se queda en la última', 
   assert.deepEqual([1, 2, 3, 4, 5].map(nivelProximaEtapa), [5, 10, 15, 20, null]);
 });
 
-test('al subir de nivel estrena sus detalles y su etapa una sola vez', () => {
+test('al subir de nivel estrena sus detalles una sola vez', () => {
   const { personaje, novedades } = crecer(nuevo(), xpEnNivel(6), CATALOGO);
   assert.deepEqual(personaje.atributos.cuerpo, { nivel: 6, etapa: 2 });
   assert.deepEqual(personaje.atributos.mente, { nivel: 1, etapa: 1 });
   assert.deepEqual(personaje.detalles, ['botella-agua', 'tenis', 'se-estira', 'toalla']);
-  assert.deepEqual(novedades.map((n) => n.tipo), ['etapa', 'detalle', 'detalle', 'detalle', 'detalle']);
+  assert.deepEqual(novedades.map((n) => n.tipo), ['detalle', 'detalle', 'detalle', 'detalle']);
   assert.deepEqual(crecer(personaje, xpEnNivel(6), CATALOGO).novedades, []);
+});
+
+test('anuncia una etapa solo si tiene su propio dibujo', () => {
+  const conDos = structuredClone(CATALOGO);
+  conDos.atributos.cuerpo.etapas.push({ carpeta: 'imagenes/personaje-e2/' });
+  assert.deepEqual(crecer(nuevo(), xpEnNivel(5), conDos).novedades[0], { tipo: 'etapa', atributo: 'cuerpo', etapa: 2 });
+  const enDos = crecer(nuevo(), xpEnNivel(5), conDos).personaje;
+  assert.deepEqual(crecer(enDos, xpEnNivel(10), conDos).novedades.filter((n) => n.tipo === 'etapa'), [], 'la etapa 3 aún no tiene dibujo');
 });
 
 test('nada retrocede: ni con menos XP, ni si cambian la curva o el catálogo', () => {
@@ -60,76 +68,117 @@ test('la medalla llega al derrotar un jefe de Cuerpo, no de otro atributo', () =
   assert.deepEqual(conJefe(['negocio', 'cuerpo']), ['medalla']);
 });
 
+test('lo de constancia llega con los días ganados, no con la XP', () => {
+  const con = (dias_ganados, eventos = []) => crecer(nuevo(), eventos, CATALOGO, { dias_ganados }).personaje.detalles;
+  assert.deepEqual(con(2), []);
+  assert.deepEqual(con(7), ['pin', 'panuelo']);
+  assert.deepEqual(con(0, xpEnNivel(30, 'calma')).filter((id) => ['pin', 'panuelo'].includes(id)), []);
+  assert.equal(con(365).length, 9);
+});
+
 test('el personaje del primer día conserva su color aunque hoy sea otro', () => {
   const { personaje } = crecer({ ...nuevo(), color_ropa: 'hueso' }, xpEnNivel(20), CATALOGO);
   assert.deepEqual(elPrimerDia(personaje), elPrimerDia(nuevo()));
   assert.equal(elPrimerDia(personaje).color_ropa, 'musgo');
+  assert.deepEqual(puestosDe(CATALOGO, elPrimerDia(personaje)), []);
 });
 
-// ---- Capas ----
+// ---- Cómo se ve ----
 
-const imagenes = (capas) => Object.values(capas).flat().map((c) => c.imagen);
+const ids = (lista) => lista.map((a) => a.accesorio?.id ?? a.id);
+const conXp = (niveles, medidas) => crecer(nuevo(),
+  Object.entries(niveles).flatMap(([atributo, nivel]) => xpEnNivel(nivel, atributo)), CATALOGO, medidas).personaje;
 
-test('lo que no está aprobado se ve con su imagen provisional', () => {
-  const { personaje } = crecer(nuevo(), xpEnNivel(6), CATALOGO);
-  assert.ok(imagenes(capasDe(CATALOGO, personaje, 'neutral')).every((i) => i.startsWith('imagenes/provisional/')));
-  const aprobado = structuredClone(CATALOGO);
-  aprobado.atributos.cuerpo.aprobada = true;
-  const capas = capasDe(aprobado, personaje, 'contento');
-  assert.equal(capas.cuerpo[0].imagen, 'imagenes/cuerpo-e2-contento.png');
-  assert.equal(capas.cuerpo[0].respaldo, 'imagenes/provisional/cuerpo-e2-contento.svg');
-  assert.ok(imagenes(capas).includes('imagenes/botella-agua.png'));
-  assert.ok(imagenes(capas).includes('imagenes/provisional/toalla.svg'), 'sin imagen definitiva sigue la provisional');
+test('lleva puesto uno por sitio: lo más nuevo, o lo que eligió después', () => {
+  const p = conXp({ cuerpo: 7 });
+  assert.deepEqual(ids(puestosDe(CATALOGO, p)), ['tenis', 'toalla', 'reloj']);
+  const mas = crecer(p, xpEnNivel(18), CATALOGO).personaje;
+  assert.ok(ids(puestosDe(CATALOGO, mas)).includes('munequeras'));
+  assert.ok(!ids(puestosDe(CATALOGO, mas)).includes('reloj'), 'en la muñeca cabe uno');
+  const conReloj = ponerse(CATALOGO, mas, 'muñeca', 'reloj');
+  assert.ok(ids(puestosDe(CATALOGO, conReloj)).includes('reloj'));
+  assert.ok(!ids(puestosDe(CATALOGO, ponerse(CATALOGO, mas, 'hombro', null))).includes('toalla'), 'puede no llevar nada');
+  const conPulsera = crecer(conReloj, [...xpEnNivel(18), ...xpEnNivel(2, 'vinculos')], CATALOGO).personaje;
+  assert.ok(ids(puestosDe(CATALOGO, conPulsera)).includes('pulsera'), 'lo nuevo se pone solo');
 });
 
-test('editar el catálogo cambia la imagen, la posición y las frases sin tocar código', () => {
+test('lo que no se lleva puesto queda en su cuarto, y lo que va sobre un mueble lo espera en el piso', () => {
+  const p = conXp({ mente: 11 });
+  const globo = cuartoDe(CATALOGO, p).find((c) => c.accesorio.id === 'globo');
+  assert.deepEqual([globo.x, globo.y], [30, 414]);
+  const conMueble = crecer(p, xpEnNivel(18, 'mente'), CATALOGO).personaje;
+  const cuarto = cuartoDe(CATALOGO, conMueble);
+  assert.deepEqual(cuarto.find((c) => c.accesorio.id === 'globo').y, 328);
+  assert.ok(ids(cuarto).indexOf('estanteria') < ids(cuarto).indexOf('globo'), 'el mueble se dibuja antes');
+  assert.ok(!ids(cuarto).includes('gafas') && !ids(cuarto).includes('bufanda'));
+});
+
+test('junto a la puerta quedan las tres cosas más nuevas, cada una siempre en su lugar', () => {
+  const p = conXp({ cuerpo: 2, negocio: 4 });
+  assert.deepEqual(ids(juntoDe(CATALOGO, p)).toSorted(), ['botella-agua', 'libreta', 'taza']);
+  const mas = crecer(p, [...xpEnNivel(2), ...xpEnNivel(4, 'negocio'), ...xpEnNivel(2, 'mente')], CATALOGO).personaje;
+  const antes = Object.fromEntries(juntoDe(CATALOGO, p).map((c) => [c.accesorio.id, c.x]));
+  const ahora = Object.fromEntries(juntoDe(CATALOGO, mas).map((c) => [c.accesorio.id, c.x]));
+  assert.deepEqual(Object.keys(ahora).toSorted(), ['botella-agua', 'libro', 'taza']);
+  assert.equal(ahora.libro, antes.libreta, 'lo nuevo ocupa el lugar de lo más viejo');
+  assert.deepEqual([ahora.taza, ahora['botella-agua']], [antes.taza, antes['botella-agua']]);
+  const grande = conXp({ mente: 18, calma: 11 });
+  assert.ok(!ids(juntoDe(CATALOGO, grande)).some((id) => ['estanteria', 'telescopio', 'farol_papel'].includes(id)), 'ni muebles ni lo que cuelga');
+});
+
+test('lo próximo es lo que menos XP le falta', () => {
+  const p = conXp({ cuerpo: 7 });
+  const xp = { cuerpo: xpParaNivel(9, 'atributo') - 10 };
+  assert.deepEqual(proximoAccesorio(CATALOGO, p, xp), { accesorio: todosLosDetalles(CATALOGO).find((d) => d.id === 'banda'), atributo: 'cuerpo', nivel: 9 });
+  assert.equal(proximoAccesorio(CATALOGO, p, {}).nivel, 2);
+});
+
+test('editar el catálogo cambia el lugar y las frases sin tocar código', () => {
   const otro = structuredClone(CATALOGO);
-  const [botella] = otro.atributos.cuerpo.detalles;
-  Object.assign(botella, { provisional: 'imagenes/termo.webp', x: 1, y: 2, ancho: 3, capa: 'fondo' });
+  otro.atributos.cuerpo.detalles[0].lugar = [1, 2, 3];
   const { personaje } = crecer(nuevo(), xpEnNivel(2), otro);
-  assert.deepEqual(capasDe(otro, personaje, 'neutral').fondo,
-    [{ es: 'botella-agua', imagen: 'imagenes/termo.webp', respaldo: 'imagenes/termo.webp', x: 1, y: 2, ancho: 3 }]);
+  assert.deepEqual(cuartoDe(otro, personaje).map(({ x, y, alto }) => [x, y, alto]), [[1, 2, 3]]);
   otro.frases.pedir = ['Vamos con {mision}'];
   assert.equal(pedidoDe(otro, situacion({ opciones: [opcion('mente', 1)] })).texto, 'Vamos con Algo de mente');
-});
-
-test('los otros atributos aparecen en la escena desde su nivel 2 y los gestos no son imágenes', () => {
-  assert.deepEqual(capasDe(CATALOGO, nuevo(), 'neutral').fondo, []);
-  const { personaje } = crecer(nuevo(), [...xpEnNivel(2, 'mente'), ...xpEnNivel(4)], CATALOGO);
-  assert.deepEqual(capasDe(CATALOGO, personaje, 'neutral').fondo.map((c) => c.es), ['mente']);
-  assert.deepEqual(gestosDe(CATALOGO, personaje), ['estirarse']);
+  const conGesto = crecer(nuevo(), xpEnNivel(4), CATALOGO).personaje;
+  assert.deepEqual(gestosDe(CATALOGO, conGesto), ['estirarse']);
 });
 
 // ---- El catálogo ----
 
-test('el catálogo tiene todo lo que usa la app, y sus imágenes provisionales existen', () => {
-  const existe = (ruta) => existsSync(new URL(ruta, RAIZ));
+test('el catálogo tiene todo lo que usa la app, y sus imágenes existen', () => {
+  const existe = (nombre) => existsSync(new URL(`${CATALOGO.carpeta}${nombre}.webp`, RAIZ));
   const colores = CATALOGO.ropa.colores.map((c) => c.id);
   assert.equal(new Set(colores).size, colores.length);
-  const ids = [];
-  for (const atributo of ATRIBUTOS) {
-    const { etapas, detalles, aprobada } = CATALOGO.atributos[atributo];
-    assert.equal(typeof aprobada, 'boolean', atributo);
-    assert.equal(etapas.length, CONFIG.personaje.etapas, atributo);
-    for (const expresion of CATALOGO.expresiones) {
-      for (const { provisional } of etapas) assert.ok(existe(provisional.replace('{expresion}', expresion)), provisional);
-    }
-    if (aprobada) {
-      for (const { imagen } of [...etapas, ...detalles].filter((p) => p.imagen)) {
-        for (const expresion of CATALOGO.expresiones) assert.ok(existe(imagen.replace('{expresion}', expresion)), imagen);
+  for (const pieza of Object.keys(CATALOGO.piezas)) assert.ok(existe(pieza), pieza);
+  for (const pieza of CATALOGO.ropa.tenidas) assert.ok(CATALOGO.piezas[pieza], pieza);
+  const detalles = todosLosDetalles(CATALOGO);
+  assert.equal(new Set(detalles.map((d) => d.id)).size, detalles.length, 'ids repetidos');
+  const accesorios = detalles.filter((d) => d.tipo === 'accesorio');
+  assert.equal(accesorios.length, 70);
+  for (const a of accesorios) {
+    assert.ok(a.nombre && (a.atributo === 'constancia' ? a.dias >= 1 : a.nivel >= 1), a.id);
+    assert.ok(Boolean(a.sitio) !== Boolean(a.lugar), `${a.id}: se lleva puesto o va en el cuarto`);
+    if (a.lugar) {
+      assert.ok(existe(a.id), a.id);
+      if (a.sobre) assert.ok(accesorios.some((b) => b.id === a.sobre && b.lugar) && a.encima.length === 3, a.id);
+    } else {
+      assert.ok(CATALOGO.sitios[a.sitio], a.sitio);
+      for (const [capa, pieza] of Object.entries(a.capas)) {
+        if (capa === 'mano') assert.ok(existe(pieza.imagen) && pieza.agarre.length === 2, a.id);
+        else assert.ok(CATALOGO.piezas[pieza], pieza);
       }
     }
-    for (const d of detalles) {
-      ids.push(d.id);
-      assert.ok(d.nivel >= 1 && d.nombre, d.id);
-      if (d.tipo === 'gesto') assert.ok(d.gesto, d.id);
-      else assert.ok(existe(d.provisional) && ['fondo', 'cuerpo', 'frente'].includes(d.capa), d.id);
-    }
+  }
+  for (const atributo of ATRIBUTOS) {
+    const { detalles: suyos, aprobada } = CATALOGO.atributos[atributo];
+    assert.equal(typeof aprobada, 'boolean', atributo);
+    for (const d of suyos.filter((x) => x.tipo === 'gesto')) assert.ok(d.gesto && d.nivel >= 1, d.id);
     const { proponer, preguntar } = CATALOGO.frases_por_atributo[atributo];
     assert.ok(proponer.length > 0 && proponer.every((p) => p.texto && p.mision), atributo);
     assert.match(preguntar, /\{dias\}/);
   }
-  assert.equal(new Set(ids).size, ids.length, 'ids repetidos');
+  assert.ok(CATALOGO.atributos.cuerpo.etapas.length >= 1);
 });
 
 // ---- Pedidos ----
@@ -236,6 +285,13 @@ test('cambiar la respuesta del día reemplaza la anterior', () => {
   assert.deepEqual(primera, {
     id: `evitacion:${HOY}`, fecha: HOY, atributo: 'mente', dias_sin_inicio: 5, razon: 'miedo', sesion_reintento_id: null,
   });
+});
+
+// ---- Saludo ----
+
+test('saluda al volver solo después de un buen rato fuera', () => {
+  assert.equal(saludaAlVolver(5), false);
+  assert.equal(saludaAlVolver(CONFIG.personaje.minutos_para_saludar), true);
 });
 
 // ---- Ánimo ----

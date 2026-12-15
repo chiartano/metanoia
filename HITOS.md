@@ -134,7 +134,7 @@ Detalles de implementación:
 La especificación del 14 de diciembre de 2026 agregó este hito. Jefes y Hardcore, que ya estaba publicado como hito 6, pasó a ser el 7. La prueba de dos semanas empieza al cerrar este.
 
 - [x] Reemplazar una imagen o editar el catálogo cambia el personaje sin tocar código.
-- [x] Lo que no esté aprobado en su ficha se muestra con imágenes provisionales.
+- [x] Lo que no esté aprobado en su ficha se muestra con imágenes provisionales. Ya no quedan: ver «Personaje animado y accesorios».
 - [x] Nada hace retroceder una etapa del personaje.
 - [x] Tras 2 días sin inicios aparece la conversación, y desde una respuesta se llega a Entrar en 2 toques.
 
@@ -159,12 +159,30 @@ Detalles de implementación:
 - Las frases de una ficha también esperan a que esté aprobada. Mientras tanto se usan las generales del catálogo.
 - La base de datos pasó a la versión 2 y el respaldo, al formato 2. Los respaldos anteriores se pueden importar.
 
+### Personaje animado y accesorios
+
+Aprobado por Andrés (14 de diciembre de 2026). Reemplaza los dibujos provisionales y la decisión de los estandartes:
+
+- **Personaje:** un cachorro de zorro humanoide. Respira, parpadea, mueve las orejas y la cola, y la cara sigue su ánimo. Saluda con el brazo al abrir la app y al volver tras `minutos_para_saludar` (30) fuera. Cuando está contento, salta.
+- **Accesorios:** 70, solo con el paso del tiempo. Cada atributo da 10, del nivel 2 al 18 o 19. Hay 9 más por días ganados, de 3 a 180, y la medalla por derrotar un jefe de Cuerpo. Lo ya ganado cuenta de una vez.
+- **Lo que lleva puesto:** 28 accesorios, uno por sitio del cuerpo. Lleva el más nuevo de cada sitio, y en Personaje se elige otro o «Nada». Si gana uno nuevo en ese sitio, vuelve a ponerse el más nuevo.
+- **Su cuarto:** los otros 42 se acomodan en repisas, piso y paredes, en Personaje. Ninguno reemplaza a otro. Los 3 más nuevos quedan junto a la puerta, en Hoy.
+- **Etapas:** solo Cuerpo cambia la forma del cuerpo, y faltan los dibujos de las etapas 2 a 5. Mientras falten, no se anuncian.
+
+Detalles de implementación:
+
+- El personaje se dibuja por piezas en un lienzo, con las medidas del dibujo original (864 × 1152). Un solo reloj mueve todas las figuras y se detiene cuando ninguna se ve. Con «reducir movimiento», queda quieto.
+- La camiseta viene en verde plano `#00b140` en `cuerpo`, `brazo_i` y `brazo_d`, y se tiñe del color elegido.
+- Los detalles ganados antes de este cambio se conservan. Los que ya no existen en el catálogo no se muestran.
+- Con más de 3 cosas nuevas a la vez, el aviso solo las cuenta: «Tu personaje ganó N cosas nuevas».
+
 ### Cómo cambiar el personaje
 
-1. Guarda la imagen definitiva en `imagenes/`, con el nombre que tiene en `datos/personaje.json`. El cuerpo mide 1024 × 1536 px y los objetos, 512 × 512 px, todos con fondo transparente.
-2. En `datos/personaje.json`, pon `"aprobada": true` en ese atributo. Si falta alguna imagen, se sigue viendo la provisional.
-3. Ahí mismo se cambian posiciones, niveles, nombres y frases.
-4. Ejecuta `npm run sellar` y `npm test` antes de publicar.
+1. Las imágenes están en `imagenes/personaje/`, en webp con fondo transparente, con el nombre que tienen en `datos/personaje.json`.
+2. En `datos/personaje.json`, `piezas` dice dónde va cada pieza sobre el lienzo de 864 × 1152. Cada accesorio dice su nivel, su nombre y su sitio. Si se lleva puesto, también sus capas; si va en el cuarto, su lugar (`[x, y, alto]`).
+3. Para las etapas 2 a 5 de Cuerpo, agrega en `atributos.cuerpo.etapas` una carpeta con las mismas piezas del cuerpo.
+4. Las frases de una ficha se usan cuando tiene `"aprobada": true`.
+5. Ejecuta `npm run sellar` y `npm test` antes de publicar. Las pruebas revisan que cada imagen del catálogo exista.
 
 ## Hito 7. Jefes y Hardcore
 

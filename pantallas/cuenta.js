@@ -32,11 +32,16 @@ export function cuenta({ pagos, tickets = 0, apuesta = 0, fragmentos = 0, escudo
 const NOMBRE_RAREZA = { hito: 'Título nuevo', raro: 'Título raro', legendario: 'Título legendario' };
 
 // Lo que cambió en el personaje: { tipo: 'etapa' | 'detalle', … } de reglas/personaje.js.
+// Con muchas cosas a la vez, como al estrenar los accesorios, solo se cuentan.
+const MUCHOS = 3;
 export function textosDelPersonaje(cambios) {
   const detalles = cambios.filter((c) => c.tipo === 'detalle').map((c) => c.detalle.nombre);
+  const nuevos = detalles.length > MUCHOS
+    ? `Tu personaje ganó ${detalles.length} cosas nuevas. Míralas en Personaje`
+    : `Nuevo en tu personaje: ${detalles.join(', ')}`;
   return [
     ...cambios.filter((c) => c.tipo === 'etapa').map((c) => `Tu personaje llegó a la etapa ${c.etapa} de ${NOMBRE_ATRIBUTO[c.atributo]}`),
-    ...(detalles.length > 0 ? [`Nuevo en tu personaje: ${detalles.join(', ')}`] : []),
+    ...(detalles.length > 0 ? [nuevos] : []),
   ];
 }
 

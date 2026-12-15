@@ -155,7 +155,8 @@ progress::-moz-progress-bar { background: var(--luz); }
 /* La puerta y el personaje son un solo dibujo que crece con el alto de la pantalla. */
 .mundo { position: absolute; inset-block: 0; left: 50%; z-index: -1; aspect-ratio: 375 / 700; translate: -50%; transform-origin: 50% 58%; }
 .puerta { display: block; width: 100%; height: 100%; overflow: visible; }
-.mundo .figura { position: absolute; top: 43.7%; left: 50%; height: 35.7%; translate: -50%; }
+/* El personaje y lo que tiene junto a la puerta: su dibujo usa las medidas de la puerta. */
+.mundo .en-puerta { position: absolute; top: 29.2857%; left: 3.3333%; width: 93.3333%; }
 
 .nivel { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0.4rem 1rem; width: 100%; }
 .nivel progress { grid-column: 1 / -1; }
@@ -218,18 +219,15 @@ progress::-moz-progress-bar { background: var(--luz); }
 
 /* ---- El personaje ---- */
 .figura { position: relative; aspect-ratio: var(--forma); }
-.figura-cuerpo { position: absolute; inset: 0; transform-origin: 50% 100%; animation: respirar 4.5s ease-in-out infinite alternate; }
-.pieza { position: absolute; height: auto; }
-@keyframes respirar { to { transform: scaleY(1.012); } }
+.figura-cuerpo, .figura canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.en-cuarto { width: 100%; }
 
-/* Los gestos: los nombra datos/personaje.json. */
-.gesto-saltar { animation: saltar 420ms cubic-bezier(0.3, 0, 0.4, 1) 150ms 2, respirar 4.5s ease-in-out 1.1s infinite alternate; }
-.gesto-estirarse { animation: estirarse 1.8s ease-in-out 400ms, respirar 4.5s ease-in-out 2.4s infinite alternate; }
+/* Los gestos: los nombra datos/personaje.json. Respirar, parpadear y saltar los hace el dibujo. */
+.gesto-estirarse { animation: estirarse 1.8s ease-in-out 400ms; }
 .gesto-respirar-hondo { animation: respirar-hondo 4s ease-in-out infinite; }
 .gesto-caminar { animation: caminar 1.1s ease-in-out infinite alternate; }
-.gesto-balancearse { animation: balancearse 700ms ease-in-out 150ms 4, respirar 4.5s ease-in-out 3.1s infinite alternate; }
-.gesto-agacharse { animation: agacharse 900ms ease-in-out 150ms 2, respirar 4.5s ease-in-out 2.1s infinite alternate; }
-@keyframes saltar { 25% { transform: scaleY(0.95); } 60% { transform: translateY(-5%); } }
+.gesto-balancearse { animation: balancearse 700ms ease-in-out 150ms 4; }
+.gesto-agacharse { animation: agacharse 900ms ease-in-out 150ms 2; }
 @keyframes estirarse { 30% { transform: scaleY(0.97); } 60%, 75% { transform: scaleY(1.05) scaleX(0.97); } }
 @keyframes respirar-hondo { 45%, 60% { transform: scale(1.02, 1.03); } }
 @keyframes caminar { from { transform: rotate(-1.2deg); } to { transform: rotate(1.2deg); } }
@@ -264,7 +262,7 @@ progress::-moz-progress-bar { background: var(--luz); }
 .nicho-vano { position: relative; height: 12.75rem; }
 .nicho-vano svg { display: block; height: 100%; margin-inline: auto; fill: var(--hoja); }
 .nicho-hoy svg { fill: var(--luz-honda); }
-.nicho-vano .figura { position: absolute; bottom: -0.25rem; left: 50%; height: 75%; translate: -50%; }
+.nicho-vano .figura { position: absolute; bottom: -0.25rem; left: 50%; height: 88%; translate: -50%; }
 .nicho figcaption { margin-top: 0.75rem; color: var(--niebla); font-size: 0.9375rem; }
 .nicho-hoy figcaption { color: var(--luz); font-weight: 600; }
 .muestra { width: 2rem; height: 2rem; border-radius: 50%; }
@@ -280,7 +278,6 @@ progress::-moz-progress-bar { background: var(--luz); }
 /* El busto con lo que dice al lado. */
 .dice { display: grid; grid-template-columns: 6.5rem 1fr; align-items: center; gap: 0.75rem; }
 .busto { aspect-ratio: 5 / 6; overflow: hidden; }
-.busto .figura-cuerpo { inset: 3% auto auto 50%; width: 168%; aspect-ratio: var(--forma); translate: -50%; }
 .dice .habla {
   min-height: 5rem;
   margin: 0;
@@ -571,7 +568,7 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .arco-azar { position: relative; width: min(48vw, 26svh, 14rem); }
 /* Celebra de pie junto al arco, sin ocupar alto. */
 .botin-arco { position: relative; }
-.botin-arco .figura { position: absolute; bottom: 0; left: calc(100% + 1.9rem); height: 8.5rem; translate: -50%; }
+.botin-arco .figura { position: absolute; bottom: 0; left: calc(100% + 1.9rem); height: 10rem; translate: -50%; }
 .arco-azar svg { display: block; width: 100%; }
 .tirada {
   position: absolute;

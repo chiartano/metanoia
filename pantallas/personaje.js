@@ -3,13 +3,13 @@
 import { todos } from '../datos/db.js';
 import { leerInventario, leerMedidas, mostrarTitulo, recogerTitulos } from '../datos/inventario.js';
 import { leerPerfil } from '../datos/perfil.js';
-import { cambiarColor, crecerPersonaje } from '../datos/personaje.js';
+import { cambiarColor, cambiarPuesto, crecerPersonaje } from '../datos/personaje.js';
 import { RAZONES } from '../ia/sin-ia.js';
 import { CONFIG } from '../reglas/config.js';
 import { diasEvitado } from '../reglas/jefes.js';
 import { ATRIBUTOS, iniciosPorSemana } from '../reglas/misiones.js';
 import { progreso } from '../reglas/niveles.js';
-import { elPrimerDia, nivelProximaEtapa, porQueEvito } from '../reglas/personaje.js';
+import { accesoriosDe, elPrimerDia, porQueEvito, proximoAccesorio, puestosDe, todosLosDetalles } from '../reglas/personaje.js';
 import { metas, tituloPorId } from '../reglas/titulos.js';
 import { hardcoreActivo, totales } from '../reglas/xp.js';
 import { grupoOpciones, iconoAtributo, NOMBRE_ATRIBUTO } from './campos.js';
@@ -40,7 +40,9 @@ function nicho(pie, dibujo, clase) {
   };
 }
 
-async function antesYDespues({ catalogo, personaje }) {
+async function antesYDespues(vista, alCambiarColor) {
+  const { catalogo } = vista;
+  let { personaje } = vista;
   const [antes, ahora] = await Promise.all([
     figura({ catalogo, personaje: elPrimerDia(personaje) }, 'neutral'),
     figura({ catalogo, personaje }, 'contento'),
@@ -56,23 +58,65 @@ async function antesYDespues({ catalogo, personaje }) {
     nombrar();
     try {
       await cambiarColor(color_ropa);
-      const nueva = await figura({ catalogo, personaje: { ...personaje, color_ropa } }, 'contento');
-      if (color.leer() === color_ropa) deHoy.cambiar(nueva);
+      personaje = { ...personaje, color_ropa };
+      const nueva = await figura({ catalogo, personaje }, 'contento');
+      if (color.leer() === color_ropa) { deHoy.cambiar(nueva); alCambiarColor(personaje); }
     } catch {
       avisar('No se pudo guardar. Inténtalo de nuevo.');
     }
   });
 
-  const proxima = nivelProximaEtapa(personaje.atributos.cuerpo.etapa);
-  const provisional = ATRIBUTOS.some((a) => !catalogo.atributos[a].aprobada);
   return [
     el('div', { class: 'nichos' }, nicho('Día 1', antes, 'nicho-antes').nodo, deHoy.nodo),
-    el('p', { class: 'ayuda' }, [
-      proxima ? `Próximo gran cambio: nivel ${proxima} de Cuerpo.` : 'Llegó a la última etapa de Cuerpo.',
-      provisional && 'Estos dibujos son provisionales.',
-    ].filter(Boolean).join(' ')),
     color.nodo,
   ];
+}
+
+// ---- Su cuarto ----
+
+// Lo que no lleva puesto se queda aquí. Debajo se cambia lo que lleva en cada sitio.
+async function suCuarto({ catalogo, personaje }, xp, nuevos) {
+  const cuarto = await figura({ catalogo, personaje }, 'contento', { lugar: 'cuarto', nuevos });
+  const total = todosLosDetalles(catalogo).filter((d) => d.tipo === 'accesorio').length;
+  const tiene = accesoriosDe(catalogo, personaje);
+  const proximo = proximoAccesorio(catalogo, personaje, xp);
+  const cuenta = el('p', {}, tiene.length === 0
+    ? 'Todavía no tiene nada. Cada nivel de un atributo y cada día ganado le dejan algo.'
+    : `Tiene ${tiene.length} de ${total} cosas.`);
+  const lista = el('div', { class: 'pila' });
+  let actual = personaje;
+  function pintar() {
+    const puestos = puestosDe(catalogo, actual);
+    const sitios = Object.keys(catalogo.sitios).filter((sitio) => tiene.some((a) => a.sitio === sitio));
+    lista.replaceChildren(...sitios.map((sitio) => {
+      const suyos = tiene.filter((a) => a.sitio === sitio);
+      const lleva = puestos.find((a) => a.sitio === sitio)?.id ?? '';
+      const grupo = grupoOpciones(catalogo.sitios[sitio], [...suyos.map((a) => [a.id, a.nombre]), ['', 'Nada']], { valor: lleva, clase: 'columna' });
+      grupo.nodo.addEventListener('change', async () => {
+        try {
+          actual = await cambiarPuesto(sitio, grupo.leer() || null);
+          await cuarto.vestir(actual);
+        } catch {
+          avisar('No se pudo guardar. Inténtalo de nuevo.');
+        }
+      });
+      return grupo.nodo;
+    }));
+  }
+  pintar();
+  const vestir = tiene.some((a) => a.sitio)
+    ? el('details', { class: 'todas' }, el('summary', {}, 'Cambiar lo que lleva puesto'), lista)
+    : null;
+  return {
+    nodos: [
+      cuarto,
+      cuenta,
+      proximo && el('p', { class: 'ayuda' }, `Lo próximo: ${proximo.accesorio.nombre.toLowerCase()}, al llegar al nivel ${proximo.nivel} de ${NOMBRE_ATRIBUTO[proximo.atributo]}.`),
+      vestir,
+    ],
+    // El color de la ropa se cambia más arriba.
+    cambiarColor: (otro) => { actual = { ...actual, color_ropa: otro.color_ropa }; cuarto.vestir(actual); },
+  };
 }
 
 // ---- Por qué evito ----
@@ -190,6 +234,7 @@ export async function mostrar({ hoy }) {
     todos('evitaciones'), crecerPersonaje(),
   ]);
   for (const texto of textosDelPersonaje(vista.novedades)) avisar(`${texto}.`);
+  const cuarto = await suCuarto(vista, totales(eventos).atributos, vista.novedades.map((n) => n.detalle?.id).filter(Boolean));
   const { atributos } = totales(eventos);
   const foco = perfil.atributos_foco;
   const enOrden = [...ATRIBUTOS.filter((a) => foco.includes(a)), ...ATRIBUTOS.filter((a) => !foco.includes(a))];
@@ -208,7 +253,8 @@ export async function mostrar({ hoy }) {
     el('p', { class: 'suave' }, `Nivel ${medidas.nivel}`),
     hardcoreActivo(perfil.hardcore) && el('p', { class: 'insignia' }, 'Modo Hardcore'),
     el('div', { class: 'pila' },
-      seccion('p-cambio', 'Antes y después', ...await antesYDespues(vista)),
+      seccion('p-cambio', 'Antes y después', ...await antesYDespues(vista, cuarto.cambiarColor)),
+      seccion('p-cuarto', 'Su cuarto', ...cuarto.nodos),
       seccion('p-razones', 'Por qué evito', ...tablaDeRazones(porQueEvito(evitaciones, hoy))),
       seccion('p-semanas', 'Empezaste lo que evitas',
         puertasPorSemana(iniciosPorSemana(sesiones, hoy, SEMANAS)),

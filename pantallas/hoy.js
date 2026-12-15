@@ -9,7 +9,7 @@ import { CONFIG } from '../reglas/config.js';
 import { propuestasDeJefe } from '../reglas/jefes.js';
 import { iniciosEvitados, jefePrincipal, opcionDeJefe, opcionDeMision } from '../reglas/misiones.js';
 import { progreso, regaloDeNivel } from '../reglas/niveles.js';
-import { animoDe, conversacionDe, pedidoDe } from '../reglas/personaje.js';
+import { animoDe, conversacionDe, pedidoDe, saludaAlVolver } from '../reglas/personaje.js';
 import { calcularRacha, diaGanado, diasParaEscudo, escudosRecientes, regresoActivo } from '../reglas/racha.js';
 import { candidatas } from '../reglas/seleccion.js';
 import { tituloPorId } from '../reglas/titulos.js';
@@ -32,6 +32,16 @@ const SUGERIDAS = 3;
 // Una vez cada vez que se abre la app: el Regreso recibe y el personaje despierta.
 let regresoVistoEn;
 let despertoEn;
+// Saluda al abrir la app y al volver después de un buen rato fuera.
+let saludoPendiente = true;
+let enLaPuerta = null;
+let fueraDesde = null;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { fueraDesde = Date.now(); return; }
+  if (fueraDesde === null || !saludaAlVolver((Date.now() - fueraDesde) / 60000)) return;
+  if (enLaPuerta?.isConnected) enLaPuerta.saludar();
+  else saludoPendiente = true;
+});
 
 function textoDeInicios(inicios) {
   if (inicios === 0) return 'Empieza algo que evitas y se abre más';
@@ -145,9 +155,14 @@ export async function mostrar({ hoy, senal, recargar }) {
   const [propuesta] = propuestasDeJefe(misiones, hoy);
   const directas = candidatas(misiones.map((m) => opcionDeMision(m, hoy)), perfil.atributos_foco).slice(0, SUGERIDAS);
   const pedido = ocupado ? null : pedidoDe(vista.catalogo, situacion);
-  const personaje = await figura(vista, animoDe(situacion, { ocupado, pide: Boolean(pedido) }),
-    { gesto: despertoEn === hoy ? 'caminar' : 'estirarse' });
+  const personaje = await figura(vista, animoDe(situacion, { ocupado, pide: Boolean(pedido) }), {
+    lugar: 'puerta',
+    gesto: despertoEn === hoy ? 'caminar' : 'estirarse',
+    nuevos: vista.novedades.map((n) => n.detalle?.id).filter(Boolean),
+  });
   despertoEn = hoy;
+  enLaPuerta = personaje;
+  if (saludoPendiente) { saludoPendiente = false; personaje.saludar(); }
   const camino = calcularRacha(dias);
   const barra = progreso(totales(eventos).general);
   const inicios = iniciosEvitados(sesiones, hoy);

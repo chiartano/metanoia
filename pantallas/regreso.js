@@ -39,7 +39,7 @@ export async function mostrar({ hoy }) {
       el('h1', { tabindex: '-1' }, 'Regresaste'),
       cifraGrande(bono, 'de XP hoy: tu bono de regreso está activo'),
     ],
-    personaje: await figura(vista, 'contento'),
+    personaje: await figura(vista, 'contento', { lugar: 'puerta' }),
     destino: situacion.opciones.length > 0 ? '#mazmorra' : '#captura',
     accion: 'Entrar',
     pie: [el('a', { class: 'boton', href: '#rescate' }, 'O empieza con 2 minutos')],

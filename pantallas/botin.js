@@ -48,7 +48,7 @@ export async function mostrar({ hoy, senal }) {
   const vista = await crecerPersonaje();
   // Celebra siempre. Sus gestos aprendidos salen al subir de nivel o al terminar algo de Cuerpo.
   const gesto = recompensas.some((r) => r.nivel) ? 'agacharse' : sesion.tarea.atributo === 'cuerpo' ? 'balancearse' : null;
-  const celebra = await figura(vista, 'contento', { solo: true, gesto });
+  const celebra = await figura(vista, 'contento', { gesto });
   marcarBotinVisto(sesion.id).catch(() => {}); // Si falla, se vuelve a mostrar: no se pierde nada.
 
   function despues({ jefe }) {

@@ -1,6 +1,7 @@
 // Guarda al personaje y las respuestas de la conversación de evitación.
 // Las reglas están en reglas/personaje.js y lo que se ve, en personaje.json.
-import { crecer, nuevaEvitacion, personajeDe } from '../reglas/personaje.js';
+import { crecer, nuevaEvitacion, personajeDe, ponerse } from '../reglas/personaje.js';
+import { calcularRacha } from '../reglas/racha.js';
 import { guardar, leer, todos } from './db.js';
 import { enFila } from './fila.js';
 import { opcionesParaEntrar } from './partida.js';
@@ -31,16 +32,25 @@ const cambiar = (cambios) => enFila(async () => {
 
 export const cambiarColor = (color_ropa) => cambiar({ color_ropa });
 
+// Lo que lleva puesto en un sitio; `id` null lo deja vacío. Devuelve el personaje ya cambiado.
+export const cambiarPuesto = (sitio, id) => enFila(async () => {
+  const { catalogo, personaje } = await leerPersonaje();
+  const nuevo = ponerse(catalogo, personaje, sitio, id);
+  await guardar({ personaje: [nuevo] });
+  return nuevo;
+});
+
 // La pregunta del día ya se hizo, aunque se quede sin respuesta.
 export const anotarPregunta = (hoy) => cambiar({ conversacion_en: hoy });
 
 // Lo pone al día con la XP. `novedades` sale una sola vez: quien llama debe mostrarlas.
 export const crecerPersonaje = () => enFila(async () => {
-  const [{ catalogo, personaje: antes }, eventos, jefes] = await Promise.all([
-    leerPersonaje(), todos('eventos_xp'), todos('jefes'),
+  const [{ catalogo, personaje: antes }, eventos, jefes, dias] = await Promise.all([
+    leerPersonaje(), todos('eventos_xp'), todos('jefes'), todos('dias'),
   ]);
   const derrotados = jefes.filter((j) => j.derrotado_en).map((j) => j.atributo);
-  const { personaje, novedades } = crecer(antes, eventos, catalogo, { jefes: derrotados });
+  const { dias_ganados } = calcularRacha(dias);
+  const { personaje, novedades } = crecer(antes, eventos, catalogo, { jefes: derrotados, dias_ganados });
   if (JSON.stringify(personaje) !== JSON.stringify(antes)) await guardar({ personaje: [personaje] });
   return { catalogo, personaje, novedades };
 });

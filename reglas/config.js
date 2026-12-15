@@ -118,6 +118,7 @@ export const CONFIG = {
     dias_sin_inicio_atributo: 3, // Días completos sin empezar nada que abren la conversación.
     dias_sin_inicio_total: 2,
     semanas_de_razones: 8,
+    minutos_para_saludar: 30, // Fuera de la app al menos esto y, al volver, te saluda.
   },
 
   seleccion: {
