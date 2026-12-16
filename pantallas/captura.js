@@ -3,6 +3,7 @@
 import { guardarMisiones } from '../datos/misiones.js';
 import { leerPerfil } from '../datos/perfil.js';
 import { textoAMisiones } from '../ia/sin-ia.js';
+import { conPlantilla, PLANTILLAS } from '../reglas/plantillas.js';
 import { iconoAtributo, NOMBRE_ATRIBUTO, NOMBRE_DIFICULTAD } from './campos.js';
 import { abrirEditor } from './editor.js';
 import { avisar, el } from './ui.js';
@@ -15,10 +16,11 @@ let correcciones = new Map(); // Título escrito: misión corregida.
 
 const cuantas = (n) => (n === 1 ? '1 misión' : `${n} misiones`);
 
-export async function mostrar({ hoy }) {
+export async function mostrar({ id, hoy }) {
   const { atributos_foco } = await leerPerfil();
 
-  const misiones = () => textoAMisiones(texto, atributos_foco[0])
+  const misiones = () => textoAMisiones(texto, id ?? atributos_foco[0])
+    .map(conPlantilla)
     .map((m) => ({ clave: m.titulo, mision: correcciones.get(m.titulo) ?? m }));
 
   const area = el('textarea', {
@@ -61,6 +63,26 @@ export async function mostrar({ hoy }) {
   }
   pintar();
 
+  // Un toque agrega la línea. Si termina en «:», falta el nombre: el cursor queda ahí.
+  const agregar = (titulo) => {
+    const antes = texto && !texto.endsWith('\n') ? `${texto}\n` : texto;
+    texto = `${antes}${titulo}${titulo.endsWith(':') ? ' ' : '\n'}`;
+    area.value = texto;
+    area.focus();
+    area.setSelectionRange(texto.length, texto.length);
+    area.setCustomValidity('');
+    pintar();
+  };
+  // Primero el grupo de lo que se vino a anotar (por ejemplo, #captura/negocio).
+  const grupos = PLANTILLAS.toSorted((a, b) => (b.atributo === id) - (a.atributo === id));
+  const plantillas = el('section', { class: 'plantillas', 'aria-labelledby': 'captura-plantillas' },
+    el('h2', { id: 'captura-plantillas' }, 'O toca una plantilla'),
+    ...grupos.map(({ grupo, lista }, i) => el('details', { class: 'todas', open: i === 0 },
+      el('summary', {}, grupo),
+      el('div', { class: 'chips' }, ...lista.map((p) => el('button', {
+        type: 'button', class: 'chip', onclick: () => agregar(p.titulo),
+      }, p.titulo))))));
+
   return el('form', {
     class: 'captura',
     onsubmit: async (e) => {
@@ -77,7 +99,7 @@ export async function mostrar({ hoy }) {
         texto = '';
         correcciones = new Map();
         avisar(actuales.length === 1 ? 'Misión guardada.' : `${cuantas(actuales.length)} guardadas.`);
-        location.hash = '#hoy';
+        location.hash = '#hoy'; // Hoy ya pide lo primero de lo que anotaste.
       } catch {
         guardar.disabled = false;
         avisar('No se pudo guardar. Inténtalo de nuevo.');
@@ -88,5 +110,6 @@ export async function mostrar({ hoy }) {
   el('div', { class: 'campo campo-grande' }, area),
   guardar,
   ayuda,
-  lista);
+  lista,
+  plantillas);
 }

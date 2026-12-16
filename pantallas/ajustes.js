@@ -2,6 +2,7 @@ import { borrarTodo, leerTodo, reemplazarTodo } from '../datos/db.js';
 import { cambiarPerfil, leerPerfil } from '../datos/perfil.js';
 import { crearRespaldo, leerRespaldo, nombreArchivo } from '../datos/respaldo.js';
 import { elegirFoco } from './campos.js';
+import { seccionAvisos } from './avisos.js';
 import { seccionHardcore } from './hardcore.js';
 import { seccionTentaciones } from './tentaciones.js';
 import { avisar, confirmar, el } from './ui.js';
@@ -85,7 +86,8 @@ export async function mostrar({ recargar }) {
   return el('div', {},
     el('h1', { tabindex: '-1' }, 'Ajustes'),
     el('div', { class: 'pila' },
-      tentaciones, // Primero, porque es lo único que se usa a menudo.
+      seccionAvisos(perfil, recargar), // Primero: sin avisos, la app depende de que te acuerdes.
+      tentaciones,
       el('section', { class: 'grupo', 'aria-labelledby': 'tu-partida' },
         el('h2', { id: 'tu-partida' }, 'Tu partida'),
         el('div', { class: 'campo' },

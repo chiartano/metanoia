@@ -119,6 +119,8 @@ export const CONFIG = {
     dias_sin_inicio_total: 2,
     semanas_de_razones: 8,
     minutos_para_saludar: 30, // Fuera de la app al menos esto y, al volver, te saluda.
+    // En qué orden pide las cosas: clientes, después la habitación y después el cuerpo.
+    prioridad: ['negocio', 'calma', 'cuerpo', 'vinculos', 'mente', 'creacion'],
   },
 
   seleccion: {

@@ -206,22 +206,34 @@ const frasesDe = (catalogo, atributo) => {
   return { ...catalogo.frases, ...catalogo.frases_por_atributo[atributo], ...(aprobada ? frases : {}) };
 };
 
-// Un solo pedido. Si el atributo no tiene nada pendiente, trae una misión fácil que se
-// crea al tocarlo. `contexto`: { eventos, opciones, foco, desde, hoy }; `desde` es el día en
-// que el usuario empezó a usar la app.
+// Un solo pedido, en el orden de prioridad de config.js: primero el negocio. Lo que ya
+// tuvo un inicio hoy pasa al final. Si el negocio no tiene nada anotado, el primer pedido
+// es sacarlo de la cabeza (la captura); solo después se proponen misiones del catálogo.
+// `contexto`: { eventos, opciones, foco, desde, hoy }; `desde` es el día en que el usuario
+// empezó a usar la app.
 export function pedidoDe(catalogo, contexto) {
-  const { hoy, foco = [] } = contexto;
-  const atributos = [...new Set([...conPendientes(contexto), ...foco])];
-  const [elegido] = porAtencion(contexto, atributos);
+  const { hoy, eventos = [] } = contexto;
+  const { prioridad } = CONFIG.personaje;
+  const atendidoHoy = (atributo) => ultimaVez(eventos, atributo) === hoy;
+  const puesto = (atributo) => (prioridad.includes(atributo) ? prioridad.indexOf(atributo) : prioridad.length);
+  const [primero] = prioridad;
+  const pendientes = conPendientes(contexto);
+
+  if (!pendientes.includes(primero) && !atendidoHoy(primero)) return proponer(catalogo, primero, hoy);
+  const [elegido] = porAtencion(contexto, pendientes)
+    .toSorted((a, b) => atendidoHoy(a.atributo) - atendidoHoy(b.atributo) || puesto(a.atributo) - puesto(b.atributo));
   if (!elegido) return null;
   const { atributo, opcion } = elegido;
   const frases = frasesDe(catalogo, atributo);
-  if (opcion) {
-    const plantilla = delDia(opcion.esGolpe ? frases.pedir_golpe : frases.pedir, hoy);
-    return { atributo, opcion, texto: llenar(plantilla, { mision: opcion.titulo, jefe: opcion.jefe?.titulo }) };
-  }
-  const { texto, mision } = delDia(frases.proponer, hoy);
-  return { atributo, opcion: null, texto, mision };
+  const plantilla = delDia(opcion.esGolpe ? frases.pedir_golpe : frases.pedir, hoy);
+  return { atributo, opcion, texto: llenar(plantilla, { mision: opcion.titulo, jefe: opcion.jefe?.titulo }) };
+}
+
+// Una misión fácil del catálogo, que se crea al aceptarla. Con `captura`, aceptar lleva a
+// anotar lo pendiente en lugar de entrar a la mazmorra.
+function proponer(catalogo, atributo, hoy) {
+  const { texto, mision, captura = false } = delDia(frasesDe(catalogo, atributo).proponer, hoy);
+  return { atributo, opcion: null, texto, mision, captura };
 }
 
 // ---- Conversación de evitación ----

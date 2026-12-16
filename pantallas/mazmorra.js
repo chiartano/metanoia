@@ -1,5 +1,6 @@
 // La mazmorra: buscar misión, decir qué se siente, empezar y trabajar.
 // Entrar, emoción y Empezar: tres toques hasta el temporizador.
+import { avisarFinDePartida, cancelarFinDePartida } from '../datos/avisos.js';
 import { leer } from '../datos/db.js';
 import {
   botinPendiente, iniciarPartida, opcionesParaEntrar, partidaActual, posponer, salirDePartida, terminarPartida,
@@ -7,7 +8,7 @@ import {
 import { leerPerfil } from '../datos/perfil.js';
 import { leerPersonaje } from '../datos/personaje.js';
 import { EMOCIONES, primerPaso } from '../ia/sin-ia.js';
-import { estadoDe, msDeBusqueda, temporizadores } from '../reglas/partida.js';
+import { estadoDe, finDe, msDeBusqueda, temporizadores } from '../reglas/partida.js';
 import { elegirMision } from '../reglas/seleccion.js';
 import { arcoDelAzar } from './arco.js';
 import { grupoOpciones } from './campos.js';
@@ -16,7 +17,7 @@ import { describir } from './misiones.js';
 import { textoDePremio } from './probabilidades.js';
 import { dibujarReloj } from './reloj.js';
 import { sello } from './sello.js';
-import { anunciar, avisar, cambiarMundo, el, sinMovimiento, vibrar } from './ui.js';
+import { anunciar, avisar, cambiarMundo, el, mantenerEncendida, sinMovimiento, sonar, vibrar } from './ui.js';
 
 export const titulo = 'Mazmorra';
 
@@ -150,7 +151,7 @@ export async function mostrar({ id, hoy, senal }) {
     poner('luz',
       el('p', { class: 'suave' }, opcion.titulo),
       dice(retrato, primerPaso(emocion)),
-      opcion.primer_paso && el('p', {}, `El paso que anotaste: ${opcion.primer_paso}`),
+      opcion.primer_paso && el('p', {}, `Tu primer paso: ${opcion.primer_paso}`),
       // Su primer paso promete ganar el día en 2 minutos: eso lo cumple el rescate.
       emocion === 'cansado' && !dia?.ganado && el('a', { class: 'boton', href: '#rescate' }, 'Elegir algo de 2 minutos'),
       tiempo.nodo,
@@ -178,10 +179,12 @@ export async function mostrar({ id, hoy, senal }) {
     };
     const terminar = (resultado) => cerrar(async () => {
       await terminarPartida(resultado);
+      cancelarFinDePartida(partida);
       location.replace('#botin');
     });
     const salir = cerrar(async () => {
       const cerrada = await salirDePartida();
+      cancelarFinDePartida(partida);
       if (cerrada?.resultado === 'salida_libre') avisar('Saliste a tiempo. Vuelve cuando quieras.');
       if (cerrada?.resultado === 'abandono') avisar('Tu inicio y tu día siguen contigo. El combo vuelve a empezar.', { duracion: 6000 });
       location.hash = '#hoy';
@@ -219,18 +222,25 @@ export async function mostrar({ id, hoy, senal }) {
       faseMostrada = estado.fase;
       acciones.replaceChildren(...ACCIONES[estado.fase]());
       if (primera) return;
-      vibrar([80, 60, 160]);
+      vibrar(estado.fase === 'cumplida' ? [300, 150, 300, 150, 600] : [80, 60, 160]);
+      sonar();
       if (partida.resultado === null) cobrar();
-      else anunciar('Tiempo cumplido.');
+      else anunciar('Tiempo cumplido. Puedes seguir: el tiempo de más también cuenta.');
     }
 
     poner('madera',
       el('div', { class: 'elegida' },
         el('h1', { tabindex: '-1' }, partida.tarea.titulo),
-        el('p', { class: 'suave' }, primerPaso(partida.emocion))),
+        el('p', { class: 'suave' }, partida.tarea.primer_paso
+          ? `Primer paso: ${partida.tarea.primer_paso}`
+          : primerPaso(partida.emocion))),
       reloj.nodo,
-      acciones);
+      acciones,
+      el('p', { class: 'ayuda' }, 'La pantalla se queda encendida mientras juegas.'));
     latir();
+    mantenerEncendida(senal);
+    // Si bloqueas el teléfono o cierras la app, el aviso llega igual (Ajustes, Avisos).
+    if (estadoDe(partida, new Date()).fase !== 'cumplida') avisarFinDePartida(partida, finDe(partida));
 
     // El tiempo se calcula desde la hora de entrada: el intervalo solo refresca la pantalla.
     let intervalo = setInterval(latir, 1000);

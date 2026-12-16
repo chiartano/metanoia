@@ -6,7 +6,7 @@ import { el, svg } from './ui.js';
 const ROTULO = {
   libre: 'para ganar el día',
   dentro: 'de partida por delante',
-  cumplida: 'Tiempo cumplido',
+  cumplida: 'de más: tiempo cumplido, sigue si quieres',
 };
 
 const dosCifras = (n) => String(n).padStart(2, '0');
@@ -34,10 +34,10 @@ export function dibujarReloj({ libre, total }) {
   return {
     // `timer` no se lee en voz alta a cada segundo; los cambios importantes van como aviso.
     nodo: el('div', { class: 'reloj' }, dibujo, el('p', { role: 'timer', class: 'reloj-texto' }, cifras, ' ', rotulo)),
-    poner({ fase, pasado, falta }) {
+    poner({ fase, pasado, falta, extra }) {
       luz.setAttribute('y', alturaEn(pasado / total).toFixed(2));
       linea.classList.toggle('pasada', fase !== 'libre');
-      cifras.textContent = fase === 'cumplida' ? '' : enMinutos(falta);
+      cifras.textContent = fase === 'cumplida' ? `+${enMinutos(extra)}` : enMinutos(falta);
       rotulo.textContent = ROTULO[fase];
       rotulo.classList.toggle('reloj-fin', fase === 'cumplida');
     },

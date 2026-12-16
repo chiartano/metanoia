@@ -207,3 +207,18 @@ Detalles de implementación:
 - Los trofeos y los cofres de jefe salen de los jefes derrotados. Por eso también los tienen los que cayeron antes de este hito.
 - Con «sin cambio de misión», salir a Hoy y volver a entrar encuentra la misma misión.
 - Los días que ya pasaron se cierran antes de cambiar un interruptor, con las reglas que tenían.
+
+## Menos prototipo (16 de diciembre de 2026)
+
+Andrés probó la app a las 5:30 a. m. para organizar los pendientes del negocio y lo primero que pidió fue «Caminar 10 minutos». Además, la app no avisaba al terminar el tiempo y el reloj se detenía al cumplirlo.
+
+- **Prioridad fija:** `config.personaje.prioridad` pone el negocio primero, después la habitación (Calma) y después el cuerpo. Lo que ya tuvo un inicio hoy pasa al final. Si el negocio no tiene nada anotado y no se atendió hoy, el primer pedido es anotar lo pendiente: lleva a `#captura/negocio`. Las misiones del catálogo, como caminar, ya no se proponen de entrada.
+- **Plantillas en la captura** (`reglas/plantillas.js`): clientes, proveedor y obra, habitación y cuerpo. Un toque agrega la línea; las que terminan en «:» esperan el nombre del cliente. Cada una trae atributo, dificultad y un primer paso de 2 minutos, que se ve en la mazmorra.
+- **Tiempo de más:** al cumplir el plan, el reloj sigue contando hacia arriba («+7:04») y la sesión guarda los minutos de verdad. La XP de la sesión sigue saliendo del plan.
+- **Mientras juegas:** la pantalla se queda encendida (Wake Lock), y al minuto 5 y al final suena y vibra.
+- **Avisos con la app cerrada** (`datos/avisos.js`): una PWA no puede programar avisos sola, así que se programan en ntfy.sh y los muestra la app ntfy de Android, suscrita a un tema secreto. Se activan en Ajustes. Hay 4 tipos:
+  - Fin de la partida, urgente. Se cancela al terminar o salir.
+  - Mensaje de la mañana (6:00 por defecto) con lo más evitado del negocio.
+  - Seguimiento (10:00 por defecto) si no has empezado. Se cancela al ganar el día.
+  - Regreso: pasado mañana, y se corre cada vez que abres la app. Solo llega si pasas dos días sin abrirla.
+- Hoy y mañana se programan cada vez que se abre Hoy, como máximo 2 avisos del personaje al día. Solo se reenvía lo que cambió.

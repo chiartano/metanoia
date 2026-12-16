@@ -139,7 +139,7 @@ test('editar el catálogo cambia el lugar y las frases sin tocar código', () =>
   const { personaje } = crecer(nuevo(), xpEnNivel(2), otro);
   assert.deepEqual(cuartoDe(otro, personaje).map(({ x, y, alto }) => [x, y, alto]), [[1, 2, 3]]);
   otro.frases.pedir = ['Vamos con {mision}'];
-  assert.equal(pedidoDe(otro, situacion({ opciones: [opcion('mente', 1)] })).texto, 'Vamos con Algo de mente');
+  assert.equal(pedidoDe(otro, situacion({ opciones: [opcion('negocio', 1)] })).texto, 'Vamos con Algo de negocio');
   const conGesto = crecer(nuevo(), xpEnNivel(4), CATALOGO).personaje;
   assert.deepEqual(gestosDe(CATALOGO, conGesto), ['estirarse']);
 });
@@ -191,18 +191,24 @@ test('pide una sola cosa: lo más evitado del atributo que más falta hace', () 
   assert.match(pedido.texto, /Algo de negocio/);
 });
 
-test('el foco va primero solo mientras no se haya atendido', () => {
-  const opciones = [opcion('mente', 3), opcion('negocio', 9)];
+test('el negocio va primero; lo que ya tuvo un inicio hoy pasa al final', () => {
+  const opciones = [opcion('mente', 3), opcion('cuerpo', 4), opcion('calma', 1), opcion('negocio', 1)];
   const pide = (eventos) => pedidoDe(CATALOGO, situacion({ opciones, foco: ['mente'], eventos })).atributo;
-  assert.equal(pide([]), 'mente');
-  assert.equal(pide([inicio('mente', 0)]), 'negocio');
+  assert.equal(pide([]), 'negocio', 'aunque el foco sea otro y tenga más días');
+  assert.equal(pide([inicio('negocio', 0)]), 'calma', 'después la habitación');
+  assert.equal(pide([inicio('negocio', 0), inicio('calma', 0)]), 'cuerpo', 'y luego el cuerpo');
 });
 
-test('sin nada pendiente en el foco propone una misión fácil; sin foco no pide nada', () => {
-  const pedido = pedidoDe(CATALOGO, situacion({ foco: ['cuerpo'] }));
-  assert.equal(pedido.opcion, null);
-  assert.equal(pedido.mision, CATALOGO.frases_por_atributo.cuerpo.proponer[0].mision);
-  assert.equal(pedidoDe(CATALOGO, situacion()), null);
+test('sin nada del negocio anotado, lo primero es sacarlo de la cabeza; nunca caminar de entrada', () => {
+  for (const opciones of [[], [opcion('cuerpo', 2)]]) {
+    const pedido = pedidoDe(CATALOGO, situacion({ opciones, foco: ['cuerpo'] }));
+    assert.equal(pedido.atributo, 'negocio');
+    assert.equal(pedido.opcion, null);
+    assert.equal(pedido.captura, true);
+  }
+  const yaHoy = pedidoDe(CATALOGO, situacion({ opciones: [opcion('cuerpo', 2)], eventos: [inicio('negocio', 0)] }));
+  assert.equal(yaHoy.atributo, 'cuerpo', 'con el negocio atendido hoy sigue con lo demás');
+  assert.equal(pedidoDe(CATALOGO, situacion({ eventos: [inicio('negocio', 0)] })), null);
 });
 
 test('al pedir un golpe nombra al jefe, y las frases de una ficha se usan solo si está aprobada', () => {

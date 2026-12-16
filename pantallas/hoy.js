@@ -1,3 +1,4 @@
+import { programarDias } from '../datos/avisos.js';
 import { leerCofres } from '../datos/cofre.js';
 import { todos } from '../datos/db.js';
 import { leerInventario, leerTentaciones, recogerTitulos } from '../datos/inventario.js';
@@ -100,9 +101,10 @@ function lineaDeTickets(saldo, tentaciones) {
 }
 
 // Un solo pedido. Si no hay nada pendiente en ese atributo, la misión se crea al aceptarlo.
-function pedidoDelPersonaje({ atributo, opcion, texto, mision }, hoy) {
+function pedidoDelPersonaje({ atributo, opcion, texto, mision, captura }, hoy) {
   const contenido = [el('span', {}, texto), ' ', el('strong', {}, 'Vamos')];
   if (opcion) return el('a', { class: 'habla pedido', href: `#mazmorra/${opcion.id}` }, ...contenido);
+  if (captura) return el('a', { class: 'habla pedido', href: `#captura/${atributo}` }, ...contenido);
   const boton = el('button', {
     type: 'button',
     class: 'habla pedido',
@@ -167,6 +169,9 @@ export async function mostrar({ hoy, senal, recargar }) {
   const barra = progreso(totales(eventos).general);
   const inicios = iniciosEvitados(sesiones, hoy);
   const hayAlgo = Boolean(jefe) || misiones.length > 0;
+  // Lo que el personaje te recordará mañana temprano: lo más evitado del negocio.
+  const delNegocio = candidatas(misiones.filter((m) => m.atributo === 'negocio').map((m) => opcionDeMision(m, hoy)))[0];
+  programarDias({ primera: delNegocio?.titulo ?? (jefe?.atributo === 'negocio' ? jefe.titulo : null), ganado });
 
   return el('div', { class: 'hoy' },
     el('h1', { tabindex: '-1', class: 'visualmente-oculto' }, 'Hoy'),

@@ -75,3 +75,45 @@ export function confirmar({ titulo, texto, accion, peligro = false }) {
     dialogo.showModal();
   });
 }
+
+// Mantiene la pantalla encendida mientras `senal` no termine. Si el teléfono la apaga
+// igual (batería baja), se vuelve a pedir al regresar.
+export function mantenerEncendida(senal) {
+  if (!('wakeLock' in navigator)) return;
+  let candado = null;
+  const pedir = async () => {
+    if (document.visibilityState !== 'visible' || senal.aborted || (candado && !candado.released)) return;
+    try {
+      candado = await navigator.wakeLock.request('screen');
+      if (senal.aborted) candado.release();
+    } catch {
+      // Sin permiso o sin batería: el temporizador sigue igual.
+    }
+  };
+  document.addEventListener('visibilitychange', pedir, { signal: senal });
+  senal.addEventListener('abort', () => candado?.release());
+  pedir();
+}
+
+// Tres tonos cortos. El navegador solo deja sonar después de algún toque en la app.
+let audio;
+export function sonar() {
+  try {
+    audio ??= new AudioContext();
+    audio.resume();
+    const ahora = audio.currentTime;
+    [0, 0.25, 0.5].forEach((desfase, i) => {
+      const tono = audio.createOscillator();
+      const volumen = audio.createGain();
+      tono.frequency.value = i === 2 ? 880 : 660;
+      volumen.gain.setValueAtTime(0.0001, ahora + desfase);
+      volumen.gain.exponentialRampToValueAtTime(0.3, ahora + desfase + 0.02);
+      volumen.gain.exponentialRampToValueAtTime(0.0001, ahora + desfase + 0.2);
+      tono.connect(volumen).connect(audio.destination);
+      tono.start(ahora + desfase);
+      tono.stop(ahora + desfase + 0.22);
+    });
+  } catch {
+    // Sin audio: queda la vibración.
+  }
+}

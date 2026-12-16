@@ -10,6 +10,8 @@ const INICIAL = {
   atributos_foco: [],
   hardcore: { racha_cero: false, abandono_pierde: false, apuestas: false, sin_cambio: false },
   ia_activa: true,
+  // Avisos del personaje por ntfy (datos/avisos.js). Sin tema, no se envía nada.
+  avisos: { tema: null, manana: '06:00', seguimiento: '10:00' },
   iniciado_en: null, // Fecha en que terminó el primer uso.
   borrador_inicio: null, // Lo escrito en el primer uso, por si la app se cierra a mitad.
 };

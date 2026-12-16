@@ -556,7 +556,7 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .reloj-texto { display: grid; justify-items: center; color: var(--niebla); }
 .reloj-cifras { color: var(--hueso); font: 600 4.5rem/1 var(--titulos); }
 .reloj-cifras:empty { display: none; }
-.reloj-fin { color: var(--luz); font: 600 2rem/1.1 var(--titulos); }
+.reloj-fin { color: var(--luz); }
 .mazmorra[data-mundo="madera"] h1 { font-size: 1.625rem; }
 .acciones { display: grid; gap: 0.5rem; }
 .acciones .enlace { justify-self: center; }
@@ -651,3 +651,23 @@ dialog form:not(.editor) { display: flex; flex-wrap: wrap; justify-content: end;
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
 }
+
+/* Pasos numerados dentro de un grupo de Ajustes. */
+.pasos { display: grid; gap: 0.75rem; margin: 0; padding-left: 1.25rem; }
+
+/* Plantillas de la captura: un toque agrega la línea. */
+.plantillas { display: grid; gap: 0.25rem; margin-top: 2rem; }
+.plantillas > h2 { margin-bottom: 0.25rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-bottom: 0.75rem; }
+.chip {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--musgo);
+  border-radius: 999px;
+  background: var(--muro);
+  color: var(--hueso);
+  font: 500 0.9375rem/1.2 var(--texto);
+  text-align: left;
+  cursor: pointer;
+}
+.chip:active { background: var(--hoja); }

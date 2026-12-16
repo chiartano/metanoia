@@ -133,8 +133,9 @@
     "negocio": {
       "proponer": [
         {
-          "texto": "¿Movemos algo del negocio hoy?",
-          "mision": "Responder un correo pendiente"
+          "texto": "Antes de cualquier cosa: saquemos de tu cabeza lo pendiente del negocio. Un toque por cliente.",
+          "mision": "Anotar lo pendiente del negocio",
+          "captura": true
         }
       ],
       "preguntar": "Llevo {dias} días sin avanzar en el negocio. Creo que estoy evitando algo. ¿Me ayudas a ver qué es?"

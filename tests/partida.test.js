@@ -37,6 +37,8 @@ test('las fases dependen solo de la hora de entrada', () => {
   assert.equal(estadoDe(s, tras(24.99)).fase, 'dentro');
   assert.equal(estadoDe(s, tras(25)).fase, 'cumplida');
   assert.equal(estadoDe(s, tras(600)).pasado, 25 * 60_000, 'nunca pasa del plan');
+  assert.equal(estadoDe(s, tras(32)).extra, 7 * 60_000, 'pero el tiempo de más sigue contando');
+  assert.equal(estadoDe(s, tras(10)).extra, 0);
   assert.equal(estadoDe(s, tras(-60)).pasado, 0, 'un reloj atrasado no rompe nada');
   assert.equal(estadoDe(s, tras(2)).falta, 3 * 60_000, 'primero cuenta hacia el minuto 5');
   assert.equal(estadoDe(s, tras(6)).falta, 19 * 60_000, 'y después hacia el final');
@@ -161,6 +163,15 @@ test('subir de nivel regala parte de la barra y lo anuncia', () => {
   const c = cobrarInicio(sesion(), contexto({ eventos, azar: CRITICO }), tras(5));
   assert.deepEqual(tipos(c), { inicio: 61, 'regalo-2': 34 });
   assert.equal(c.sesiones[0].recompensas[0].nivel, 2);
+});
+
+test('seguir después del plan guarda los minutos de verdad y paga lo mismo', () => {
+  const inicio = empezada();
+  const ctx = contexto({ eventos: inicio.eventos_xp, dias: inicio.dias, mision: { id: 'm1', estado: 'pendiente' } });
+  const justo = terminar(inicio.sesiones[0], 'avance', ctx, tras(25));
+  const largo = terminar(inicio.sesiones[0], 'avance', ctx, tras(41));
+  assert.equal(largo.sesiones[0].minutos, 41);
+  assert.deepEqual(tipos(largo), tipos(justo));
 });
 
 test('salir después del minuto 5 conserva lo cobrado', () => {

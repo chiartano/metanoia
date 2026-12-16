@@ -35,6 +35,7 @@ export const nuevaSesion = ({ id, opcion, emocion, minutos = CONFIG.mazmorra.min
     dificultad: opcion.dificultad,
     diasPendiente: opcion.diasPendiente,
     esGolpe: opcion.esGolpe,
+    primer_paso: opcion.primer_paso ?? '', // El de la plantilla o el que se anotó.
   },
   emocion,
   fecha: fechaDeJuego(ahora),
@@ -57,12 +58,21 @@ export function estadoDe(sesion, ahora) {
   const total = sesion.minutos_plan * MS_POR_MINUTO;
   const libre = CONFIG.mazmorra.minutos_libres * MS_POR_MINUTO;
   // Si el reloj del teléfono se atrasa, la partida no retrocede más allá del principio.
-  const pasado = Math.min(Math.max(0, ahora - Date.parse(sesion.inicio)), total);
+  // `pasado` se detiene en el plan; `extra` sigue contando el tiempo de más.
+  const real = Math.max(0, ahora - Date.parse(sesion.inicio));
+  const pasado = Math.min(real, total);
   const fase = pasado < libre ? 'libre' : pasado < total ? 'dentro' : 'cumplida';
-  return { fase, pasado, libre, total, falta: (fase === 'libre' ? libre : total) - pasado };
+  return { fase, pasado, extra: real - pasado, libre, total, falta: (fase === 'libre' ? libre : total) - pasado };
 }
 
-const minutosDe = (sesion, ahora) => Math.floor(estadoDe(sesion, ahora).pasado / MS_POR_MINUTO);
+// Los minutos de verdad, con el tiempo de más. La XP de la sesión sigue saliendo del plan.
+const minutosDe = (sesion, ahora) => {
+  const { pasado, extra } = estadoDe(sesion, ahora);
+  return Math.floor((pasado + extra) / MS_POR_MINUTO);
+};
+
+// Cuándo se cumple el plan, para avisar aunque la app esté cerrada.
+export const finDe = (sesion) => new Date(Date.parse(sesion.inicio) + sesion.minutos_plan * MS_POR_MINUTO);
 
 const contoComoInicio = ({ resultado }) => Boolean(resultado) && resultado !== 'salida_libre';
 
