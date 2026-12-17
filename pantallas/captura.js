@@ -8,13 +8,13 @@ import { iconoAtributo, NOMBRE_ATRIBUTO, NOMBRE_DIFICULTAD } from './campos.js';
 import { abrirEditor } from './editor.js';
 import { avisar, el } from './ui.js';
 
-export const titulo = 'Captura';
+export const titulo = 'Libreta';
 
 // Se conservan mientras la app siga abierta, por si el usuario sale sin guardar.
 let texto = '';
 let correcciones = new Map(); // Título escrito: misión corregida.
 
-const cuantas = (n) => (n === 1 ? '1 misión' : `${n} misiones`);
+const cuantas = (n) => (n === 1 ? '1 tarea' : `${n} tareas`);
 
 export async function mostrar({ id, hoy }) {
   const { atributos_foco } = await leerPerfil();
@@ -50,7 +50,7 @@ export async function mostrar({ id, hoy }) {
         type: 'button',
         class: 'fila',
         onclick: () => abrirEditor({
-          nombre: 'Ajustar misión',
+          nombre: 'Ajustar tarea',
           mision,
           boton: 'Listo',
           alGuardar: (cambios) => { correcciones.set(clave, { ...mision, ...cambios }); pintar(); },
@@ -98,7 +98,7 @@ export async function mostrar({ id, hoy }) {
         await guardarMisiones(actuales.map((a) => a.mision), hoy);
         texto = '';
         correcciones = new Map();
-        avisar(actuales.length === 1 ? 'Misión guardada.' : `${cuantas(actuales.length)} guardadas.`);
+        avisar(actuales.length === 1 ? 'Tarea guardada.' : `${cuantas(actuales.length)} guardadas.`);
         location.hash = '#hoy'; // Hoy ya pide lo primero de lo que anotaste.
       } catch {
         guardar.disabled = false;

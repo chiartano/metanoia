@@ -103,3 +103,13 @@ test('cada número de config.js cambia el comportamiento', () => {
   assert.ok(revisados > 60, `solo se revisaron ${revisados}`);
   assert.equal(fotografia(), original, 'todo quedó como estaba');
 });
+
+test('etapa 1: lo retirado está apagado y se puede volver a encender desde config', async () => {
+  const { CONFIG: c, encendido } = await import('../reglas/config.js');
+  for (const pieza of ['botin', 'cofre', 'tickets', 'titulos', 'escudos', 'probabilidades', 'xp', 'jefes', 'hardcore']) {
+    assert.equal(encendido(pieza), false, pieza);
+  }
+  c.apagado.cofre = false;
+  assert.equal(encendido('cofre'), true);
+  c.apagado.cofre = true;
+});

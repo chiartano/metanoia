@@ -5,7 +5,7 @@ import { leerInventario, leerMedidas, mostrarTitulo, recogerTitulos } from '../d
 import { leerPerfil } from '../datos/perfil.js';
 import { cambiarColor, cambiarPuesto, crecerPersonaje } from '../datos/personaje.js';
 import { RAZONES } from '../ia/sin-ia.js';
-import { CONFIG } from '../reglas/config.js';
+import { CONFIG, encendido } from '../reglas/config.js';
 import { diasEvitado } from '../reglas/jefes.js';
 import { ATRIBUTOS, iniciosPorSemana } from '../reglas/misiones.js';
 import { progreso } from '../reglas/niveles.js';
@@ -20,7 +20,7 @@ import { CAJA_VANO, contorno } from './puerta.js';
 import { sello } from './sello.js';
 import { avisar, el, svg } from './ui.js';
 
-export const titulo = 'Personaje';
+export const titulo = 'Sala';
 
 const SEMANAS = 8;
 
@@ -81,7 +81,7 @@ async function suCuarto({ catalogo, personaje }, xp, nuevos) {
   const tiene = accesoriosDe(catalogo, personaje);
   const proximo = proximoAccesorio(catalogo, personaje, xp);
   const cuenta = el('p', {}, tiene.length === 0
-    ? 'Todavía no tiene nada. Cada nivel de un atributo y cada día ganado le dejan algo.'
+    ? 'Todavía no tiene nada. Lo que empiezas y cada día ganado le van dejando cosas.'
     : `Tiene ${tiene.length} de ${total} cosas.`);
   const lista = el('div', { class: 'pila' });
   let actual = personaje;
@@ -111,7 +111,7 @@ async function suCuarto({ catalogo, personaje }, xp, nuevos) {
     nodos: [
       cuarto,
       cuenta,
-      proximo && el('p', { class: 'ayuda' }, `Lo próximo: ${proximo.accesorio.nombre.toLowerCase()}, al llegar al nivel ${proximo.nivel} de ${NOMBRE_ATRIBUTO[proximo.atributo]}.`),
+      proximo && encendido('xp') && el('p', { class: 'ayuda' }, `Lo próximo: ${proximo.accesorio.nombre.toLowerCase()}, al llegar al nivel ${proximo.nivel} de ${NOMBRE_ATRIBUTO[proximo.atributo]}.`),
       vestir,
     ],
     // El color de la ropa se cambia más arriba.
@@ -228,7 +228,7 @@ function salaDeTrofeos(jefes) {
 }
 
 export async function mostrar({ hoy }) {
-  await recogerTitulos();
+  if (encendido('titulos')) await recogerTitulos();
   const [perfil, eventos, sesiones, jefes, inventario, medidas, evitaciones, vista] = await Promise.all([
     leerPerfil(), todos('eventos_xp'), todos('sesiones'), todos('jefes'), leerInventario(), leerMedidas(),
     todos('evitaciones'), crecerPersonaje(),
@@ -248,9 +248,10 @@ export async function mostrar({ hoy }) {
   mostrarActivo(inventario.titulo_activo);
 
   return el('div', {},
+    el('a', { class: 'enlace sala-ajustes', href: '#ajustes' }, 'Ajustes'),
     el('h1', { tabindex: '-1' }, perfil.nombre || 'Tu personaje'),
-    activo,
-    el('p', { class: 'suave' }, `Nivel ${medidas.nivel}`),
+    encendido('titulos') && activo,
+    encendido('xp') && el('p', { class: 'suave' }, `Nivel ${medidas.nivel}`),
     hardcoreActivo(perfil.hardcore) && el('p', { class: 'insignia' }, 'Modo Hardcore'),
     el('div', { class: 'pila' },
       seccion('p-cambio', 'Antes y después', ...await antesYDespues(vista, cuarto.cambiarColor)),
@@ -259,9 +260,9 @@ export async function mostrar({ hoy }) {
       seccion('p-semanas', 'Empezaste lo que evitas',
         puertasPorSemana(iniciosPorSemana(sesiones, hoy, SEMANAS)),
         el('p', { class: 'ayuda' }, 'Inicios por semana, de lunes a domingo. La última puerta es esta semana.')),
-      seccion('p-atributos', 'Atributos', el('ul', { class: 'lista atributos' }, ...enOrden.map((a) => filaAtributo(a, atributos[a] ?? 0)))),
-      seccion('p-trofeos', 'Sala de trofeos', salaDeTrofeos(jefes)),
-      seccion('p-titulos', 'Títulos',
+      encendido('xp') && seccion('p-atributos', 'Atributos', el('ul', { class: 'lista atributos' }, ...enOrden.map((a) => filaAtributo(a, atributos[a] ?? 0)))),
+      encendido('jefes') && seccion('p-trofeos', 'Sala de trofeos', salaDeTrofeos(jefes)),
+      encendido('titulos') && seccion('p-titulos', 'Títulos',
         inventario.titulos.length > 0 && elegirTitulo(inventario, mostrarActivo),
         el('ul', { class: 'lista' },
           ...proximos(medidas, inventario.titulos),

@@ -4,7 +4,7 @@ import { leer } from '../datos/db.js';
 import { recogerTitulos } from '../datos/inventario.js';
 import { botinPendiente, marcarBotinVisto, partidaActual } from '../datos/partida.js';
 import { crecerPersonaje } from '../datos/personaje.js';
-import { CONFIG } from '../reglas/config.js';
+import { CONFIG, encendido } from '../reglas/config.js';
 import { comboDe } from '../reglas/partida.js';
 import { multiplicadorCombo } from '../reglas/xp.js';
 import { arcoDelAzar } from './arco.js';
@@ -16,7 +16,7 @@ import { sello } from './sello.js';
 import { enlaceDeVictoria } from './testigo.js';
 import { anunciar, cambiarMundo, el, sinMovimiento, vibrar } from './ui.js';
 
-export const titulo = 'Botín';
+export const titulo = 'Salida';
 
 const MS_TIRADA = 1500;
 const VUELTAS = 12;
@@ -34,6 +34,30 @@ function encabezado({ momento, jefe, dia_ganado, dias_ganados }, sesion) {
   return [sesion.resultado === 'hecho' ? 'Misión cumplida' : 'Avanzaste', sesion.tarea.titulo];
 }
 
+// Sin botín: se dice qué pasó, el personaje celebra y se vuelve al recibidor.
+async function salida(sesion, recompensas, enCurso) {
+  await marcarBotinVisto(sesion.id).catch(() => {});
+  if (enCurso) {
+    location.replace('#mazmorra');
+    return el('div');
+  }
+  const vista = await crecerPersonaje();
+  const gano = recompensas.some((r) => r.dia_ganado);
+  const nombre = gano ? 'Día ganado' : sesion.resultado === 'hecho' ? 'Tarea hecha' : 'Avanzaste';
+  const reemplazar = (e) => { e.preventDefault(); location.replace(e.currentTarget.hash); };
+  const raiz = el('div', { class: 'botin' },
+    el('h1', { tabindex: '-1' }, nombre),
+    el('p', { class: 'suave' }, sesion.tarea.titulo),
+    el('div', { class: 'salida-figura' }, await figura(vista, 'contento', {})),
+    el('div', { class: 'cobro' },
+      ...textosDelPersonaje(vista.novedades).map((texto) => el('p', {}, `${texto}.`)),
+      el('a', { class: 'boton boton-luz boton-grande', href: '#hoy', onclick: reemplazar }, 'Volver al recibidor'),
+      el('a', { class: 'enlace', href: '#mazmorra', onclick: reemplazar }, 'Empezar otra tarea')));
+  cambiarMundo(raiz, 'luz');
+  vibrar(60);
+  return raiz;
+}
+
 export async function mostrar({ hoy, senal }) {
   const raiz = el('div', { class: 'botin', 'data-mundo': 'luz' });
   const pendiente = await botinPendiente();
@@ -43,6 +67,7 @@ export async function mostrar({ hoy, senal }) {
   }
   const { sesion, recompensas } = pendiente;
   const enCurso = await partidaActual();
+  if (!encendido('botin')) return salida(sesion, recompensas, enCurso);
   const deHitos = await recogerTitulos().catch(() => []); // Si falla, se anuncian después en Hoy.
   const derrotado = sesion.jefe_id && await leer('jefes', sesion.jefe_id);
   const vista = await crecerPersonaje();

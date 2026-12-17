@@ -2,6 +2,7 @@
 import { cambiarMision } from '../datos/misiones.js';
 import { camposMision } from './campos.js';
 import { avisar, el } from './ui.js';
+import { encendido } from '../reglas/config.js';
 
 // `alGuardar` recibe los cambios. Si falla, el diálogo queda abierto con lo escrito.
 export function abrirEditor({ nombre, mision, boton, conExtras = false, alGuardar, pie }) {
@@ -38,7 +39,7 @@ export function editarMision(mision, alCambiar) {
       await cambiarMision(mision.id, { estado: 'archivada' });
       cerrar();
       alCambiar();
-      avisar('Misión archivada.', {
+      avisar('Tarea archivada.', {
         duracion: 8000,
         accion: 'Deshacer',
         alTocar: async () => {
@@ -52,17 +53,17 @@ export function editarMision(mision, alCambiar) {
   }
 
   abrirEditor({
-    nombre: 'Editar misión',
+    nombre: 'Editar tarea',
     mision,
     boton: 'Guardar',
     conExtras: true,
     alGuardar: async (cambios) => {
       await cambiarMision(mision.id, cambios);
       alCambiar();
-      avisar('Misión guardada.');
+      avisar('Tarea guardada.');
     },
     pie: (cerrar) => el('div', { class: 'editor-pie' },
-      el('a', { class: 'enlace', href: `#jefe-nuevo/${mision.id}`, onclick: cerrar }, 'Convertir en jefe'),
-      el('button', { type: 'button', class: 'enlace', onclick: () => archivar(cerrar) }, 'Archivar misión')),
+      encendido('jefes') && el('a', { class: 'enlace', href: `#jefe-nuevo/${mision.id}`, onclick: cerrar }, 'Convertir en jefe'),
+      el('button', { type: 'button', class: 'enlace', onclick: () => archivar(cerrar) }, 'Archivar tarea')),
   });
 }

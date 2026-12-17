@@ -3,9 +3,10 @@
 import { avisarFinDePartida, cancelarFinDePartida } from '../datos/avisos.js';
 import { leer } from '../datos/db.js';
 import {
-  botinPendiente, iniciarPartida, opcionesParaEntrar, partidaActual, posponer, salirDePartida, terminarPartida,
+  botinPendiente, iniciarPartida, marcarBotinVisto, opcionesParaEntrar, partidaActual, posponer, salirDePartida, terminarPartida,
 } from '../datos/partida.js';
 import { leerPerfil } from '../datos/perfil.js';
+import { encendido } from '../reglas/config.js';
 import { leerPersonaje } from '../datos/personaje.js';
 import { EMOCIONES, primerPaso } from '../ia/sin-ia.js';
 import { estadoDe, finDe, msDeBusqueda, temporizadores } from '../reglas/partida.js';
@@ -19,7 +20,7 @@ import { dibujarReloj } from './reloj.js';
 import { sello } from './sello.js';
 import { anunciar, avisar, cambiarMundo, el, mantenerEncendida, sinMovimiento, sonar, vibrar } from './ui.js';
 
-export const titulo = 'Mazmorra';
+export const titulo = 'Taller';
 
 // Hardcore «sin cambio de misión»: salir y volver a entrar encuentra la misma.
 let fijada = null;
@@ -71,7 +72,7 @@ export async function mostrar({ id, hoy, senal }) {
     fijada = { fecha: hoy, id: elegida.id };
     const nombre = el('p', { class: 'ruleta', 'aria-hidden': 'true' });
     poner('luz', el('div', { class: 'busqueda' },
-      el('h1', { tabindex: '-1' }, 'Buscando misión…'),
+      el('h1', { tabindex: '-1' }, 'Buscando tarea…'),
       arcoDelAzar(nombre)));
 
     const total = msDeBusqueda();
@@ -99,7 +100,7 @@ export async function mostrar({ id, hoy, senal }) {
     poner('luz',
       jefe && el('div', { class: 'golpe-a' },
         sello(jefe.titulo, jefe.golpes),
-        el('p', {}, `Golpe contra: ${jefe.titulo}`)),
+        el('p', {}, `Paso de: ${jefe.titulo}`)),
       el('div', { class: 'elegida' },
         el('h1', { tabindex: '-1' }, opcion.titulo),
         el('p', { class: 'suave' }, describir(opcion)),
@@ -123,7 +124,7 @@ export async function mostrar({ id, hoy, senal }) {
           }
         },
       }, 'Cambiarla por otra (una vez)'),
-      alAzar && hardcore.sin_cambio && el('p', { class: 'ayuda' }, 'Hardcore: esta es tu misión, sin cambios.'),
+      alAzar && hardcore.sin_cambio && el('p', { class: 'ayuda' }, 'Hardcore: esta es tu tarea, sin cambios.'),
       !alAzar && el('a', { class: 'enlace', href: '#hoy' }, 'Volver a Hoy'));
   }
 
@@ -186,7 +187,7 @@ export async function mostrar({ id, hoy, senal }) {
       const cerrada = await salirDePartida();
       cancelarFinDePartida(partida);
       if (cerrada?.resultado === 'salida_libre') avisar('Saliste a tiempo. Vuelve cuando quieras.');
-      if (cerrada?.resultado === 'abandono') avisar('Tu inicio y tu día siguen contigo. El combo vuelve a empezar.', { duracion: 6000 });
+      if (cerrada?.resultado === 'abandono') avisar('Tu inicio y tu día siguen contigo.', { duracion: 6000 });
       location.hash = '#hoy';
     });
     const boton = (texto, clase, onclick) => el('button', { type: 'button', class: clase, onclick }, texto);
@@ -207,7 +208,12 @@ export async function mostrar({ id, hoy, senal }) {
 
     async function cobrar() {
       try {
-        await partidaActual();
+        const cobrada = await partidaActual();
+        // Sin botín, el minuto 5 no saca del taller.
+        if (!encendido('botin')) {
+          if (cobrada) { partida = cobrada; await marcarBotinVisto(cobrada.id); }
+          return;
+        }
         if (!senal.aborted) location.replace('#botin');
       } catch {
         noSeGuardo();

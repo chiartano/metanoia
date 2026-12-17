@@ -5,9 +5,11 @@ import { elegirFoco } from './campos.js';
 import { seccionAvisos } from './avisos.js';
 import { seccionHardcore } from './hardcore.js';
 import { seccionTentaciones } from './tentaciones.js';
+import { encendido } from '../reglas/config.js';
 import { avisar, confirmar, el } from './ui.js';
 
 export const titulo = 'Ajustes';
+export const seccion = 'personaje'; // Se llega desde la Sala.
 
 async function guardarCampo(cambios) {
   try {
@@ -87,9 +89,9 @@ export async function mostrar({ recargar }) {
     el('h1', { tabindex: '-1' }, 'Ajustes'),
     el('div', { class: 'pila' },
       seccionAvisos(perfil, recargar), // Primero: sin avisos, la app depende de que te acuerdes.
-      tentaciones,
+      encendido('tentaciones') && tentaciones,
       el('section', { class: 'grupo', 'aria-labelledby': 'tu-partida' },
-        el('h2', { id: 'tu-partida' }, 'Tu partida'),
+        el('h2', { id: 'tu-partida' }, 'Lo básico'),
         el('div', { class: 'campo' },
           el('label', { for: 'nombre' }, 'Nombre'),
           el('input', {
@@ -101,7 +103,7 @@ export async function mostrar({ recargar }) {
             onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing) e.target.blur(); },
             onchange: (e) => guardarCampo({ nombre: e.target.value.trim() }),
           })),
-        el('div', { class: 'campo' },
+        encendido('cofre') && el('div', { class: 'campo' },
           el('label', { for: 'hora-cofre' }, 'Hora del cofre'),
           el('input', {
             id: 'hora-cofre',
@@ -113,8 +115,8 @@ export async function mostrar({ recargar }) {
             },
           })),
         foco.nodo),
-      seccionHardcore(perfil.hardcore),
-      el('section', { class: 'grupo', 'aria-labelledby': 'las-reglas' },
+      encendido('hardcore') && seccionHardcore(perfil.hardcore),
+      encendido('probabilidades') && el('section', { class: 'grupo', 'aria-labelledby': 'las-reglas' },
         el('h2', { id: 'las-reglas' }, 'Las reglas a la vista'),
         el('a', { class: 'boton', href: '#probabilidades' }, 'Probabilidades del botín y del cofre')),
       el('section', { class: 'grupo', 'aria-labelledby': 'tus-datos' },

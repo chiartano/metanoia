@@ -16,6 +16,7 @@ import * as regreso from './pantallas/regreso.js';
 import * as rescate from './pantallas/rescate.js';
 import * as primerUso from './pantallas/primer-uso.js';
 import { avisar, el, pintarBarraDeEstado } from './pantallas/ui.js';
+import { encendido } from './reglas/config.js';
 import { fechaDeJuego } from './reglas/fecha.js';
 
 const PANTALLAS = {
@@ -36,6 +37,11 @@ const PANTALLAS = {
   personaje,
 };
 
+// Pantallas de piezas apagadas en config.js: llevan al recibidor.
+const DE_PIEZA = {
+  cofre: 'cofre', probabilidades: 'probabilidades', jefes: 'jefes', jefe: 'jefes', 'jefe-nuevo': 'jefes', 'jefe-editar': 'jefes',
+};
+
 const contenedor = document.querySelector('#pantalla');
 let turno = 0;
 let fechaMostrada;
@@ -43,7 +49,7 @@ let salida = new AbortController(); // Avisa a la pantalla que ya no está a la 
 
 async function mostrarRuta({ enfocar = true } = {}) {
   const [ruta, id] = location.hash.slice(1).split('/');
-  if (!Object.hasOwn(PANTALLAS, ruta)) {
+  if (!Object.hasOwn(PANTALLAS, ruta) || (DE_PIEZA[ruta] && !encendido(DE_PIEZA[ruta]))) {
     location.replace('#hoy');
     return;
   }

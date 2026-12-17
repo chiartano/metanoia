@@ -2,7 +2,7 @@
 import { recogerTitulos } from '../datos/inventario.js';
 import { abrirDia, opcionesParaEntrar, rescatarHoy } from '../datos/partida.js';
 import { leerPerfil } from '../datos/perfil.js';
-import { CONFIG } from '../reglas/config.js';
+import { CONFIG, encendido } from '../reglas/config.js';
 import { diaGanado, regresoActivo } from '../reglas/racha.js';
 import { rescates } from '../reglas/rescate.js';
 import { cuenta, novedades } from './cuenta.js';
@@ -38,7 +38,7 @@ export async function mostrar({ hoy }) {
         el('button', { type: 'button', class: 'momento', onclick: () => hacer(rescate) },
           rescate.titulo,
           rescate.detalle && el('span', { class: 'ayuda' }, rescate.detalle)))),
-      el('a', { class: 'enlace', href: '#hoy' }, 'Volver a Hoy'));
+      el('a', { class: 'enlace', href: '#hoy' }, 'Volver al recibidor'));
   }
 
   function hacer(rescate) {
@@ -72,10 +72,9 @@ export async function mostrar({ hoy }) {
       el('h1', { tabindex: '-1' }, 'Ganaste el día'),
       cifraGrande(logro.dias_ganados, logro.dias_ganados === 1 ? 'día ganado' : 'días ganados'),
       el('div', { class: 'cobro' },
-        ...novedades(logro),
-        cuenta(logro),
+        ...(encendido('xp') ? [...novedades(logro), cuenta(logro)] : []),
         el('a', { class: 'boton boton-luz boton-grande', href: opciones.length > 0 ? '#mazmorra' : '#captura' }, 'Entrar'),
-        bono && el('p', { class: 'ayuda' }, `Tu bono sigue activo: XP ×${CONFIG.multiplicadores.regreso} hoy.`),
-        el('a', { class: 'enlace', href: '#hoy' }, 'Volver a Hoy')));
+        bono && encendido('xp') && el('p', { class: 'ayuda' }, `Tu bono sigue activo: XP ×${CONFIG.multiplicadores.regreso} hoy.`),
+        el('a', { class: 'enlace', href: '#hoy' }, 'Volver al recibidor')));
   }
 }

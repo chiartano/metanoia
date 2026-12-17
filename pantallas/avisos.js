@@ -66,7 +66,7 @@ export function seccionAvisos({ avisos }, recargar) {
     campoHora('aviso-manana', 'Mensaje de la mañana', avisos.manana, 'manana'),
     campoHora('aviso-seguimiento', 'Si no has empezado, vuelve a escribir a las', avisos.seguimiento, 'seguimiento'),
     el('p', { class: 'ayuda' },
-      `Tu tema secreto en ntfy es ${avisos.tema}. Los avisos pasan por ntfy.sh y llevan el nombre de la misión; `
+      `Tu tema secreto en ntfy es ${avisos.tema}. Los avisos pasan por ntfy.sh y llevan el nombre de la tarea; `
       + 'nadie más los ve si no conoce ese nombre.'),
     el('button', {
       type: 'button',

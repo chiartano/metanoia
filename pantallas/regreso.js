@@ -3,7 +3,7 @@
 import { todos } from '../datos/db.js';
 import { abrirDia } from '../datos/partida.js';
 import { leerPersonaje, leerSituacion } from '../datos/personaje.js';
-import { CONFIG } from '../reglas/config.js';
+import { CONFIG, encendido } from '../reglas/config.js';
 import { iniciosEvitados } from '../reglas/misiones.js';
 import { conversacionDe } from '../reglas/personaje.js';
 import { regresoActivo } from '../reglas/racha.js';
@@ -30,14 +30,14 @@ export async function mostrar({ hoy }) {
       hoy,
       cabecera: [el('div', { class: 'elegida' },
         el('h1', { tabindex: '-1' }, 'Regresaste'),
-        el('p', { class: 'bono' }, `Bono de regreso activo: XP ${bono} hoy.`))],
+        encendido('xp') ? el('p', { class: 'bono' }, `Bono de regreso activo: XP ${bono} hoy.`) : el('p', { class: 'suave' }, 'Me alegra verte.'))],
     });
   }
   return escena({
     inicios: iniciosEvitados(sesiones, hoy),
     arriba: [
       el('h1', { tabindex: '-1' }, 'Regresaste'),
-      cifraGrande(bono, 'de XP hoy: tu bono de regreso está activo'),
+      encendido('xp') ? cifraGrande(bono, 'de XP hoy: tu bono de regreso está activo') : el('p', { class: 'suave' }, 'Te esperaba. Algo pequeño y ganamos el día.'),
     ],
     personaje: await figura(vista, 'contento', { lugar: 'puerta' }),
     destino: situacion.opciones.length > 0 ? '#mazmorra' : '#captura',

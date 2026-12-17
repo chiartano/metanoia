@@ -91,7 +91,7 @@ const idDeFin = (partida) => `fin-${partida.id.slice(0, 13)}`;
 
 export const avisarFinDePartida = conTema(({ tema }, partida, fin) => programar(tema, idDeFin(partida), {
   titulo: 'Tiempo cumplido',
-  texto: `Se cumplió tu tiempo en «${partida.tarea.titulo}». Toca para cobrar, o sigue si vas bien.`,
+  texto: `Se cumplió tu tiempo en «${partida.tarea.titulo}». Toca para terminar, o sigue si vas bien.`,
   en: fin,
   urgente: true,
 }));

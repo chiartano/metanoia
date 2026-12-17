@@ -6,9 +6,9 @@ import { guardarMisiones, misionesPendientes } from '../datos/misiones.js';
 import { abrirDia, botinPendiente } from '../datos/partida.js';
 import { leerPerfil } from '../datos/perfil.js';
 import { crecerPersonaje, leerPersonaje, leerSituacion } from '../datos/personaje.js';
-import { CONFIG } from '../reglas/config.js';
+import { CONFIG, encendido } from '../reglas/config.js';
 import { propuestasDeJefe } from '../reglas/jefes.js';
-import { iniciosEvitados, jefePrincipal, opcionDeJefe, opcionDeMision } from '../reglas/misiones.js';
+import { estaVivo, iniciosEvitados, jefePrincipal, opcionDeJefe, opcionDeMision } from '../reglas/misiones.js';
 import { progreso, regaloDeNivel } from '../reglas/niveles.js';
 import { animoDe, conversacionDe, pedidoDe, saludaAlVolver } from '../reglas/personaje.js';
 import { calcularRacha, diaGanado, diasParaEscudo, escudosRecientes, regresoActivo } from '../reglas/racha.js';
@@ -27,7 +27,7 @@ import { describir } from './misiones.js';
 import { propuestaDeJefe, tarjetaDeJefe } from './tarjeta-jefe.js';
 import { avisar, el } from './ui.js';
 
-export const titulo = 'Hoy';
+export const titulo = 'Recibidor';
 
 const SUGERIDAS = 3;
 // Una vez cada vez que se abre la app: el Regreso recibe y el personaje despierta.
@@ -54,7 +54,7 @@ function estadoDelDia({ ganado, bono, ocupado, cofre }) {
   const rescate = !ganado && !ocupado;
   return [
     ganado && !cofre && el('p', {}, 'Hoy ya es un día ganado'),
-    bono && el('p', {}, `Bono de regreso: XP ×${CONFIG.multiplicadores.regreso} hoy`),
+    bono && encendido('xp') && el('p', {}, `Bono de regreso: XP ×${CONFIG.multiplicadores.regreso} hoy`),
     (cofre || rescate) && el('div', { class: 'escena-enlaces' },
       cofre && el('a', { href: '#cofre' }, 'Abrir tu cofre'),
       rescate && el('a', { href: '#rescate' }, cofre ? '¿Día malo? 2 minutos' : '¿Día malo? Bastan 2 minutos')),
@@ -147,15 +147,17 @@ export async function mostrar({ hoy, senal, recargar }) {
   }
   const vista = await crecerPersonaje();
   for (const texto of textosDelPersonaje(vista.novedades)) avisar(`${texto}.`, { duracion: 6000 });
-  const nuevos = (await recogerTitulos()).map((id) => tituloPorId(id).nombre);
+  const nuevos = encendido('titulos') ? (await recogerTitulos()).map((id) => tituloPorId(id).nombre) : [];
   if (nuevos.length > 0) avisar(`${nuevos.length === 1 ? 'Título nuevo' : 'Títulos nuevos'}: ${nuevos.join(', ')}.`);
   const [perfil, misiones, jefes, sesiones, eventos, cofres, inventario, tentaciones] = await Promise.all([
     leerPerfil(), misionesPendientes(), todos('jefes'), todos('sesiones'), todos('eventos_xp'),
     leerCofres(), leerInventario(), leerTentaciones(),
   ]);
   const jefe = jefePrincipal(jefes);
-  const [propuesta] = propuestasDeJefe(misiones, hoy);
-  const directas = candidatas(misiones.map((m) => opcionDeMision(m, hoy)), perfil.atributos_foco).slice(0, SUGERIDAS);
+  const [propuesta] = encendido('jefes') ? propuestasDeJefe(misiones, hoy) : [];
+  // Con los jefes apagados, el paso pendiente de cada uno entra como una tarea más.
+  const pasos = encendido('jefes') ? [] : jefes.filter(estaVivo).map((j) => opcionDeJefe(j, hoy)).filter(Boolean);
+  const directas = candidatas([...misiones.map((m) => opcionDeMision(m, hoy)), ...pasos], perfil.atributos_foco).slice(0, SUGERIDAS);
   const pedido = ocupado ? null : pedidoDe(vista.catalogo, situacion);
   const personaje = await figura(vista, animoDe(situacion, { ocupado, pide: Boolean(pedido) }), {
     lugar: 'puerta',
@@ -177,34 +179,35 @@ export async function mostrar({ hoy, senal, recargar }) {
     el('h1', { tabindex: '-1', class: 'visualmente-oculto' }, 'Hoy'),
     escena({
       inicios,
-      arriba: [barraDeNivel(barra, tituloPorId(inventario.titulo_activo)), cifraGrande(inicios, textoDeInicios(inicios), inicios > 0 ? '' : 'sin-inicios')],
+      arriba: [encendido('xp') && barraDeNivel(barra, tituloPorId(inventario.titulo_activo)), cifraGrande(inicios, textoDeInicios(inicios), inicios > 0 ? '' : 'sin-inicios')],
       personaje,
       pedido: pedido && pedidoDelPersonaje(pedido, hoy),
-      pie: estadoDelDia({ ganado, bono, ocupado, cofre: cofres.listos.length > 0 }),
+      pie: estadoDelDia({ ganado, bono, ocupado, cofre: encendido('cofre') && cofres.listos.length > 0 }),
       destino: hayAlgo || ocupado ? '#mazmorra' : '#captura',
-      accion: botin ? 'Cobrar' : partida ? 'Seguir' : 'Entrar',
+      accion: botin && encendido('botin') ? 'Cobrar' : partida || botin ? 'Seguir' : 'Entrar',
     }),
     el('div', { class: 'hoy-resto' },
       propuesta && !ocupado && propuestaDeJefe(propuesta, hoy, recargar),
-      jefe && el('section', { 'aria-labelledby': 'hoy-jefe' },
+      jefe && encendido('jefes') && el('section', { 'aria-labelledby': 'hoy-jefe' },
         el('h2', { id: 'hoy-jefe' }, 'Lo que más evitas'),
         tarjetaDeJefe(jefe, hoy, `#mazmorra/${opcionDeJefe(jefe, hoy).id}`)),
       directas.length > 0 && el('details', { class: 'todas' },
-        el('summary', {}, 'Entrar directo a otra misión'),
+        el('summary', {}, 'Entrar directo a otra tarea'),
         el('ul', { class: 'lista' }, ...directas.map((o) =>
           el('li', {}, el('a', { class: 'fila', href: `#mazmorra/${o.id}` }, iconoAtributo(o.atributo), textoDeFila(o)))))),
-      el('section', { 'aria-labelledby': 'hoy-cofre' },
+      encendido('cofre') && el('section', { 'aria-labelledby': 'hoy-cofre' },
         el('h2', { id: 'hoy-cofre' }, 'Cofre nocturno'),
         seccionCofre(cofres, senal, recargar)),
       el('section', { 'aria-labelledby': 'hoy-camino' },
         el('h2', { id: 'hoy-camino' }, 'Tu camino'),
         el('dl', { class: 'marcadores' },
-          marcador(camino.dias_ganados, 'Días ganados'), marcador(camino.racha, 'Racha'), marcador(camino.escudos, 'Escudos')),
-        el('p', { class: 'ayuda' }, textoDeEscudos(camino, escudosRecientes(dias, hoy))),
-        el('p', { class: 'ayuda' }, `Al llegar al nivel ${barra.nivel + 1} recibes ${regaloDeNivel(barra.nivel + 1)} XP de regalo.`),
-        lineaDeTickets(inventario.tickets, tentaciones)),
+          marcador(camino.dias_ganados, 'Días ganados'), marcador(camino.racha, 'Racha'),
+          encendido('escudos') && marcador(camino.escudos, 'Escudos')),
+        encendido('escudos') && el('p', { class: 'ayuda' }, textoDeEscudos(camino, escudosRecientes(dias, hoy))),
+        encendido('xp') && el('p', { class: 'ayuda' }, `Al llegar al nivel ${barra.nivel + 1} recibes ${regaloDeNivel(barra.nivel + 1)} XP de regalo.`),
+        encendido('tickets') && lineaDeTickets(inventario.tickets, tentaciones)),
       misiones.length > 0 && el('details', { class: 'todas' },
-        el('summary', {}, `Editar misiones (${misiones.length})`),
+        el('summary', {}, `Editar tareas (${misiones.length})`),
         el('ul', { class: 'lista' }, ...misiones
           .toSorted((a, b) => a.creada.localeCompare(b.creada))
           .map((m) => el('li', {},

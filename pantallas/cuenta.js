@@ -37,7 +37,7 @@ const MUCHOS = 3;
 export function textosDelPersonaje(cambios) {
   const detalles = cambios.filter((c) => c.tipo === 'detalle').map((c) => c.detalle.nombre);
   const nuevos = detalles.length > MUCHOS
-    ? `Tu personaje ganó ${detalles.length} cosas nuevas. Míralas en Personaje`
+    ? `Tu personaje ganó ${detalles.length} cosas nuevas. Míralas en la Sala`
     : `Nuevo en tu personaje: ${detalles.join(', ')}`;
   return [
     ...cambios.filter((c) => c.tipo === 'etapa').map((c) => `Tu personaje llegó a la etapa ${c.etapa} de ${NOMBRE_ATRIBUTO[c.atributo]}`),

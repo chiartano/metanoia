@@ -122,8 +122,8 @@
       "¿Le damos 5 minutos a «{mision}»?"
     ],
     "pedir_golpe": [
-      "¿Vamos por un golpe a «{jefe}»?",
-      "«{jefe}» nos espera. ¿Le damos un golpe?"
+      "¿Damos el siguiente paso de «{jefe}»?",
+      "«{jefe}» sigue esperando. ¿Damos un paso?"
     ],
     "preguntar_total": "Llevo {dias} días sin empezar nada. Creo que estoy evitando algo. ¿Me ayudas a ver qué es?",
     "preguntar_regreso": "Me alegra verte. ¿Me ayudas a ver qué nos frenó?",
@@ -323,7 +323,7 @@
           "id": "medalla",
           "nivel": 1,
           "tipo": "accesorio",
-          "nombre": "Medalla por derrotar un jefe de Cuerpo",
+          "nombre": "Medalla por terminar una tarea grande de Cuerpo",
           "sitio": "pecho",
           "capas": {
             "pecho": "medalla_puesta"

@@ -109,7 +109,7 @@ progress::-moz-progress-bar { background: var(--luz); }
   inset: auto 0 0;
   z-index: 1;
   display: grid;
-  grid-template-columns: 1fr 1fr 4.5rem 1fr 1fr;
+  grid-template-columns: 1fr 4.5rem 1fr;
   height: var(--alto-barra);
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--noche);
@@ -671,3 +671,6 @@ dialog form:not(.editor) { display: flex; flex-wrap: wrap; justify-content: end;
   cursor: pointer;
 }
 .chip:active { background: var(--hoja); }
+.sala-ajustes { justify-self: end; display: block; text-align: right; margin-bottom: 0.5rem; }
+.salida-figura { display: grid; justify-items: center; margin-block: 1.5rem; }
+.salida-figura .figura { height: 16rem; }

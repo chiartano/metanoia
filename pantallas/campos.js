@@ -100,7 +100,7 @@ export function elegirFoco(valores = []) {
 }
 
 // El plan «Cuando ___, entonces ___» se elige con un toque. La acción siempre es entrar.
-export const ENTRAR_A_LA_MAZMORRA = 'entro a la mazmorra';
+export const ENTRAR_A_LA_MAZMORRA = 'entro al taller';
 export const MOMENTOS = [
   ['termine de desayunar', 'Después de desayunar'],
   ['termine de almorzar', 'Después de almorzar'],
@@ -137,7 +137,7 @@ export function camposPlan(disparador) {
 // Los campos de una misión. El plan aparece, obligatorio, solo si es dura.
 // Lo que no hace falta para empezar queda plegado en «Más opciones».
 export function camposMision(mision, { conExtras = false } = {}) {
-  const titulo = campoTexto('Misión', { valor: mision.titulo, obligatorio: true });
+  const titulo = campoTexto('Tarea', { valor: mision.titulo, obligatorio: true });
   const atributo = elegirAtributo(mision.atributo);
   const dificultad = grupoOpciones('Dificultad', DIFICULTADES.map((d) => [d, NOMBRE_DIFICULTAD[d]]),
     { valor: mision.dificultad, clase: 'segmentos', obligatorio: true });

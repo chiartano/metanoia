@@ -222,3 +222,22 @@ Andrés probó la app a las 5:30 a. m. para organizar los pendientes del negocio
   - Seguimiento (10:00 por defecto) si no has empezado. Se cancela al ganar el día.
   - Regreso: pasado mañana, y se corre cada vez que abres la app. Solo llega si pasas dos días sin abrirla.
 - Hoy y mañana se programan cada vez que se abre Hoy, como máximo 2 avisos del personaje al día. Solo se reenvía lo que cambió.
+
+# Especificación v1: la casa del zorro (17 de diciembre de 2026)
+
+La fuente única es `/mnt/project-files/metanoia/METANOIA-v1-especificacion.md` (doc «METANOIA v1, especificación»). Se construye por sus 8 hitos.
+
+## Hito 1. Retiro y vocabulario
+
+- [x] No queda a la vista ningún botín, cofre, ticket, título, escudo ni probabilidad.
+- [x] Los datos siguen intactos y lo guardado se puede volver a encender: `CONFIG.apagado` en `config.js`.
+- [x] Ninguna pantalla usa «mazmorra», «misión», «jefe» ni «botín». Revisado con un recorrido automático por recibidor, libreta, taller, salida, sala, ajustes, rescate y conversación.
+
+Detalles:
+
+- La barra tiene Recibidor, Libreta (+) y Sala. Ajustes se abre desde la Sala.
+- Las pantallas de piezas apagadas (cofre, probabilidades, jefes) llevan al recibidor.
+- Con Hardcore apagado, sus interruptores se leen como apagados, pero lo guardado no cambia.
+- Con los jefes apagados, el paso pendiente de cada uno aparece como una tarea más, y el zorro lo pide como «el siguiente paso de…».
+- Sin botín, el minuto 5 ya no saca del taller. Al terminar hay una salida sencilla: «Día ganado», «Tarea hecha» o «Avanzaste». La salida completa llega en el hito 3.
+- Los nombres internos (rutas, archivos y datos) siguen siendo los de antes, para no tocar el motor.

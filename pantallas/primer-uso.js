@@ -9,6 +9,7 @@ import { xpDeBienvenida, xpFija } from '../reglas/xp.js';
 import { ENTRAR_A_LA_MAZMORRA, MOMENTOS } from './campos.js';
 import { sello } from './sello.js';
 import { avisar, el } from './ui.js';
+import { encendido } from '../reglas/config.js';
 
 export const titulo = 'Primer uso';
 
@@ -89,7 +90,7 @@ export async function mostrar({ hoy }) {
     const marco = el('div', { class: 'sello-grande' }, vistaPrevia(evitada));
     pregunta({
       texto: '¿Qué llevas tiempo evitando?',
-      ayuda: 'Será tu primer jefe. Su sello nace de lo que escribas.',
+      ayuda: 'Será tu primera tarea grande. Su sello nace de lo que escribas.',
       valor: evitada,
       boton: 'Darle la cara',
       dibujo: marco,
@@ -121,7 +122,7 @@ export async function mostrar({ hoy }) {
         try {
           // Directo a la primera mazmorra, con lo más fácil.
           const id = await terminar({ evitada, facil, cuando }, hoy);
-          avisar(`Recibiste ${xpDeBienvenida()} XP de bienvenida.`);
+          if (encendido('xp')) avisar(`Recibiste ${xpDeBienvenida()} XP de bienvenida.`);
           location.hash = `#mazmorra/${id}`;
         } catch {
           for (const b of botones) b.disabled = false;
@@ -131,7 +132,7 @@ export async function mostrar({ hoy }) {
     }, texto));
     poner(el('div', { class: 'pregunta' },
       el('div', { class: 'sello-grande' }, vistaPrevia(evitada)),
-      el('h1', { tabindex: '-1' }, '¿Cuándo le das el primer golpe?'),
+      el('h1', { tabindex: '-1' }, '¿Cuándo das el primer paso?'),
       el('p', { class: 'suave' }, evitada),
       el('div', { class: 'momentos' }, ...botones),
       volver(algoFacil)));

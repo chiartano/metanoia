@@ -1,6 +1,25 @@
 // Todos los números del juego. Cambiar un valor aquí cambia el comportamiento
 // sin tocar ningún otro archivo. Las probabilidades van en porcentaje y suman 100.
+// Lo que la etapa 1 retira de la vista (true = apagado). Nada se borra: los datos siguen
+// guardados y cambiar un valor a false vuelve a encender esa pieza.
+const APAGADO = {
+  botin: true, // También críticos y combo.
+  cofre: true,
+  tickets: true,
+  tentaciones: true,
+  titulos: true, // También los fragmentos.
+  escudos: true,
+  probabilidades: true,
+  xp: true, // XP y niveles siguen calculándose por dentro.
+  jefes: true, // Sus pasos pendientes aparecen como tareas normales.
+  hardcore: true, // Mientras esté apagado, sus interruptores no cuentan.
+};
+
+export const encendido = (pieza) => !CONFIG.apagado[pieza];
+
 export const CONFIG = {
+  apagado: APAGADO,
+
   dia: {
     hora_cambio: 4, // Lo que se hace antes de esta hora cuenta para el día anterior.
     dias_para_evitada: 2,
