@@ -268,3 +268,18 @@ Detalles:
 - Desde el minuto 5 aparecen Hecho y Avancé. Con cronómetro, Avancé no exige tiempo mínimo más allá de ese piso.
 - Tras 90 minutos sin tocar nada, el zorro pregunta «¿Sigues?». Sin respuesta en 10 minutos, la sesión se cierra como Avancé en el minuto 90. Los números están en `CONFIG.taller`.
 - La salida muestra «Día ganado», «Tarea hecha» o «Avanzaste», el tiempo sumado al total («+14 min · 41 h 34 min») y «¿Qué sigue?». Tras Avancé, lo escrito queda como próximo paso de la misma tarea; si no, se crea una tarea nueva en el mismo espacio.
+
+## Hito 4. Cierre de la noche
+
+- [x] Lo elegido en la noche es lo que trae el aviso de la mañana: «Buenos días. Lo primero: abrir la cotización de Ruiz y anotar las medidas. 5 minutos.». En el recibidor, el zorro lo pide primero («Lo primero, como quedamos anoche: …») y Entrar abre el taller con ese paso a la vista.
+- [x] Cerrar el día toma menos de un minuto: tres pantallas de toques, con la tarea de mañana ya elegida y plantillas de primer paso.
+
+Detalles:
+
+- Pantalla nueva `#noche`, sin lugar en la barra. Se abre desde el aviso de la noche («Cerremos. ¿Qué va primero mañana?») y desde «Cerrar el día» en el recibidor, a partir de la hora elegida en Ajustes (8:00 p. m. por defecto) y mientras no se haya cerrado.
+- 1 de 3, «¿Qué hiciste hoy?»: lo hecho en el taller, las tareas para marcar como terminadas con un toque y «Lo hice en la obra».
+- 2 de 3, «¿Qué quedó?»: lo pendiente y un campo para anotar algo más, con plantillas de clientes.
+- 3 de 3, «¿Qué va primero mañana?»: la tarea del negocio que más lleva esperando va elegida; el primer paso se escribe con plantillas («Abrir la cotización de … y anotar las medidas»). No acepta pasos vagos: menos de tres palabras, un «…» sin llenar o solo el nombre de la tarea.
+- Sin cierre, el aviso de la mañana trae el primer paso de la tarea del negocio más vieja.
+- Avisos por día: mañana, seguimiento y noche (tope de 3). Al cerrar, se cancela el de la noche y se reprograma el de mañana.
+- Los cierres se guardan en un almacén nuevo, `cierres` (base de datos versión 3; el respaldo pasa a formato 3 y sigue leyendo los anteriores).

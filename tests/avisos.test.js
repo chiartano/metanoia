@@ -10,7 +10,9 @@ test('el tema es secreto, largo y válido para ntfy', () => {
 });
 
 test('el personaje nombra lo primero del día, o pide anotar lo pendiente', () => {
-  assert.match(textosDelDia('Enviar cotización a: Ruiz').manana, /«Enviar cotización a: Ruiz»/);
+  assert.equal(textosDelDia('abrir la cotización de Ruiz y anotar las medidas').manana,
+    'Buenos días. Lo primero: abrir la cotización de Ruiz y anotar las medidas. 5 minutos.');
   assert.match(textosDelDia(null).manana, /pendiente del negocio/);
-  assert.match(textosDelDia(null).regreso, /No esperes al lunes/);
+  assert.equal(textosDelDia(null).noche, 'Cerremos. ¿Qué va primero mañana?');
+  assert.match(textosDelDia(null).regreso, /Te esperaba/);
 });

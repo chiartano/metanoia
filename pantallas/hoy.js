@@ -1,4 +1,4 @@
-import { programarDias } from '../datos/avisos.js';
+import { leerCierre, programarAvisos } from '../datos/cierre.js';
 import { leerCofres } from '../datos/cofre.js';
 import { todos } from '../datos/db.js';
 import { leerInventario, leerTentaciones, recogerTitulos } from '../datos/inventario.js';
@@ -8,6 +8,7 @@ import { EN_LA_OBRA } from '../reglas/rescate.js';
 import { leerPerfil } from '../datos/perfil.js';
 import { crecerPersonaje, leerPersonaje, leerSituacion } from '../datos/personaje.js';
 import { CONFIG, encendido } from '../reglas/config.js';
+import { momentoDe } from '../reglas/fecha.js';
 import { propuestasDeJefe } from '../reglas/jefes.js';
 import { estaVivo, iniciosEvitados, jefePrincipal, opcionDeJefe, opcionDeMision } from '../reglas/misiones.js';
 import { progreso, regaloDeNivel } from '../reglas/niveles.js';
@@ -51,12 +52,14 @@ function textoDeInicios(inicios) {
 }
 
 // Debajo de Entrar: cómo va el día. El rescate solo se ofrece mientras haga falta.
-function estadoDelDia({ ganado, bono, ocupado, cofre }, recargar) {
+// Desde la hora de la noche, y mientras no se haya cerrado, aparece «Cerrar el día».
+function estadoDelDia({ ganado, bono, ocupado, cofre, noche }, recargar) {
   const rescate = !ganado && !ocupado;
   return [
     ganado && !cofre && el('p', {}, 'Hoy ya es un día ganado'),
     bono && encendido('xp') && el('p', {}, `Bono de regreso: XP ×${CONFIG.multiplicadores.regreso} hoy`),
-    (cofre || rescate) && el('div', { class: 'escena-enlaces' },
+    (cofre || rescate || noche) && el('div', { class: 'escena-enlaces' },
+      noche && el('a', { href: '#noche', class: 'cerrar-dia' }, 'Cerrar el día'),
       cofre && el('a', { href: '#cofre' }, 'Abrir tu cofre'),
       rescate && el('a', { href: '#rescate' }, '¿Día malo? 2 minutos'),
       rescate && botonDeObra(recargar)),
@@ -198,9 +201,9 @@ export async function mostrar({ hoy, senal, recargar }) {
   const barra = progreso(totales(eventos).general);
   const inicios = iniciosEvitados(sesiones, hoy);
   const hayAlgo = Boolean(jefe) || misiones.length > 0;
-  // Lo que el personaje te recordará mañana temprano: lo más evitado del negocio.
-  const delNegocio = candidatas(misiones.filter((m) => m.atributo === 'negocio').map((m) => opcionDeMision(m, hoy)))[0];
-  programarDias({ primera: delNegocio?.titulo ?? (jefe?.atributo === 'negocio' ? jefe.titulo : null), ganado });
+  // Lo que trae el aviso de la mañana: lo decidido en la noche, o lo más viejo del negocio.
+  programarAvisos(hoy, { ganado, opciones: situacion.opciones }).catch(() => {});
+  const noche = !ocupado && !(await leerCierre(hoy)) && new Date() >= momentoDe(hoy, perfil.avisos.noche ?? '20:00');
 
   return el('div', { class: 'hoy' },
     el('h1', { tabindex: '-1', class: 'visualmente-oculto' }, 'Recibidor'),
@@ -212,7 +215,7 @@ export async function mostrar({ hoy, senal, recargar }) {
       ],
       personaje,
       pedido: pedido && pedidoDelPersonaje(pedido, hoy),
-      pie: estadoDelDia({ ganado, bono, ocupado, cofre: encendido('cofre') && cofres.listos.length > 0 }, recargar),
+      pie: estadoDelDia({ ganado, bono, ocupado, cofre: encendido('cofre') && cofres.listos.length > 0, noche }, recargar),
       // Entrar lleva a lo que pide el zorro, no a la búsqueda.
       destino: ocupado ? '#mazmorra'
         : pedido?.opcion ? `#mazmorra/${pedido.opcion.id}`

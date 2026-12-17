@@ -10,6 +10,7 @@ import * as formaJefe from './pantallas/forma-jefe.js';
 import * as jefe from './pantallas/jefe.js';
 import * as jefes from './pantallas/jefes.js';
 import * as mazmorra from './pantallas/mazmorra.js';
+import * as noche from './pantallas/noche.js';
 import * as personaje from './pantallas/personaje.js';
 import * as probabilidades from './pantallas/probabilidades.js';
 import * as regreso from './pantallas/regreso.js';
@@ -24,6 +25,7 @@ const PANTALLAS = {
   captura,
   ajustes,
   mazmorra,
+  noche,
   botin,
   rescate,
   regreso,

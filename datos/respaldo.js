@@ -1,10 +1,10 @@
 // Formato del archivo de respaldo. Funciones puras: no tocan la base de datos.
 import { ALMACENES, NOMBRES } from './esquema.js';
 
-export const FORMATO = 2;
+export const FORMATO = 3;
 
 // Almacenes que no existían en los respaldos de cada formato anterior.
-const NUEVOS_DESPUES_DE = { 1: ['personaje', 'evitaciones'] };
+const NUEVOS_DESPUES_DE = { 1: ['personaje', 'evitaciones', 'cierres'], 2: ['cierres'] };
 
 export function crearRespaldo(almacenes, ahora = new Date()) {
   return { app: 'metanoia', formato: FORMATO, exportado_en: ahora.toISOString(), almacenes };

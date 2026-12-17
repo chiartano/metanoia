@@ -2,6 +2,7 @@
 //
 // `catalogo` es datos/personaje.json. Aquí no hay nombres, textos ni imágenes: cambiar
 // cómo se ve el personaje es editar ese archivo.
+import { primeroDeHoy, textoDelPrimero } from './cierre.js';
 import { CONFIG } from './config.js';
 import { diasEntre, sumarDias } from './fecha.js';
 import { ATRIBUTOS, lunesDe } from './misiones.js';
@@ -219,6 +220,15 @@ export function pedidoDe(catalogo, contexto) {
   const [primero] = prioridad;
   const pendientes = conPendientes(contexto);
 
+  // Lo que se decidió anoche va primero, mientras ese espacio no se haya atendido hoy.
+  const anoche = primeroDeHoy(contexto.cierre, contexto.opciones ?? [], hoy);
+  if (anoche && !atendidoHoy(anoche.opcion.atributo)) {
+    return {
+      atributo: anoche.opcion.atributo,
+      opcion: { ...anoche.opcion, primer_paso: anoche.primer_paso },
+      texto: `Lo primero, como quedamos anoche: ${textoDelPrimero(anoche)}. 5 minutos.`,
+    };
+  }
   if (!pendientes.includes(primero) && !atendidoHoy(primero)) return proponer(catalogo, primero, hoy);
   const [elegido] = porAtencion(contexto, pendientes)
     .toSorted((a, b) => atendidoHoy(a.atributo) - atendidoHoy(b.atributo) || puesto(a.atributo) - puesto(b.atributo));

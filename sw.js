@@ -1,6 +1,6 @@
 // Guarda la app completa para abrirla sin conexión.
 // VERSION y ARCHIVOS los escribe `npm run sellar`: no los edites a mano.
-const VERSION = 'be358acef4';
+const VERSION = 'c10e72677f';
 const ARCHIVOS = [
   './',
   'index.html',
@@ -8,6 +8,7 @@ const ARCHIVOS = [
   'app.js',
   'manifest.json',
   'datos/avisos.js',
+  'datos/cierre.js',
   'datos/cofre.js',
   'datos/db.js',
   'datos/esquema.js',
@@ -135,6 +136,7 @@ const ARCHIVOS = [
   'pantallas/jefes.js',
   'pantallas/mazmorra.js',
   'pantallas/misiones.js',
+  'pantallas/noche.js',
   'pantallas/personaje.js',
   'pantallas/primer-uso.js',
   'pantallas/probabilidades.js',
@@ -150,6 +152,7 @@ const ARCHIVOS = [
   'pantallas/ui.js',
   'reglas/azar.js',
   'reglas/botin.js',
+  'reglas/cierre.js',
   'reglas/cofre.js',
   'reglas/config.js',
   'reglas/fecha.js',

@@ -22,6 +22,11 @@ function campoHora(id, texto, valor, clave) {
     }));
 }
 
+// Desde esta hora el recibidor ofrece «Cerrar el día», y llega el aviso de la noche.
+const horaDeLaNoche = (avisos) => el('div', {},
+  campoHora('aviso-noche', 'Cierre de la noche', avisos.noche ?? '20:00', 'noche'),
+  el('p', { class: 'ayuda' }, 'Mejor antes de la hora en que sueles empezar a jugar o ver videos.'));
+
 export function seccionAvisos({ avisos }, recargar) {
   const titulo = el('h2', { id: 'tus-avisos' }, 'Avisos del personaje');
   if (!avisos.tema) {
@@ -30,6 +35,7 @@ export function seccionAvisos({ avisos }, recargar) {
       el('p', { class: 'suave' },
         'Te avisa cuando se cumple el tiempo, aunque el teléfono esté bloqueado. Y cada día te escribe por la mañana '
         + 'con lo primero que toca, vuelve a preguntar si no has empezado y te busca si pasas dos días sin abrir la app.'),
+      horaDeLaNoche(avisos),
       el('button', {
         type: 'button',
         class: 'boton boton-luz',
@@ -65,6 +71,7 @@ export function seccionAvisos({ avisos }, recargar) {
     }, 'Enviar aviso de prueba'),
     campoHora('aviso-manana', 'Mensaje de la mañana', avisos.manana, 'manana'),
     campoHora('aviso-seguimiento', 'Si no has empezado, vuelve a escribir a las', avisos.seguimiento, 'seguimiento'),
+    horaDeLaNoche(avisos),
     el('p', { class: 'ayuda' },
       `Tu tema secreto en ntfy es ${avisos.tema}. Los avisos pasan por ntfy.sh y llevan el nombre de la tarea; `
       + 'nadie más los ve si no conoce ese nombre.'),

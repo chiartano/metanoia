@@ -17,7 +17,7 @@ export const crearTema = () =>
 
 export const enlaceParaSuscribirse = (tema) => `ntfy://ntfy.sh/${tema}?display=METANOIA`;
 
-const urlDeLaApp = () => new URL('#hoy', location.href).href;
+const urlDeLaApp = (ruta = '#hoy') => new URL(ruta, location.href).href;
 
 function leerEnviados() {
   try { return JSON.parse(localStorage.getItem(ENVIADOS)) ?? {}; } catch { return {}; }
@@ -31,8 +31,8 @@ function anotar(id, huella) {
 
 // `en`: Date en que debe llegar; sin ella, llega ya. `urgente` suena y vibra aunque el
 // teléfono esté en silencio de notificaciones normales.
-async function enviar(tema, id, { titulo = 'METANOIA', texto, en = null, urgente = false }) {
-  const parametros = new URLSearchParams({ title: titulo, click: urlDeLaApp(), tags: 'fox_face' });
+async function enviar(tema, id, { titulo = 'METANOIA', texto, en = null, urgente = false, ruta }) {
+  const parametros = new URLSearchParams({ title: titulo, click: urlDeLaApp(ruta), tags: 'fox_face' });
   if (en) parametros.set('delay', String(Math.floor(en.getTime() / 1000)));
   if (urgente) parametros.set('priority', '5');
   // Texto plano y parámetros en la dirección: el navegador no necesita pedir permiso antes.
@@ -111,30 +111,38 @@ function aLaHora(diasDespues, hora) {
   return fecha;
 }
 
-// Textos del personaje, en primera persona. `primera`: lo que va primero hoy, o null.
+// Textos del personaje, en primera persona. `primera`: el paso o la tarea que va primero
+// ese día (ya en minúscula y sin punto final), o null.
 export function textosDelDia(primera) {
-  const tarea = primera ? `«${primera}»` : null;
   return {
-    manana: tarea
-      ? `Buenos días. Lo primero hoy: ${tarea}. Solo 5 minutos, yo te acompaño.`
+    manana: primera
+      ? `Buenos días. Lo primero: ${primera}. 5 minutos.`
       : 'Buenos días. Antes de cualquier cosa, saquemos de tu cabeza lo pendiente del negocio. 2 minutos.',
-    seguimiento: tarea
-      ? `Sigo aquí. Hoy todavía no empezamos. ¿Le damos 5 minutos a ${tarea}?`
-      : 'Sigo aquí. Hoy todavía no empezamos. Abre la app y anota lo que te pesa: con eso ya arrancamos.',
-    regreso: 'Llevo dos días sin verte. No esperes al lunes: abre la app y haz algo de 2 minutos. Con eso ganamos el día.',
+    seguimiento: primera
+      ? `Sigo aquí. ¿Le damos 5 minutos? Lo primero: ${primera}.`
+      : 'Sigo aquí. ¿Le damos 5 minutos? Abre la app y anota lo que te pesa: con eso ya arrancamos.',
+    noche: 'Cerremos. ¿Qué va primero mañana?',
+    regreso: 'Te esperaba. Algo pequeño y ganamos el día.',
   };
 }
 
-// Se llama cada vez que se abre Hoy. Programa hoy y mañana (como máximo 2 avisos al día) y
-// deja un aviso de regreso para pasado mañana, que se corre cada vez que se abre la app.
-// `ganado`: si hoy ya es un día ganado; entonces el seguimiento de hoy se cancela.
-export const programarDias = conTema(async ({ tema, manana, seguimiento }, { primera, ganado }) => {
-  const textos = textosDelDia(primera);
+// Se llama cada vez que se abre el recibidor y al cerrar la noche. Programa hoy y mañana:
+// mañana, seguimiento y noche, como máximo 3 avisos al día. Deja un aviso de regreso para
+// pasado mañana, que se corre cada vez que se abre la app.
+// `primeraHoy` / `primeraManana`: lo que trae cada mañana (de lo decidido la noche antes).
+// `ganado`: hoy ya es un día ganado; el seguimiento de hoy se cancela.
+// `cerrado`: hoy ya se cerró la noche; su aviso se cancela.
+export const programarDias = conTema(async ({ tema, manana, seguimiento, noche = '20:00' }, { primeraHoy, primeraManana, ganado, cerrado }) => {
   for (const dias of [0, 1]) {
+    const textos = textosDelDia(dias === 0 ? primeraHoy : primeraManana);
     const fecha = fechaLocal(aLaHora(dias, '12:00'));
-    if (!(dias === 0 && ganado)) await programar(tema, `manana-${fecha}`, { texto: textos.manana, en: aLaHora(dias, manana) });
-    if (dias === 0 && ganado) await cancelar(tema, `seguimiento-${fecha}`);
+    const hoyYa = (condicion) => dias === 0 && condicion;
+    if (!hoyYa(ganado)) await programar(tema, `manana-${fecha}`, { texto: textos.manana, en: aLaHora(dias, manana) });
+    if (hoyYa(ganado)) await cancelar(tema, `seguimiento-${fecha}`);
     else await programar(tema, `seguimiento-${fecha}`, { texto: textos.seguimiento, en: aLaHora(dias, seguimiento) });
+    if (hoyYa(cerrado)) await cancelar(tema, `noche-${fecha}`);
+    else await programar(tema, `noche-${fecha}`, { texto: textos.noche, en: aLaHora(dias, noche), ruta: '#noche' });
   }
+  const textos = textosDelDia(null);
   await programar(tema, 'regreso', { titulo: 'Te espero', texto: textos.regreso, en: aLaHora(2, seguimiento) });
 });

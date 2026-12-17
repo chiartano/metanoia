@@ -51,6 +51,16 @@ body:has([data-mundo="madera"]) {
   --piedra: #b57fac;
   --niebla: #dfbddd;
 }
+/* El cierre de la noche: cálido, como una lámpara encendida. */
+body:has([data-mundo="noche"]) {
+  --noche: #2a1a10;
+  --muro: #3a2416;
+  --hoja: #4d301c;
+  --musgo: #8a5a2b;
+  --luz: #f6c98a;
+  --luz-honda: #d99a4e;
+  --niebla: #e3c9a8;
+}
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -693,3 +703,12 @@ dialog form:not(.editor) { display: flex; flex-wrap: wrap; justify-content: end;
 .sigues[hidden] { display: none; }
 .tiempo-sumado { text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
 .que-sigue { display: grid; gap: 0.5rem; margin-block: 1rem; }
+
+/* Cierre de la noche (hito 4). */
+.noche { display: grid; gap: 1.25rem; align-content: start; }
+.noche .boton { display: grid; place-content: center; text-align: center; text-decoration: none; }
+.noche-paso { margin: 0; }
+.noche-hecho, .noche-quedan { margin: 0; padding-left: 1.25rem; display: grid; gap: 0.35rem; }
+.noche-anotar, .noche-paso-form { display: grid; gap: 0.75rem; }
+.chip[aria-pressed="true"] { background: var(--luz); border-color: var(--luz); color: var(--noche); }
+.momento[aria-pressed="true"] { background: var(--luz); color: var(--noche); }

@@ -1,5 +1,7 @@
 // Guarda al personaje y las respuestas de la conversación de evitación.
 // Las reglas están en reglas/personaje.js y lo que se ve, en personaje.json.
+import { leerCierre } from './cierre.js';
+import { sumarDias } from '../reglas/fecha.js';
 import { crecer, nuevaEvitacion, personajeDe, ponerse } from '../reglas/personaje.js';
 import { calcularRacha } from '../reglas/racha.js';
 import { guardar, leer, todos } from './db.js';
@@ -57,8 +59,10 @@ export const crecerPersonaje = () => enFila(async () => {
 
 // Lo que necesitan las reglas para saber qué pedir, qué preguntar y cómo se siente.
 export async function leerSituacion(hoy) {
-  const [eventos, opciones, perfil] = await Promise.all([todos('eventos_xp'), opcionesParaEntrar(hoy), leerPerfil()]);
-  return { eventos, opciones, foco: perfil.atributos_foco, desde: perfil.iniciado_en, hoy };
+  const [eventos, opciones, perfil, cierre] = await Promise.all([
+    todos('eventos_xp'), opcionesParaEntrar(hoy), leerPerfil(), leerCierre(sumarDias(hoy, -1)),
+  ]);
+  return { eventos, opciones, foco: perfil.atributos_foco, desde: perfil.iniciado_en, hoy, cierre };
 }
 
 export const responder = (conversacion, razon, hoy) => enFila(async () => {
