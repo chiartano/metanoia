@@ -74,12 +74,42 @@ export const iniciarPartida = ({ opcion, emocion, minutos, evitacion }) => enFil
 });
 
 // `resultado`: 'hecho' o 'avance'.
-export const terminarPartida = (resultado) => enFila(async () => {
-  const ahora = new Date();
+// `ahora` es otra hora solo al cerrar una sesión olvidada: se cierra en el último toque.
+export const terminarPartida = (resultado, ahora = new Date()) => enFila(async () => {
   const sesion = await ponerAlDia(ahora);
   if (!sesion) return;
   await guardar(terminar(sesion, resultado, await contextoDe(sesion), ahora));
 });
+
+export const confirmarQueSigue = () => enFila(async () => {
+  const sesion = await buscarEnCurso();
+  if (!sesion) return null;
+  const sigue = { ...sesion, sigue_en: new Date().toISOString() };
+  await guardar({ sesiones: [sigue] });
+  return sigue;
+});
+
+// Pasar el cronómetro a cuenta atrás: desde aquí hay meta, aviso y vibración al cumplirla.
+export const cambiarLimite = (minutos) => enFila(async () => {
+  const sesion = await buscarEnCurso();
+  if (!sesion) return null;
+  const nueva = { ...sesion, minutos_plan: minutos, cronometro: false };
+  await guardar({ sesiones: [nueva] });
+  return nueva;
+});
+
+// La respuesta a «Me cuesta», para la revisión de los domingos.
+export const anotarEmocion = (emocion) => enFila(async () => {
+  const sesion = await buscarEnCurso();
+  if (sesion) await guardar({ sesiones: [{ ...sesion, emocion }] });
+});
+
+// Todo el tiempo construido, en minutos. Solo sube.
+export async function minutosTotales() {
+  return (await todos('sesiones'))
+    .filter((s) => s.fin && s.resultado && s.resultado !== 'salida_libre')
+    .reduce((total, s) => total + s.minutos, 0);
+}
 
 export const salirDePartida = () => enFila(async () => {
   const ahora = new Date();

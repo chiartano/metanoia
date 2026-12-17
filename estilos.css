@@ -681,3 +681,15 @@ dialog form:not(.editor) { display: flex; flex-wrap: wrap; justify-content: end;
 /* Libreta: cada tarea se edita al tocarla y tiene su Entrar. */
 .tus-tareas { margin-top: 2rem; }
 .tarea { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.75rem; }
+
+/* Taller con cronómetro (hito 3): el zorro trabaja contigo, el tiempo cuenta hacia arriba. */
+.taller-zorro { display: grid; justify-items: center; }
+.taller-zorro .figura { height: clamp(9rem, 30svh, 16rem); }
+.cronometro { text-align: center; color: var(--hueso); font: 600 3.5rem/1 var(--titulos); font-variant-numeric: tabular-nums; margin-block: 0.5rem; }
+.taller-enlaces { display: flex; justify-content: center; gap: 1.5rem; margin-block-start: 1rem; }
+.taller-ayuda:empty { display: none; }
+.taller-ayuda { margin-block-start: 1rem; }
+.sigues { display: grid; justify-items: center; gap: 0.5rem; margin-block: 1rem; }
+.sigues[hidden] { display: none; }
+.tiempo-sumado { text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.que-sigue { display: grid; gap: 0.5rem; margin-block: 1rem; }

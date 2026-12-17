@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { EMOCIONES, primerPaso } from '../ia/sin-ia.js';
 import { iniciosEvitados } from '../reglas/misiones.js';
-import { cobrarInicio, enCurso, estadoDe, nuevaSesion, salir, terminar } from '../reglas/partida.js';
+import { cobrarInicio, enCurso, estadoDe, nuevaSesion, salir, terminar, vigilar } from '../reglas/partida.js';
 import { calcularRacha } from '../reglas/racha.js';
 
 const HOY = '2026-12-14';
@@ -184,4 +184,45 @@ test('salir después del minuto 5 conserva lo cobrado', () => {
 test('cada emoción tiene su primer paso', () => {
   assert.equal(EMOCIONES.length, 5);
   for (const { id } of EMOCIONES) assert.match(primerPaso(id), /^[A-ZÁÉÍÓÚ].+\.$/);
+});
+
+// ---- Taller con cronómetro (hito 3) ----
+
+const cronometro = () => nuevaSesion({ id: 'c1', opcion: MISION }, ENTRADA);
+
+test('sin minutos, la sesión es de cronómetro con plan interno de 10', () => {
+  const s = cronometro();
+  assert.equal(s.cronometro, true);
+  assert.equal(s.minutos_plan, 10);
+  assert.equal(sesion().cronometro, false);
+});
+
+test('con cronómetro se puede marcar «Avancé» antes de los 10 minutos', () => {
+  const iniciada = cobrarInicio(cronometro(), contexto(), tras(5)).sesiones[0];
+  const cerrada = terminar(iniciada, 'avance', contexto(), tras(7)).sesiones[0];
+  assert.equal(cerrada.resultado, 'avance');
+  assert.equal(cerrada.minutos, 7);
+});
+
+test('con cronómetro el tiempo de más suma minutos reales', () => {
+  const iniciada = cobrarInicio(cronometro(), contexto(), tras(5)).sesiones[0];
+  const cerrada = terminar(iniciada, 'hecho', contexto(), tras(47)).sesiones[0];
+  assert.equal(cerrada.minutos, 47);
+});
+
+test('con límite, «Avancé» sigue pidiendo el tiempo cumplido', () => {
+  const iniciada = cobrarInicio(sesion(), contexto(), tras(5)).sesiones[0];
+  assert.throws(() => terminar(iniciada, 'avance', contexto(), tras(7)));
+});
+
+test('vigilar pregunta a los 90 minutos y cierra 10 después en el último momento seguro', () => {
+  const s = cronometro();
+  assert.equal(vigilar(s, tras(89)).estado, 'trabajando');
+  assert.equal(vigilar(s, tras(91)).estado, 'preguntar');
+  const olvidada = vigilar(s, tras(101));
+  assert.equal(olvidada.estado, 'olvidada');
+  assert.equal(olvidada.cierre.getTime(), tras(90).getTime());
+  const confirmada = { ...s, sigue_en: tras(91).toISOString() };
+  assert.equal(vigilar(confirmada, tras(101)).estado, 'trabajando');
+  assert.equal(vigilar(sesion(), tras(300)).estado, 'trabajando', 'con límite no se vigila');
 });

@@ -254,3 +254,17 @@ Detalles:
 - «¿Día malo? 2 minutos» y «Lo hice en la obra» se ven mientras el día no esté ganado y no haya una sesión en curso.
 - La lista de tareas y su edición pasaron a la Libreta, en «Tus tareas», cada una con su Entrar. Los pasos de las tareas grandes también están ahí.
 - Días ganados y racha se ven en la Sala, en «Tu camino».
+
+## Hito 3. Taller y salida
+
+- [x] Del aviso al reloj corriendo hay 2 toques como máximo: Entrar en el recibidor ya arranca el cronómetro (1 toque). La búsqueda al azar queda apagada con `CONFIG.apagado.ruleta`.
+- [x] El piso de 5 minutos no se puede bajar desde ningún ajuste (solo vive en `config.js`), y durante la sesión no se ve ninguna meta ni cuenta hacia él: el cronómetro cuenta hacia arriba y el reloj con límite cuenta hacia el límite elegido, sin marcar el minuto 5.
+
+Detalles:
+
+- Por defecto el taller es un cronómetro. «Ponerle un límite» (10, 25 o 50 minutos) aparece al principio y cambia a cuenta atrás, con aviso, vibración y sonido al cumplirse.
+- «Me cuesta» pregunta qué sientes (opcional) y el zorro responde con un paso. No detiene el tiempo.
+- El minuto 5 gana el día en silencio. Salir antes no gana el día: el zorro dice «Casi. Un ratito más y ganamos el día.».
+- Desde el minuto 5 aparecen Hecho y Avancé. Con cronómetro, Avancé no exige tiempo mínimo más allá de ese piso.
+- Tras 90 minutos sin tocar nada, el zorro pregunta «¿Sigues?». Sin respuesta en 10 minutos, la sesión se cierra como Avancé en el minuto 90. Los números están en `CONFIG.taller`.
+- La salida muestra «Día ganado», «Tarea hecha» o «Avanzaste», el tiempo sumado al total («+14 min · 41 h 34 min») y «¿Qué sigue?». Tras Avancé, lo escrito queda como próximo paso de la misma tarea; si no, se crea una tarea nueva en el mismo espacio.

@@ -3,14 +3,15 @@
 import { avisarFinDePartida, cancelarFinDePartida } from '../datos/avisos.js';
 import { leer } from '../datos/db.js';
 import {
-  botinPendiente, iniciarPartida, marcarBotinVisto, opcionesParaEntrar, partidaActual, posponer, salirDePartida, terminarPartida,
+  anotarEmocion, botinPendiente, cambiarLimite, confirmarQueSigue, iniciarPartida, marcarBotinVisto, opcionesParaEntrar, partidaActual, posponer, salirDePartida, terminarPartida,
 } from '../datos/partida.js';
 import { leerPerfil } from '../datos/perfil.js';
 import { encendido } from '../reglas/config.js';
-import { leerPersonaje } from '../datos/personaje.js';
+import { leerPersonaje, leerSituacion } from '../datos/personaje.js';
 import { EMOCIONES, primerPaso } from '../ia/sin-ia.js';
-import { estadoDe, finDe, msDeBusqueda, temporizadores } from '../reglas/partida.js';
-import { elegirMision } from '../reglas/seleccion.js';
+import { estadoDe, finDe, msDeBusqueda, temporizadores, vigilar } from '../reglas/partida.js';
+import { pedidoDe } from '../reglas/personaje.js';
+import { candidatas, elegirMision } from '../reglas/seleccion.js';
 import { arcoDelAzar } from './arco.js';
 import { grupoOpciones } from './campos.js';
 import { dice, figura } from './figura.js';
@@ -37,21 +38,31 @@ export async function mostrar({ id, hoy, senal }) {
     raiz.querySelector('h1')?.focus();
   };
 
+  let detenerTaller = () => {};
   const sesion = await partidaActual();
   if (await botinPendiente()) {
     location.replace('#botin');
     return raiz;
   }
+  const [opciones, { atributos_foco: foco, hardcore }, dia, vista] = await Promise.all([
+    opcionesParaEntrar(hoy), leerPerfil(), leer('dias', hoy), leerPersonaje(),
+  ]);
+  const retrato = await figura(vista, 'concentrado', { busto: true, gesto: 'respirar-hondo' });
   if (sesion) {
     trabajar(sesion);
     return raiz;
   }
-
-  const [opciones, { atributos_foco: foco, hardcore }, dia, vista] = await Promise.all([
-    opcionesParaEntrar(hoy), leerPerfil(), leer('dias', hoy), leerPersonaje(),
-  ]);
   const directa = opciones.find((o) => o.id === id);
-  if (opciones.length === 0) {
+  if (opciones.length > 0 && !encendido('ruleta')) {
+    // Sin búsqueda: lo que se pidió, o lo primero del orden del día. Entrar ya es empezar.
+    const elegida = directa ?? pedidoDe(vista.catalogo, await leerSituacion(hoy))?.opcion ?? candidatas(opciones, foco)[0];
+    try {
+      trabajar(await iniciarPartida({ opcion: elegida }));
+    } catch {
+      noSeGuardo();
+      location.replace('#hoy');
+    }
+  } else if (opciones.length === 0) {
     poner('luz',
       el('h1', { tabindex: '-1' }, 'No hay nada pendiente'),
       el('p', { class: 'suave' }, 'Escribe algo que quieras empezar y vuelve a entrar.'),
@@ -164,12 +175,21 @@ export async function mostrar({ id, hoy, senal }) {
   // ---- Trabajar ----
 
   function trabajar(partida) {
-    const reloj = dibujarReloj(estadoDe(partida, new Date()));
+    // «Ponerle un límite» vuelve a dibujar el taller: el de antes deja de latir.
+    detenerTaller();
+    const propio = new AbortController();
+    detenerTaller = () => propio.abort();
+    const vivo = AbortSignal.any([senal, propio.signal]);
+    const conMeta = !partida.cronometro;
+    const reloj = conMeta && dibujarReloj(estadoDe(partida, new Date()));
+    const cifras = el('p', { class: 'cronometro', role: 'timer' });
     const acciones = el('div', { class: 'acciones' });
+    const ayuda = el('div', { class: 'taller-ayuda' });
+    const pregunta = el('div', { class: 'sigues', hidden: true });
     let faseMostrada;
 
     const cerrar = (trabajo) => async () => {
-      const botones = acciones.querySelectorAll('button');
+      const botones = raiz.querySelectorAll('.acciones button, .sigues button');
       for (const b of botones) b.disabled = true;
       try {
         await trabajo();
@@ -178,33 +198,42 @@ export async function mostrar({ id, hoy, senal }) {
         noSeGuardo();
       }
     };
-    const terminar = (resultado) => cerrar(async () => {
-      await terminarPartida(resultado);
+    const terminar = (resultado, cuando) => cerrar(async () => {
+      await terminarPartida(resultado, cuando);
       cancelarFinDePartida(partida);
       location.replace('#botin');
     });
     const salir = cerrar(async () => {
       const cerrada = await salirDePartida();
       cancelarFinDePartida(partida);
-      if (cerrada?.resultado === 'salida_libre') avisar('Saliste a tiempo. Vuelve cuando quieras.');
+      // El minuto 5 no se anuncia: al salir antes, el zorro lo dice sin números.
+      if (cerrada?.resultado === 'salida_libre') avisar('Casi. Un ratito más y ganamos el día.', { duracion: 6000 });
       if (cerrada?.resultado === 'abandono') avisar('Tu inicio y tu día siguen contigo.', { duracion: 6000 });
       location.hash = '#hoy';
     });
     const boton = (texto, clase, onclick) => el('button', { type: 'button', class: clase, onclick }, texto);
 
-    const ACCIONES = {
-      libre: () => [boton('Salir sin costo', 'boton', salir)],
+    // Con cronómetro: Hecho o Avancé desde el minuto 5, sin meta. Con límite: como antes.
+    const ACCIONES = conMeta ? {
+      libre: () => [boton('Salir', 'boton', salir)],
       dentro: () => [
         boton('Ya la terminé', 'boton boton-luz', terminar('hecho')),
         boton(partida.en_juego
           ? `Salir y perder ${textoDePremio(partida.en_juego).join(' ')} y el combo`
-          : 'Salir y conservar lo ganado', 'enlace', salir),
+          : 'Salir', 'enlace', salir),
       ],
       cumplida: () => [
         boton('Hecho', 'boton boton-luz boton-grande', terminar('hecho')),
         boton('Avancé, falta terminar', 'boton', terminar('avance')),
       ],
+    } : {
+      libre: () => [boton('Salir', 'enlace', salir)],
+      dentro: () => [
+        boton('Hecho', 'boton boton-luz boton-grande', terminar('hecho')),
+        boton('Avancé, falta terminar', 'boton', terminar('avance')),
+      ],
     };
+    ACCIONES.cumplida ??= ACCIONES.dentro;
 
     async function cobrar() {
       try {
@@ -220,42 +249,108 @@ export async function mostrar({ id, hoy, senal }) {
       }
     }
 
+    // «Me cuesta»: la emoción es opcional y no detiene el reloj.
+    function meCuesta() {
+      ayuda.replaceChildren(
+        el('p', {}, '¿Qué sientes?'),
+        el('div', { class: 'momentos' }, ...EMOCIONES.map((e) => el('button', {
+          type: 'button',
+          class: 'momento',
+          onclick: async () => {
+            anotarEmocion(e.id).catch(() => {});
+            ayuda.replaceChildren(dice(await figura(vista, 'concentrado', { busto: true }), e.paso));
+          },
+        }, e.texto))));
+    }
+
+    // Un límite de tiempo, solo si hace falta. Se elige al principio.
+    function ponerLimite() {
+      const { opciones: minutos } = temporizadores();
+      ayuda.replaceChildren(el('p', {}, '¿Cuánto tiempo?'), el('div', { class: 'momentos' }, ...minutos.map((m) => el('button', {
+        type: 'button',
+        class: 'momento',
+        onclick: async () => {
+          try {
+            partida = await cambiarLimite(m);
+            trabajar(partida);
+          } catch {
+            noSeGuardo();
+          }
+        },
+      }, `${m} minutos`))));
+    }
+
+    const textoDeMinutos = (ms) => {
+      const s = Math.floor(ms / 1000);
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    };
+
     function latir() {
-      const estado = estadoDe(partida, new Date());
-      reloj.poner(estado);
+      const ahora = new Date();
+      const estado = estadoDe(partida, ahora);
+      if (conMeta) reloj.poner(estado);
+      else cifras.textContent = textoDeMinutos(estado.pasado + estado.extra);
+      const vigilancia = vigilar(partida, ahora);
+      pregunta.hidden = vigilancia.estado !== 'preguntar';
+      if (vigilancia.estado === 'olvidada') {
+        clearInterval(intervalo);
+        // Se cierra en el último momento en que se supo que seguía.
+        if (partida.resultado === null) salir();
+        else terminar('avance', vigilancia.cierre)();
+        return;
+      }
       if (estado.fase === faseMostrada) return;
       const primera = faseMostrada === undefined;
+      const antes = faseMostrada;
       faseMostrada = estado.fase;
       acciones.replaceChildren(...ACCIONES[estado.fase]());
       if (primera) return;
-      vibrar(estado.fase === 'cumplida' ? [300, 150, 300, 150, 600] : [80, 60, 160]);
-      sonar();
-      if (partida.resultado === null) cobrar();
-      else anunciar('Tiempo cumplido. Puedes seguir: el tiempo de más también cuenta.');
+      if (partida.resultado === null) cobrar(); // El minuto 5 gana el día en silencio.
+      if (conMeta && antes !== 'libre' && estado.fase === 'cumplida') {
+        vibrar([300, 150, 300, 150, 600]);
+        sonar();
+        anunciar('Tiempo cumplido. Puedes seguir: el tiempo de más también cuenta.');
+      }
     }
+
+    pregunta.append(
+      el('p', {}, '¿Sigues?'),
+      boton('Sigo', 'boton boton-luz', cerrar(async () => {
+        partida = (await confirmarQueSigue()) ?? partida;
+        pregunta.hidden = true;
+        for (const b of pregunta.querySelectorAll('button')) b.disabled = false;
+      })));
+
+    const enlaces = el('div', { class: 'taller-enlaces' },
+      el('button', { type: 'button', class: 'enlace', onclick: meCuesta }, 'Me cuesta'),
+      !conMeta && estadoDe(partida, new Date()).fase === 'libre'
+        && el('button', { type: 'button', class: 'enlace', onclick: ponerLimite }, 'Ponerle un límite'));
 
     poner('madera',
       el('div', { class: 'elegida' },
         el('h1', { tabindex: '-1' }, partida.tarea.titulo),
-        el('p', { class: 'suave' }, partida.tarea.primer_paso
-          ? `Primer paso: ${partida.tarea.primer_paso}`
-          : primerPaso(partida.emocion))),
-      reloj.nodo,
+        partida.tarea.primer_paso && el('p', { class: 'suave' }, `Primer paso: ${partida.tarea.primer_paso}`),
+        !partida.tarea.primer_paso && partida.emocion && el('p', { class: 'suave' }, primerPaso(partida.emocion))),
+      conMeta ? reloj.nodo : el('div', { class: 'taller-zorro' }, retrato),
+      !conMeta && cifras,
+      pregunta,
       acciones,
-      el('p', { class: 'ayuda' }, 'La pantalla se queda encendida mientras juegas.'));
+      enlaces,
+      ayuda);
+    let intervalo;
     latir();
-    mantenerEncendida(senal);
-    // Si bloqueas el teléfono o cierras la app, el aviso llega igual (Ajustes, Avisos).
-    if (estadoDe(partida, new Date()).fase !== 'cumplida') avisarFinDePartida(partida, finDe(partida));
+    mantenerEncendida(vivo);
+    // Con límite, el aviso de fin llega aunque bloquees el teléfono. El cronómetro no tiene fin.
+    if (conMeta && estadoDe(partida, new Date()).fase !== 'cumplida') avisarFinDePartida(partida, finDe(partida));
 
     // El tiempo se calcula desde la hora de entrada: el intervalo solo refresca la pantalla.
-    let intervalo = setInterval(latir, 1000);
+    intervalo = setInterval(latir, 1000);
     document.addEventListener('visibilitychange', () => {
       clearInterval(intervalo);
       if (document.visibilityState !== 'visible') return;
       latir();
       intervalo = setInterval(latir, 1000);
-    }, { signal: senal });
-    senal.addEventListener('abort', () => clearInterval(intervalo));
+    }, { signal: vivo });
+    vivo.addEventListener('abort', () => clearInterval(intervalo));
   }
 }

@@ -31,7 +31,8 @@ function fotografia() {
   const entrada = new Date(2026, 11, 14, 15);
   const sesion = partida.nuevaSesion({ id: 's', opcion: opciones[0] }, entrada);
   return JSON.stringify([
-    partida.msDeBusqueda(), sesion.minutos_plan,
+    partida.msDeBusqueda(), sesion.minutos_plan, partida.temporizadores(),
+    hasta(30).map((m) => partida.vigilar(sesion, new Date(entrada.getTime() + m * 5 * 60_000)).estado),
     hasta(30).map((m) => partida.estadoDe(sesion, new Date(entrada.getTime() + m * 60_000)).fase),
     hasta(24).map((h) => fechaDeJuego(new Date(2026, 11, 14, h))),
     hasta(24).map((hora) => xp.baseInicio({ numeroInicio: 1, hora })),

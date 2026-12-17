@@ -2,19 +2,21 @@
 // guardado: cerrar la app a mitad de la animación no pierde nada.
 import { leer } from '../datos/db.js';
 import { recogerTitulos } from '../datos/inventario.js';
-import { botinPendiente, marcarBotinVisto, partidaActual } from '../datos/partida.js';
+import { cambiarMision, guardarMisiones } from '../datos/misiones.js';
+import { botinPendiente, marcarBotinVisto, minutosTotales, partidaActual } from '../datos/partida.js';
 import { crecerPersonaje } from '../datos/personaje.js';
 import { CONFIG, encendido } from '../reglas/config.js';
 import { comboDe } from '../reglas/partida.js';
 import { multiplicadorCombo } from '../reglas/xp.js';
 import { arcoDelAzar } from './arco.js';
+import { campoTexto } from './campos.js';
 import { cuenta, novedades, textosDelPersonaje } from './cuenta.js';
 import { figura } from './figura.js';
 import { enDecimal } from './formato.js';
 import { tablaDelBotin, textoDePremio } from './probabilidades.js';
 import { sello } from './sello.js';
 import { enlaceDeVictoria } from './testigo.js';
-import { anunciar, cambiarMundo, el, sinMovimiento, vibrar } from './ui.js';
+import { anunciar, avisar, cambiarMundo, el, sinMovimiento, vibrar } from './ui.js';
 
 export const titulo = 'Salida';
 
@@ -35,22 +37,68 @@ function encabezado({ momento, jefe, dia_ganado, dias_ganados }, sesion) {
 }
 
 // Sin botín: se dice qué pasó, el personaje celebra y se vuelve al recibidor.
-async function salida(sesion, recompensas, enCurso) {
+// «41 h 34 min», o «34 min» mientras no llegue a una hora.
+export function textoDeTotal(minutos) {
+  const horas = Math.floor(minutos / 60);
+  return horas ? `${horas} h ${minutos % 60} min` : `${minutos} min`;
+}
+
+// «¿Qué sigue?»: tras «Avancé», es el próximo paso de esa misma tarea; si no, una tarea nueva.
+function queSigue(sesion, hoy) {
+  const sigueLaMisma = sesion.resultado === 'avance' && sesion.mision_id;
+  const zona = el('div', { class: 'que-sigue' });
+  const abrir = el('button', {
+    type: 'button',
+    class: 'boton',
+    onclick: () => {
+      const campo = campoTexto(sigueLaMisma ? 'Lo próximo en esta tarea' : '¿Qué sigue?', {
+        obligatorio: true, enterkeyhint: 'done',
+        placeholder: sigueLaMisma ? 'Ej.: llamar al proveedor' : 'Ej.: mandar la cotización',
+      });
+      const form = el('form', {
+        onsubmit: async (e) => {
+          e.preventDefault();
+          const texto = campo.leer();
+          if (!texto) return;
+          const enviar = form.querySelector('button');
+          enviar.disabled = true;
+          try {
+            if (sigueLaMisma) await cambiarMision(sesion.mision_id, { primer_paso: texto });
+            else await guardarMisiones([{ titulo: texto, atributo: sesion.tarea.atributo, dificultad: 'facil' }], hoy);
+            zona.replaceChildren(el('p', { class: 'suave' }, `Anotado: ${texto}.`));
+          } catch {
+            enviar.disabled = false;
+            avisar('No se pudo guardar. Inténtalo de nuevo.');
+          }
+        },
+      }, campo.nodo, el('button', { type: 'submit', class: 'boton' }, 'Guardar'));
+      zona.replaceChildren(form);
+      campo.entrada.focus();
+    },
+  }, '¿Qué sigue?');
+  zona.append(abrir);
+  return zona;
+}
+
+async function salida(sesion, recompensas, enCurso, hoy) {
   await marcarBotinVisto(sesion.id).catch(() => {});
   if (enCurso) {
     location.replace('#mazmorra');
     return el('div');
   }
-  const vista = await crecerPersonaje();
-  const gano = recompensas.some((r) => r.dia_ganado);
+  const [vista, total] = await Promise.all([crecerPersonaje(), minutosTotales().catch(() => null)]);
+  // El día se ganó en silencio en el minuto 5: aquí se celebra, aunque ya se haya visto.
+  const gano = sesion.recompensas.some((r) => r.dia_ganado);
   const nombre = gano ? 'Día ganado' : sesion.resultado === 'hecho' ? 'Tarea hecha' : 'Avanzaste';
   const reemplazar = (e) => { e.preventDefault(); location.replace(e.currentTarget.hash); };
   const raiz = el('div', { class: 'botin' },
     el('h1', { tabindex: '-1' }, nombre),
     el('p', { class: 'suave' }, sesion.tarea.titulo),
+    total !== null && el('p', { class: 'tiempo-sumado' }, `+${sesion.minutos} min · ${textoDeTotal(total)}`),
     el('div', { class: 'salida-figura' }, await figura(vista, 'contento', {})),
     el('div', { class: 'cobro' },
       ...textosDelPersonaje(vista.novedades).map((texto) => el('p', {}, `${texto}.`)),
+      queSigue(sesion, hoy),
       el('a', { class: 'boton boton-luz boton-grande', href: '#hoy', onclick: reemplazar }, 'Volver al recibidor'),
       el('a', { class: 'enlace', href: '#mazmorra', onclick: reemplazar }, 'Empezar otra tarea')));
   cambiarMundo(raiz, 'luz');
@@ -67,7 +115,7 @@ export async function mostrar({ hoy, senal }) {
   }
   const { sesion, recompensas } = pendiente;
   const enCurso = await partidaActual();
-  if (!encendido('botin')) return salida(sesion, recompensas, enCurso);
+  if (!encendido('botin')) return salida(sesion, recompensas, enCurso, hoy);
   const deHitos = await recogerTitulos().catch(() => []); // Si falla, se anuncian después en Hoy.
   const derrotado = sesion.jefe_id && await leer('jefes', sesion.jefe_id);
   const vista = await crecerPersonaje();

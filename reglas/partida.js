@@ -24,7 +24,8 @@ export const temporizadores = () => ({
 });
 
 // `tarea` es una copia: editar o archivar la misión a mitad de partida no cambia lo que paga.
-export const nuevaSesion = ({ id, opcion, emocion, minutos = CONFIG.mazmorra.minutos_por_defecto }, ahora) => ({
+// Sin `minutos`, la sesión es de cronómetro: cuenta hacia arriba y no tiene meta a la vista.
+export const nuevaSesion = ({ id, opcion, emocion = null, minutos = null }, ahora) => ({
   id,
   mision_id: opcion.esGolpe ? null : opcion.id,
   golpe_id: opcion.esGolpe ? opcion.id : null,
@@ -41,7 +42,9 @@ export const nuevaSesion = ({ id, opcion, emocion, minutos = CONFIG.mazmorra.min
   fecha: fechaDeJuego(ahora),
   inicio: ahora.toISOString(),
   fin: null,
-  minutos_plan: minutos,
+  cronometro: minutos === null,
+  minutos_plan: minutos ?? CONFIG.taller.minutos_base,
+  sigue_en: null, // Última vez que confirmó que sigue trabajando.
   minutos: 0,
   resultado: null,
   evitada: esEvitada(opcion),
@@ -70,6 +73,18 @@ const minutosDe = (sesion, ahora) => {
   const { pasado, extra } = estadoDe(sesion, ahora);
   return Math.floor((pasado + extra) / MS_POR_MINUTO);
 };
+
+// Con cronómetro, tras un buen rato sin tocar nada se pregunta si sigue. Devuelve
+// 'trabajando', 'preguntar' o 'olvidada' (ya pasó la espera: se cierra en `cierre`).
+export function vigilar(sesion, ahora) {
+  const { preguntar_si_sigue, espera_respuesta } = CONFIG.taller;
+  if (!sesion.cronometro || !enCurso(sesion)) return { estado: 'trabajando' };
+  const desde = Date.parse(sesion.sigue_en ?? sesion.inicio);
+  const pregunta = desde + preguntar_si_sigue * MS_POR_MINUTO;
+  if (ahora < pregunta) return { estado: 'trabajando' };
+  if (ahora < pregunta + espera_respuesta * MS_POR_MINUTO) return { estado: 'preguntar' };
+  return { estado: 'olvidada', cierre: new Date(pregunta) };
+}
 
 // Cuándo se cumple el plan, para avisar aunque la app esté cerrada.
 export const finDe = (sesion) => new Date(Date.parse(sesion.inicio) + sesion.minutos_plan * MS_POR_MINUTO);
@@ -182,7 +197,7 @@ export function terminar(sesion, resultado, contexto, ahora) {
   if (sesion.resultado !== 'inicio' || !enCurso(sesion)) throw new Error('Esta partida no se puede terminar.');
   const cumplida = estadoDe(sesion, ahora).fase === 'cumplida';
   const hecho = resultado === 'hecho';
-  if (!hecho && !cumplida) throw new Error('Para marcar «Avancé» hay que cumplir el tiempo.');
+  if (!hecho && !cumplida && !sesion.cronometro) throw new Error('Para marcar «Avancé» hay que cumplir el tiempo.');
 
   const { tarea, fecha } = sesion;
   const acciones = [];

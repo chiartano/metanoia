@@ -12,6 +12,7 @@ const APAGADO = {
   probabilidades: true,
   xp: true, // XP y niveles siguen calculándose por dentro.
   jefes: true, // Sus pasos pendientes aparecen como tareas normales.
+  ruleta: true, // Se entra a lo que pide el orden del día.
   hardcore: true, // Mientras esté apagado, sus interruptores no cuentan.
   regreso: true, // Pantallas aparte al volver; ahora se vuelve por la misma puerta.
 };
@@ -41,6 +42,13 @@ export const CONFIG = {
     segundos_busqueda: 3,
     minutos_libres: 5, // Salir antes no cuenta; al cumplirlos se gana el día.
     minutos_por_defecto: 25, // Debe ser uno de los tiempos de xp.sesion.
+  },
+
+  // El taller con cronómetro: cuenta hacia arriba, sin meta a la vista.
+  taller: {
+    minutos_base: 10, // Por dentro, un cronómetro paga la sesión como la de 10 minutos al pasarlos.
+    preguntar_si_sigue: 90, // Minutos sin tocar nada antes de preguntar «¿Sigues?».
+    espera_respuesta: 10, // Sin respuesta, la sesión se cierra en el último toque.
   },
 
   tickets: {
