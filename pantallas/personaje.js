@@ -6,6 +6,7 @@ import { leerPerfil } from '../datos/perfil.js';
 import { cambiarColor, cambiarPuesto, crecerPersonaje } from '../datos/personaje.js';
 import { RAZONES } from '../ia/sin-ia.js';
 import { CONFIG, encendido } from '../reglas/config.js';
+import { calcularRacha } from '../reglas/racha.js';
 import { diasEvitado } from '../reglas/jefes.js';
 import { ATRIBUTOS, iniciosPorSemana } from '../reglas/misiones.js';
 import { progreso } from '../reglas/niveles.js';
@@ -21,6 +22,8 @@ import { sello } from './sello.js';
 import { avisar, el, svg } from './ui.js';
 
 export const titulo = 'Sala';
+
+const marcador = (valor, texto) => el('div', {}, el('dt', {}, texto), el('dd', {}, String(valor)));
 
 const SEMANAS = 8;
 
@@ -233,6 +236,7 @@ export async function mostrar({ hoy }) {
     leerPerfil(), todos('eventos_xp'), todos('sesiones'), todos('jefes'), leerInventario(), leerMedidas(),
     todos('evitaciones'), crecerPersonaje(),
   ]);
+  const camino = calcularRacha(await todos('dias'));
   for (const texto of textosDelPersonaje(vista.novedades)) avisar(`${texto}.`);
   const cuarto = await suCuarto(vista, totales(eventos).atributos, vista.novedades.map((n) => n.detalle?.id).filter(Boolean));
   const { atributos } = totales(eventos);
@@ -254,6 +258,8 @@ export async function mostrar({ hoy }) {
     encendido('xp') && el('p', { class: 'suave' }, `Nivel ${medidas.nivel}`),
     hardcoreActivo(perfil.hardcore) && el('p', { class: 'insignia' }, 'Modo Hardcore'),
     el('div', { class: 'pila' },
+      seccion('p-camino', 'Tu camino', el('dl', { class: 'marcadores' },
+        marcador(camino.dias_ganados, 'Días ganados'), marcador(camino.racha, 'Racha'))),
       seccion('p-cambio', 'Antes y después', ...await antesYDespues(vista, cuarto.cambiarColor)),
       seccion('p-cuarto', 'Su cuarto', ...cuarto.nodos),
       seccion('p-razones', 'Por qué evito', ...tablaDeRazones(porQueEvito(evitaciones, hoy))),

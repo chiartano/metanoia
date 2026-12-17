@@ -1,11 +1,14 @@
 // Captura en una sola pantalla: se escribe, se ve cómo queda y se guarda.
 // Corregir es opcional: basta tocar una misión.
-import { guardarMisiones } from '../datos/misiones.js';
+import { todos } from '../datos/db.js';
+import { guardarMisiones, misionesPendientes } from '../datos/misiones.js';
 import { leerPerfil } from '../datos/perfil.js';
 import { textoAMisiones } from '../ia/sin-ia.js';
+import { estaVivo, opcionDeJefe, opcionDeMision } from '../reglas/misiones.js';
 import { conPlantilla, PLANTILLAS } from '../reglas/plantillas.js';
 import { iconoAtributo, NOMBRE_ATRIBUTO, NOMBRE_DIFICULTAD } from './campos.js';
-import { abrirEditor } from './editor.js';
+import { abrirEditor, editarMision } from './editor.js';
+import { describir } from './misiones.js';
 import { avisar, el } from './ui.js';
 
 export const titulo = 'Libreta';
@@ -16,8 +19,8 @@ let correcciones = new Map(); // Título escrito: misión corregida.
 
 const cuantas = (n) => (n === 1 ? '1 tarea' : `${n} tareas`);
 
-export async function mostrar({ id, hoy }) {
-  const { atributos_foco } = await leerPerfil();
+export async function mostrar({ id, hoy, recargar }) {
+  const [{ atributos_foco }, pendientes, jefes] = await Promise.all([leerPerfil(), misionesPendientes(), todos('jefes')]);
 
   const misiones = () => textoAMisiones(texto, id ?? atributos_foco[0])
     .map(conPlantilla)
@@ -83,6 +86,20 @@ export async function mostrar({ id, hoy }) {
         type: 'button', class: 'chip', onclick: () => agregar(p.titulo),
       }, p.titulo))))));
 
+  // Todo lo anotado vive aquí, no en el recibidor: allá solo se ve una cosa a la vez.
+  const pasos = jefes.filter(estaVivo).map((j) => opcionDeJefe(j, hoy)).filter(Boolean);
+  const fila = (opcion, alTocar) => el('li', { class: 'tarea' },
+    el('button', { type: 'button', class: 'fila', onclick: alTocar },
+      iconoAtributo(opcion.atributo),
+      el('span', { class: 'fila-texto' }, el('span', {}, opcion.titulo), el('span', { class: 'ayuda' }, describir(opcion)))),
+    el('a', { class: 'enlace', href: `#mazmorra/${opcion.id}` }, 'Entrar'));
+  const anotadas = pendientes.length + pasos.length > 0 && el('details', { class: 'todas tus-tareas' },
+    el('summary', {}, `Tus tareas (${pendientes.length + pasos.length})`),
+    el('ul', { class: 'lista' },
+      ...pendientes.toSorted((a, b) => a.creada.localeCompare(b.creada))
+        .map((m) => fila(opcionDeMision(m, hoy), () => editarMision(m, recargar))),
+      ...pasos.map((o) => fila(o, () => { location.hash = `#mazmorra/${o.id}`; }))));
+
   return el('form', {
     class: 'captura',
     onsubmit: async (e) => {
@@ -111,5 +128,6 @@ export async function mostrar({ id, hoy }) {
   guardar,
   ayuda,
   lista,
-  plantillas);
+  plantillas,
+  anotadas);
 }

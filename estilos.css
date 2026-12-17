@@ -674,3 +674,10 @@ dialog form:not(.editor) { display: flex; flex-wrap: wrap; justify-content: end;
 .sala-ajustes { justify-self: end; display: block; text-align: right; margin-bottom: 0.5rem; }
 .salida-figura { display: grid; justify-items: center; margin-block: 1.5rem; }
 .salida-figura .figura { height: 16rem; }
+
+/* Recibidor: la racha es el único número, pequeña. */
+.escena .racha { justify-self: center; margin-top: 0.75rem; color: var(--niebla); font-size: 0.9375rem; }
+.escena-pie .obra { min-height: 2.75rem; padding: 0; color: var(--niebla); }
+/* Libreta: cada tarea se edita al tocarla y tiene su Entrar. */
+.tus-tareas { margin-top: 2rem; }
+.tarea { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.75rem; }

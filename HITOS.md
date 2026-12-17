@@ -241,3 +241,16 @@ Detalles:
 - Con los jefes apagados, el paso pendiente de cada uno aparece como una tarea más, y el zorro lo pide como «el siguiente paso de…».
 - Sin botín, el minuto 5 ya no saca del taller. Al terminar hay una salida sencilla: «Día ganado», «Tarea hecha» o «Avanzaste». La salida completa llega en el hito 3.
 - Los nombres internos (rutas, archivos y datos) siguen siendo los de antes, para no tocar el motor.
+
+## Hito 2. Recibidor
+
+- [x] Lo primero que se ve es el zorro y el primer paso. El único número es la racha, pequeña arriba.
+- [x] Volver tras días de ausencia no pasa por pantallas especiales: el zorro dice «Te esperaba» y pide lo mismo de siempre. Regreso y conversación quedan apagados con `CONFIG.apagado.regreso`.
+- [x] «Lo hice en la obra» gana el día sin temporizador. Se guarda como un rescate con `origen: 'obra'`, atributo Negocio.
+
+Detalles:
+
+- Entrar lleva directo a lo que pide el zorro, sin pasar por la búsqueda.
+- «¿Día malo? 2 minutos» y «Lo hice en la obra» se ven mientras el día no esté ganado y no haya una sesión en curso.
+- La lista de tareas y su edición pasaron a la Libreta, en «Tus tareas», cada una con su Entrar. Los pasos de las tareas grandes también están ahí.
+- Días ganados y racha se ven en la Sala, en «Tu camino».

@@ -13,6 +13,7 @@ const APAGADO = {
   xp: true, // XP y niveles siguen calculándose por dentro.
   jefes: true, // Sus pasos pendientes aparecen como tareas normales.
   hardcore: true, // Mientras esté apagado, sus interruptores no cuentan.
+  regreso: true, // Pantallas aparte al volver; ahora se vuelve por la misma puerta.
 };
 
 export const encendido = (pieza) => !CONFIG.apagado[pieza];

@@ -7,6 +7,9 @@ import { calcularRacha, ganarDia, regresoActivo } from './racha.js';
 import { candidatas } from './seleccion.js';
 import { baseRescate, calcularXp, previaDelDia } from './xp.js';
 
+// Trabajo hecho lejos del celular: medir, instalar, visitar una obra. Gana el día sin temporizador.
+export const EN_LA_OBRA = { id: 'obra', titulo: 'Lo hice en la obra', atributo: 'negocio' };
+
 const FIJOS = [
   { id: 'escritorio', titulo: 'Ordena tu escritorio', atributo: 'calma' },
   { id: 'mensaje', titulo: 'Responde un mensaje pendiente', atributo: 'vinculos' },
@@ -27,7 +30,7 @@ export function rescates(opciones, foco = []) {
 
 // `contexto`: { eventos, dias, hardcore }. Devuelve los cambios por almacén y lo que se
 // muestra. El id fijo del evento impide cobrar dos rescates el mismo día.
-export function rescatar({ atributo }, { eventos, dias, hardcore }, ahora) {
+export function rescatar({ id: origen, atributo }, { eventos, dias, hardcore }, ahora) {
   const fecha = fechaDeJuego(ahora);
   const dia = ganarDia(dias, fecha, { rachaCero: hardcore?.racha_cero, rescate: true });
   if (!dia.logro.dia_ganado) throw new Error('Este día ya está ganado.');
@@ -37,6 +40,7 @@ export function rescatar({ atributo }, { eventos, dias, hardcore }, ahora) {
     id,
     fecha,
     tipo: 'rescate',
+    origen: origen ?? null, // Cuál rescate fue; «obra» es trabajo hecho lejos del celular.
     atributo,
     ...calcularXp({
       base: baseRescate(),
