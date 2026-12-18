@@ -48,7 +48,9 @@ export const todosLosDetalles = (catalogo) => [
 // Pone al día nivel, etapa y detalles. Nada baja, aunque después cambien la curva de
 // niveles o el catálogo: se guarda lo más alto que alcanzó.
 // `medidas`: { jefes: [atributo de cada jefe derrotado], dias_ganados }.
-export function crecer(personaje, eventos, catalogo, { jefes = [], dias_ganados = 0 } = {}) {
+// `porNivel` false: los accesorios ya no llegan por nivel ni por días, sino por la tirada
+// de cada sesión (reglas/piezas.js). Los gestos siguen llegando por nivel.
+export function crecer(personaje, eventos, catalogo, { jefes = [], dias_ganados = 0, porNivel = true } = {}) {
   const xp = totales(eventos).atributos;
   const novedades = [];
   const atributos = {};
@@ -66,7 +68,7 @@ export function crecer(personaje, eventos, catalogo, { jefes = [], dias_ganados 
     const cumple = atributo === 'constancia'
       ? detalle.dias <= dias_ganados
       : detalle.nivel <= atributos[atributo].nivel && (detalle.requiere !== 'jefe' || jefes.includes(atributo));
-    if (!cumple || detalles.includes(detalle.id)) continue;
+    if (!cumple || detalles.includes(detalle.id) || (!porNivel && detalle.tipo === 'accesorio')) continue;
     detalles.push(detalle.id);
     novedades.push({ tipo: 'detalle', atributo, detalle });
   }

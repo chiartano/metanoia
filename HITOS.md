@@ -327,3 +327,15 @@ Detalles:
 - En el taller no está la barra de navegación.
 - El primer paso sale de la tarea cuando no tiene uno: «Anotar…» da «Abre donde los llevas y anota solo el primero.» (`pasoParaTarea` en `ia/sin-ia.js`). La frase genérica de la emoción ya no reemplaza al primer paso.
 - Encabezado centrado, el «+» de la barra con más contraste y el fondo de la página del mismo color que la pantalla.
+
+## Hito 7. Cuarto y sala
+
+- [x] Cada día ganado cambia el cuarto, y lo que aparece no es predecible: cada sesión que contó (y cada día ganado sin sesión, como «Lo hice en la obra») tira un accesorio al azar entre los que faltan (`reglas/piezas.js`). La primera pieza del día sale del cuarto. Con la XP apagada, los accesorios ya no llegan por nivel ni por días.
+- [x] La revisión de los domingos muestra los días ganados de la semana, lo que avanzó del negocio (sesiones, minutos y tareas terminadas) y las razones de evitación más repetidas (`#revision`, `reglas/revision.js`). Los domingos aparece en el recibidor; siempre está en la Sala.
+
+Detalles:
+
+- Las tiradas empiezan desde la primera vez que se abre esta versión: las sesiones de antes no tiran. Lo que salió queda en `personaje.piezas`.
+- La Sala muestra días ganados, días seguidos y tiempo construido, y «Tu repisa»: la planta de cada sesión, del tamaño que alcanzó. Las de 30 minutos o más florecen.
+- La salida dice «Tu planta quedó en la repisa de la Sala» y nombra la pieza nueva.
+- Los premios raros y legendarios siguen pendientes de diseño: por ahora la tirada da solo comunes.

@@ -2,7 +2,9 @@
 // Las reglas están en reglas/personaje.js y lo que se ve, en personaje.json.
 import { leerCierre } from './cierre.js';
 import { sumarDias } from '../reglas/fecha.js';
-import { crecer, nuevaEvitacion, personajeDe, ponerse } from '../reglas/personaje.js';
+import { encendido } from '../reglas/config.js';
+import { piezasPorGanar, tirarPieza } from '../reglas/piezas.js';
+import { crecer, nuevaEvitacion, personajeDe, ponerse, todosLosDetalles } from '../reglas/personaje.js';
 import { calcularRacha } from '../reglas/racha.js';
 import { guardar, leer, todos } from './db.js';
 import { enFila } from './fila.js';
@@ -45,14 +47,34 @@ export const cambiarPuesto = (sitio, id) => enFila(async () => {
 // La pregunta del día ya se hizo, aunque se quede sin respuesta.
 export const anotarPregunta = (hoy) => cambiar({ conversacion_en: hoy });
 
+// Una tirada por cada sesión que contó y por cada día ganado sin sesión.
+// Las sesiones de antes de que existieran las piezas no tiran: se empieza desde hoy.
+function repartirPiezas({ personaje: crecido, novedades }, catalogo, { sesiones, dias }) {
+  let personaje = { ...crecido, piezas_desde: crecido.piezas_desde ?? new Date().toISOString(), piezas: crecido.piezas ?? [] };
+  const nuevas = [...novedades];
+  for (const pendiente of piezasPorGanar({ sesiones, dias, personaje })) {
+    const faltan = todosLosDetalles(catalogo).filter((d) => d.tipo === 'accesorio' && !personaje.detalles.includes(d.id));
+    const primeraDelDia = !personaje.piezas.some((p) => p.fecha === pendiente.fecha);
+    const detalle = tirarPieza(faltan, { atributo: pendiente.atributo, primeraDelDia });
+    personaje = {
+      ...personaje,
+      detalles: detalle ? [...personaje.detalles, detalle.id] : personaje.detalles,
+      piezas: [...personaje.piezas, { fuente: pendiente.fuente, fecha: pendiente.fecha, id: detalle?.id ?? null }],
+    };
+    if (detalle) nuevas.push({ tipo: 'detalle', atributo: detalle.atributo, detalle });
+  }
+  return { personaje, novedades: nuevas };
+}
+
 // Lo pone al día con la XP. `novedades` sale una sola vez: quien llama debe mostrarlas.
 export const crecerPersonaje = () => enFila(async () => {
-  const [{ catalogo, personaje: antes }, eventos, jefes, dias] = await Promise.all([
-    leerPersonaje(), todos('eventos_xp'), todos('jefes'), todos('dias'),
+  const [{ catalogo, personaje: antes }, eventos, jefes, dias, sesiones] = await Promise.all([
+    leerPersonaje(), todos('eventos_xp'), todos('jefes'), todos('dias'), todos('sesiones'),
   ]);
   const derrotados = jefes.filter((j) => j.derrotado_en).map((j) => j.atributo);
   const { dias_ganados } = calcularRacha(dias);
-  const { personaje, novedades } = crecer(antes, eventos, catalogo, { jefes: derrotados, dias_ganados });
+  const crecido = crecer(antes, eventos, catalogo, { jefes: derrotados, dias_ganados, porNivel: encendido('xp') });
+  const { personaje, novedades } = encendido('xp') ? crecido : repartirPiezas(crecido, catalogo, { sesiones, dias });
   if (JSON.stringify(personaje) !== JSON.stringify(antes)) await guardar({ personaje: [personaje] });
   return { catalogo, personaje, novedades };
 });

@@ -789,3 +789,17 @@ dialog form:not(.editor) { display: flex; flex-wrap: wrap; justify-content: end;
 .escena-enlaces { flex-wrap: wrap; gap: 0 1.25rem; }
 /* El taller llena la pantalla para que salir quede abajo del todo. */
 .mazmorra[data-mundo="madera"] { display: flex; flex-direction: column; gap: 1.25rem; min-height: calc(100svh - 4rem - env(safe-area-inset-top)); }
+
+/* Repisa de la Sala: una planta por sesión (hito 7). */
+.repisa { display: flex; flex-wrap: wrap; align-items: end; gap: 0.25rem 0.5rem; padding: 0.5rem 0.5rem 0; border-bottom: 6px solid #8a5a2b; }
+.repisa .pieza { width: 3.25rem; }
+.repisa-aviso { text-align: center; margin: 0; }
+
+/* Revisión de los domingos. */
+.revision { display: grid; gap: 1.5rem; }
+.semana-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.semana-dias li { display: grid; place-items: center; aspect-ratio: 1; border: 1px solid var(--musgo); border-radius: 50%; color: var(--niebla); font-weight: 600; }
+.semana-dias li.ganado { background: var(--luz); border-color: var(--luz); color: var(--noche); }
+.semana-dias li.futuro { opacity: 0.4; }
+.revision-negocio li { display: grid; gap: 0.15rem; padding-block: 0.5rem; }
+.revision .boton { display: grid; place-content: center; text-decoration: none; }

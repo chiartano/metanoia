@@ -16,6 +16,7 @@ import * as probabilidades from './pantallas/probabilidades.js';
 import * as regreso from './pantallas/regreso.js';
 import * as rescate from './pantallas/rescate.js';
 import * as respuesta from './pantallas/respuesta.js';
+import * as revision from './pantallas/revision.js';
 import * as primerUso from './pantallas/primer-uso.js';
 import { avisar, el, pintarBarraDeEstado } from './pantallas/ui.js';
 import { encendido } from './reglas/config.js';
@@ -30,6 +31,7 @@ const PANTALLAS = {
   botin,
   rescate,
   respuesta,
+  revision,
   regreso,
   conversacion,
   cofre,

@@ -56,13 +56,14 @@ function textoDeInicios(inicios) {
 
 // Debajo de Entrar: cómo va el día. El rescate solo se ofrece mientras haga falta.
 // Desde la hora de la noche, y mientras no se haya cerrado, aparece «Cerrar el día».
-function estadoDelDia({ ganado, bono, ocupado, cofre, noche, meCuesta }, recargar) {
+function estadoDelDia({ ganado, bono, ocupado, cofre, noche, meCuesta, domingo }, recargar) {
   const rescate = !ganado && !ocupado;
   return [
     ganado && !cofre && el('p', {}, 'Hoy ya es un día ganado'),
     bono && encendido('xp') && el('p', {}, `Bono de regreso: XP ×${CONFIG.multiplicadores.regreso} hoy`),
-    (cofre || rescate || noche || meCuesta) && el('div', { class: 'escena-enlaces' },
+    (cofre || rescate || noche || meCuesta || domingo) && el('div', { class: 'escena-enlaces' },
       meCuesta,
+      domingo && el('a', { href: '#revision' }, 'Revisión de la semana'),
       noche && el('a', { href: '#noche', class: 'cerrar-dia' }, 'Cerrar el día'),
       cofre && el('a', { href: '#cofre' }, 'Abrir tu cofre'),
       rescate && el('a', { href: '#rescate' }, '¿Día malo? 2 minutos'),
@@ -285,7 +286,7 @@ export async function mostrar({ id, hoy, senal, recargar }) {
       ],
       personaje,
       pedido: hueco,
-      pie: estadoDelDia({ ganado, bono, ocupado, cofre: encendido('cofre') && cofres.listos.length > 0, noche, meCuesta }, recargar),
+      pie: estadoDelDia({ ganado, bono, ocupado, cofre: encendido('cofre') && cofres.listos.length > 0, noche, meCuesta, domingo: new Date(hoy).getUTCDay() === 0 }, recargar),
       // Entrar lleva a lo que pide el zorro, no a la búsqueda.
       destino: ocupado ? '#mazmorra'
         : pedido?.ruta ? pedido.ruta

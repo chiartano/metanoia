@@ -106,6 +106,7 @@ async function salida(sesion, recompensas, enCurso, hoy) {
     el('p', { class: 'suave' }, sesion.tarea.titulo),
     gano && rachaQueSube(diasSeguidos(dias, sesion.fecha).racha),
     total !== null && el('p', { class: 'tiempo-sumado' }, `+${sesion.minutos} min · ${textoDeTotal(total)}`),
+    sesion.minutos > 0 && el('p', { class: 'suave repisa-aviso' }, 'Tu planta quedó en la repisa de la Sala.'),
     el('div', { class: 'salida-figura' }, await figura(vista, 'contento', {})),
     el('div', { class: 'cobro' },
       ...textosDelPersonaje(vista.novedades).map((texto) => el('p', {}, `${texto}.`)),

@@ -1,5 +1,8 @@
 // Personaje: en quién te estás convirtiendo. Su antes y después, por qué evitas, atributos,
 // títulos, trofeos y los inicios de las últimas semanas.
+import { minutosTotales } from '../datos/partida.js';
+import { textoDeTotal } from './botin.js';
+import { dibujarPieza } from './pieza.js';
 import { todos } from '../datos/db.js';
 import { leerInventario, leerMedidas, mostrarTitulo, recogerTitulos } from '../datos/inventario.js';
 import { leerPerfil } from '../datos/perfil.js';
@@ -230,6 +233,18 @@ function salaDeTrofeos(jefes) {
       el('span', { class: 'ayuda' }, textoEvitado(diasEvitado(jefe)))))));
 }
 
+// Cada sesión deja su planta, del tamaño que alcanzó. Se ven las más recientes.
+const PLANTAS_EN_LA_REPISA = 12;
+function repisa(sesiones) {
+  const plantas = sesiones.filter((s) => s.fin && ['hecho', 'avance', 'abandono'].includes(s.resultado))
+    .toSorted((a, b) => (a.fin < b.fin ? -1 : 1)).slice(-PLANTAS_EN_LA_REPISA);
+  if (plantas.length === 0) return null;
+  return seccion('p-repisa', 'Tu repisa',
+    el('div', { class: 'repisa', role: 'img', 'aria-label': `${plantas.length} plantas, una por sesión` },
+      ...plantas.map((s) => { const p = dibujarPieza(); p.poner(s.minutos); return p.nodo; })),
+    el('p', { class: 'ayuda' }, 'Una planta por sesión. Las de 30 minutos o más florecen.'));
+}
+
 export async function mostrar({ hoy }) {
   if (encendido('titulos')) await recogerTitulos();
   const [perfil, eventos, sesiones, jefes, inventario, medidas, evitaciones, vista] = await Promise.all([
@@ -260,7 +275,10 @@ export async function mostrar({ hoy }) {
     hardcoreActivo(perfil.hardcore) && el('p', { class: 'insignia' }, 'Modo Hardcore'),
     el('div', { class: 'pila' },
       seccion('p-camino', 'Tu camino', el('dl', { class: 'marcadores' },
-        marcador(camino.dias_ganados, 'Días ganados'), marcador(camino.racha, 'Racha'))),
+        marcador(camino.dias_ganados, 'Días ganados'), marcador(camino.racha, 'Días seguidos'),
+        marcador(textoDeTotal(await minutosTotales()), 'Tiempo construido')),
+        el('a', { class: 'boton boton-enlace', href: '#revision' }, 'Revisión de la semana')),
+      repisa(sesiones),
       seccion('p-cambio', 'Antes y después', ...await antesYDespues(vista, cuarto.cambiarColor)),
       seccion('p-cuarto', 'Su cuarto', ...cuarto.nodos),
       seccion('p-razones', 'Por qué evito', ...tablaDeRazones(porQueEvito(evitaciones, hoy))),
