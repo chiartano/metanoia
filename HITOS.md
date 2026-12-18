@@ -348,3 +348,14 @@ Detalles:
 Detalles:
 
 - Arreglado de paso: «Entrar» se montaba sobre los enlaces de abajo cuando había tres. Ahora se apoya siempre encima de ellos.
+
+## Revisión pantalla por pantalla: salida (18 de diciembre de 2026)
+
+Por la revisión de Andrés de la pantalla de recompensa:
+
+- Dos acciones del mismo tamaño y en letra normal: «Empezar otra tarea» (fuerte) y «Volver al recibidor» (con borde). De noche se invierten, para cerrar en calma.
+- «¿Qué sigue?» pasó a ser una pastilla discreta, «Anotar el próximo paso»: el zorro lo usa al día siguiente.
+- El premio se nombra con calidez y con su causa: «Ganaste / Pin de estrella / Por ganar el día».
+- Lo ganado brilla en su sitio y el encuadre se acerca a él una vez. Lo del cuarto cae al lado del zorro.
+- Todo centrado en un solo eje; la letra con serifa queda para títulos y el nombre del premio.
+- En el mundo de luz, el + se ve oscuro para no perderse.

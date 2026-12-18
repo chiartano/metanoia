@@ -119,11 +119,26 @@ function animar(viva) {
 
 // ---- La figura ----
 
+// Dónde queda, en % del marco, el centro de lo que el detalle pone en el cuerpo.
+function puntoDe(detalle, img, catalogo, marco) {
+  const pieza = Object.values(detalle.capas ?? {}).map((p) => (typeof p === 'string' ? p : p.imagen)).find((n) => img[n]);
+  if (!pieza) return null;
+  const { imagen, x, y } = img[pieza];
+  const ancho = imagen.naturalWidth ?? imagen.width;
+  const alto = imagen.naturalHeight ?? imagen.height;
+  const [px, py] = marco.pies;
+  const [lx, ly] = catalogo.lienzo.pies;
+  const ex = px + marco.escala * (x + ancho / 2 - lx);
+  const ey = py + marco.escala * (y + alto / 2 - ly);
+  return [(100 * (ex - marco.x)) / marco.ancho, (100 * (ey - marco.y)) / marco.alto];
+}
+
 // `vista`: { catalogo, personaje }. `lugar`: 'puerta' o 'cuarto' para dibujarlo allí con las
 // cosas que ha ganado; sin él va solo. `busto` lo muestra de la cintura para arriba.
 // `gesto` se mueve solo si ya lo aprendió. `nuevos`: ids que acaba de ganar, para que caigan.
+// `foco`: un detalle que lleva puesto; se marca su sitio para que la mirada vaya ahí.
 // El nodo trae saludar(), agacharse() y vestir(personaje).
-export async function figura({ catalogo, personaje }, expresion, { busto = false, gesto, lugar = null, nuevos = [] } = {}) {
+export async function figura({ catalogo, personaje }, expresion, { busto = false, gesto, lugar = null, nuevos = [], foco = null } = {}) {
   const marco = MARCOS[busto ? 'busto' : lugar ?? 'figura'];
   const armado = await armar(catalogo, personaje, lugar);
   const personajeVivo = nuevoPersonaje(armado.img, armado.capas, expresion);
@@ -139,6 +154,13 @@ export async function figura({ catalogo, personaje }, expresion, { busto = false
   const etiqueta = lugar === 'cuarto' ? 'Tu personaje en su cuarto' : 'Tu personaje';
   const nodo = el('div', { class: clase, role: 'img', 'aria-label': `${etiqueta}, ${SIENTE[expresion] ?? SIENTE.neutral}` }, fondo, vivo);
   nodo.style.setProperty('--forma', `${marco.ancho} / ${marco.alto}`);
+  const punto = foco && puntoDe(foco, armado.img, catalogo, marco);
+  if (punto) {
+    nodo.classList.add('con-foco');
+    nodo.style.setProperty('--foco-x', `${punto[0]}%`);
+    nodo.style.setProperty('--foco-y', `${punto[1]}%`);
+    nodo.append(el('span', { class: 'figura-foco', 'aria-hidden': 'true' }));
+  }
 
   let reloj = 0;
   let sucio = true;

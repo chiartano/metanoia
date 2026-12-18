@@ -5,6 +5,8 @@ import { recogerTitulos } from '../datos/inventario.js';
 import { cambiarMision, guardarMisiones } from '../datos/misiones.js';
 import { botinPendiente, marcarBotinVisto, minutosTotales, partidaActual } from '../datos/partida.js';
 import { crecerPersonaje } from '../datos/personaje.js';
+import { leerPerfil } from '../datos/perfil.js';
+import { ambienteDe } from '../reglas/ambiente.js';
 import { CONFIG, encendido } from '../reglas/config.js';
 import { comboDe } from '../reglas/partida.js';
 import { diasSeguidos } from '../reglas/racha.js';
@@ -17,7 +19,7 @@ import { enDecimal } from './formato.js';
 import { tablaDelBotin, textoDePremio } from './probabilidades.js';
 import { sello } from './sello.js';
 import { enlaceDeVictoria } from './testigo.js';
-import { anunciar, avisar, cambiarMundo, el, sinMovimiento, vibrar } from './ui.js';
+import { anunciar, avisar, cambiarMundo, el, icono, sinMovimiento, vibrar } from './ui.js';
 
 export const titulo = 'Salida';
 
@@ -44,15 +46,17 @@ export function textoDeTotal(minutos) {
   return horas ? `${horas} h ${minutos % 60} min` : `${minutos} min`;
 }
 
-// «¿Qué sigue?»: tras «Avancé», es el próximo paso de esa misma tarea; si no, una tarea nueva.
+// «Anotar el próximo paso»: tras «Avancé», es lo próximo de esa misma tarea; si no, una
+// tarea nueva. Queda discreto: el zorro lo usa mañana, pero aquí no compite con seguir.
+const ICONO_ANOTAR = 'M5 19h4L19 9l-4-4L5 15zM13 7l4 4';
 function queSigue(sesion, hoy) {
   const sigueLaMisma = sesion.resultado === 'avance' && sesion.mision_id;
   const zona = el('div', { class: 'que-sigue' });
   const abrir = el('button', {
     type: 'button',
-    class: 'boton',
+    class: 'pastilla',
     onclick: () => {
-      const campo = campoTexto(sigueLaMisma ? 'Lo próximo en esta tarea' : '¿Qué sigue?', {
+      const campo = campoTexto(sigueLaMisma ? 'Lo próximo en esta tarea' : 'Lo próximo que toca', {
         obligatorio: true, enterkeyhint: 'done',
         placeholder: sigueLaMisma ? 'Ej.: llamar al proveedor' : 'Ej.: mandar la cotización',
       });
@@ -66,7 +70,7 @@ function queSigue(sesion, hoy) {
           try {
             if (sigueLaMisma) await cambiarMision(sesion.mision_id, { primer_paso: texto });
             else await guardarMisiones([{ titulo: texto, atributo: sesion.tarea.atributo, dificultad: 'facil' }], hoy);
-            zona.replaceChildren(el('p', { class: 'suave' }, `Anotado: ${texto}.`));
+            zona.replaceChildren(el('p', { class: 'suave' }, `Anotado: ${texto}. Mañana el zorro te lo recuerda.`));
           } catch {
             enviar.disabled = false;
             avisar('No se pudo guardar. Inténtalo de nuevo.');
@@ -76,9 +80,28 @@ function queSigue(sesion, hoy) {
       zona.replaceChildren(form);
       campo.entrada.focus();
     },
-  }, '¿Qué sigue?');
+  }, icono(ICONO_ANOTAR), 'Anotar el próximo paso');
   zona.append(abrir);
   return zona;
+}
+
+// El premio con su causa: «Ganaste / Pin de estrella / Por ganar el día».
+function porQue(sesion, gano) {
+  if (gano) return 'Por ganar el día.';
+  if (sesion.resultado === 'hecho') return 'Por terminar la tarea.';
+  return sesion.minutos > 0 ? `Por tus ${sesion.minutos} minutos de trabajo.` : 'Por entrar.';
+}
+function premioDe(novedades, sesion, gano) {
+  const detalles = novedades.filter((c) => c.tipo === 'detalle').map((c) => c.detalle);
+  const etapas = novedades.filter((c) => c.tipo === 'etapa');
+  if (detalles.length === 0 && etapas.length === 0) return null;
+  const enCuarto = detalles.length > 0 && detalles.every((d) => d.lugar && !d.sitio);
+  const nombre = detalles.length > 3 ? `${detalles.length} cosas nuevas` : detalles.map((d) => d.nombre).join(' y ');
+  return el('div', { class: 'premio' },
+    detalles.length > 0 && el('p', { class: 'premio-gano' }, enCuarto ? 'Nuevo en tu cuarto' : 'Ganaste'),
+    detalles.length > 0 && el('h2', { class: 'premio-nombre' }, nombre),
+    ...etapas.length > 0 ? textosDelPersonaje(etapas).map((t) => el('p', {}, `${t}.`)) : [],
+    el('p', { class: 'suave premio-causa' }, porQue(sesion, gano)));
 }
 
 // «3 → 4 días seguidos»: el número de ayer se va y llega el de hoy.
@@ -96,23 +119,35 @@ async function salida(sesion, recompensas, enCurso, hoy) {
     location.replace('#mazmorra');
     return el('div');
   }
-  const [vista, total, dias] = await Promise.all([crecerPersonaje(), minutosTotales().catch(() => null), todos('dias')]);
+  const [vista, total, dias, perfil] = await Promise.all([crecerPersonaje(), minutosTotales().catch(() => null), todos('dias'), leerPerfil()]);
   // El día se ganó en silencio en el minuto 5: aquí se celebra, aunque ya se haya visto.
   const gano = sesion.recompensas.some((r) => r.dia_ganado);
   const nombre = gano ? 'Día ganado' : sesion.resultado === 'hecho' ? 'Tarea hecha' : 'Avanzaste';
   const reemplazar = (e) => { e.preventDefault(); location.replace(e.currentTarget.hash); };
-  const raiz = el('div', { class: 'botin' },
+  const puesto = vista.novedades.find((c) => c.tipo === 'detalle' && c.detalle.capas)?.detalle ?? null;
+  // Lo nuevo del cuarto no se ve en el cuerpo: se pone a su lado, con su brillo.
+  const delCuarto = !puesto && vista.novedades.find((c) => c.tipo === 'detalle' && c.detalle.lugar)?.detalle;
+  const cosaNueva = delCuarto && el('span', { class: 'cosa-nueva', 'aria-hidden': 'true' },
+    el('span', { class: 'figura-foco' }),
+    el('img', { src: `${vista.catalogo.carpeta}${delCuarto.id}.webp`, alt: '' }));
+  // Una sola acción fuerte. De día, aprovechar el impulso; de noche, cerrar en calma.
+  const seguir = el('a', { class: 'boton', href: '#mazmorra', onclick: reemplazar }, 'Empezar otra tarea');
+  const volver = el('a', { class: 'boton', href: '#hoy', onclick: reemplazar }, 'Volver al recibidor');
+  const deNoche = ambienteDe(new Date(), perfil.avisos?.noche) === 'noche';
+  const [primaria, secundaria] = deNoche ? [volver, seguir] : [seguir, volver];
+  primaria.classList.add('boton-primario');
+  secundaria.classList.add('boton-fantasma');
+  const acciones = [primaria, secundaria];
+  const raiz = el('div', { class: 'botin salida' },
     el('h1', { tabindex: '-1' }, nombre),
     el('p', { class: 'suave' }, sesion.tarea.titulo),
     gano && rachaQueSube(diasSeguidos(dias, sesion.fecha).racha),
     total !== null && el('p', { class: 'tiempo-sumado' }, `+${sesion.minutos} min · ${textoDeTotal(total)}`),
     sesion.minutos > 0 && el('p', { class: 'suave repisa-aviso' }, 'Tu planta quedó en la repisa de la Sala.'),
-    el('div', { class: 'salida-figura' }, await figura(vista, 'contento', {})),
-    el('div', { class: 'cobro' },
-      ...textosDelPersonaje(vista.novedades).map((texto) => el('p', {}, `${texto}.`)),
-      queSigue(sesion, hoy),
-      el('a', { class: 'boton boton-luz boton-grande', href: '#hoy', onclick: reemplazar }, 'Volver al recibidor'),
-      el('a', { class: 'enlace', href: '#mazmorra', onclick: reemplazar }, 'Empezar otra tarea')));
+    el('div', { class: 'salida-figura' }, await figura(vista, 'contento', { foco: puesto }), cosaNueva),
+    premioDe(vista.novedades, sesion, gano),
+    queSigue(sesion, hoy),
+    el('div', { class: 'salida-acciones' }, ...acciones));
   cambiarMundo(raiz, 'luz');
   vibrar(60);
   return raiz;
