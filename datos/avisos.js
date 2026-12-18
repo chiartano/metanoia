@@ -128,11 +128,11 @@ function aLaHora(diasDespues, hora) {
 export function textosDelDia(primera) {
   return {
     manana: primera
-      ? `Buenos días. Lo primero: ${primera}. 5 minutos.`
+      ? `Buenos días. Lo primero: ${primera}. Solo el primer gesto.`
       : 'Buenos días. Antes de cualquier cosa, saquemos de tu cabeza lo pendiente del negocio. 2 minutos.',
     seguimiento: primera
-      ? `Sigo aquí. ¿Le damos 5 minutos? Lo primero: ${primera}.`
-      : 'Sigo aquí. ¿Le damos 5 minutos? Abre la app y anota lo que te pesa: con eso ya arrancamos.',
+      ? `Sigo aquí. Lo primero: ${primera}. Un primer movimiento, sin reloj.`
+      : 'Sigo aquí. Abre la app y anota lo que te pesa: con eso ya arrancamos.',
     noche: 'Cerremos. ¿Qué va primero mañana?',
     busqueda: 'Te esperaba. Algo pequeño y ganamos el día.',
   };

@@ -11,7 +11,7 @@ test('el tema es secreto, largo y válido para ntfy', () => {
 
 test('el personaje nombra lo primero del día, o pide anotar lo pendiente', () => {
   assert.equal(textosDelDia('abrir la cotización de Ruiz y anotar las medidas').manana,
-    'Buenos días. Lo primero: abrir la cotización de Ruiz y anotar las medidas. 5 minutos.');
+    'Buenos días. Lo primero: abrir la cotización de Ruiz y anotar las medidas. Solo el primer gesto.');
   assert.match(textosDelDia(null).manana, /pendiente del negocio/);
   assert.equal(textosDelDia(null).noche, 'Cerremos. ¿Qué va primero mañana?');
   assert.equal(textosDelDia(null).busqueda, 'Te esperaba. Algo pequeño y ganamos el día.');

@@ -228,7 +228,7 @@ export function pedidoDe(catalogo, contexto) {
     return {
       atributo: anoche.opcion.atributo,
       opcion: { ...anoche.opcion, primer_paso: anoche.primer_paso },
-      texto: `Lo primero, como quedamos anoche: ${textoDelPrimero(anoche)}. 5 minutos.`,
+      texto: `Lo primero, como quedamos anoche: ${textoDelPrimero(anoche)}.`,
     };
   }
   if (!pendientes.includes(primero) && !atendidoHoy(primero)) return proponer(catalogo, primero, hoy);

@@ -372,3 +372,15 @@ Sala, en tres zonas con su fondo:
 - Tu progreso: cifras en una sola línea («1 día ganado», en singular), la revisión como tarjeta y la repisa.
 - Tu personaje y su cuarto: antes y después, un vestidor plegable (color y lo que lleva puesto) y el cuarto, sin el «de 70».
 - Lo que evitas: los inicios por semana y por qué evito juntos; sin respuestas, invita a hablarlo.
+
+## Recibidor replanteado: un umbral sin deuda (18 de diciembre de 2026)
+
+Andrés vio cuatro modelos mentales en la misma pantalla (negociar 5 minutos, dos puertas, «día ganado» bajo un Entrar genérico y «Me cuesta» como letra pequeña). Ahora:
+- Arriba no hay racha: vive en la Sala. La hoja «Un día más» de la primera entrada se mantiene.
+- Una sola puerta. El globo es el contenido de la puerta, sin «Vamos»: «¿Abrimos con «X»?» y «Un primer movimiento. Sin reloj.». Entrar lleva a esa tarea; si el pedido es del catálogo, la crea al entrar (`escena` acepta un destino que se prepara).
+- Sin ruleta: «No es esta» pregunta «Me bloquea» (abre la conversación para hacerla más pequeña) u «Hoy prefiero otra cosa» (hasta 3 tareas a la vista y «Anotar otra tarea»).
+- «Me cuesta entrar» es un botón lateral del ancho de la puerta. Abre en el globo: «Solo quiero mirar el cuarto», «La tarea me bloquea» y «Hoy no puedo». Este último ofrece «Cerrar por hoy» (descanso del día en `localStorage`, sin puerta, sin el aviso de seguimiento, con «Cambié de idea») o «Hacer algo de 2 minutos». El aviso «Me cuesta» de ntfy (`#hoy/cuesta`) abre este menú.
+- Día ganado, estado propio: «Hoy ya está ganado. Puedes entrar sin obligación o cerrar aquí.», la tarea que tocaría, Entrar con la nota «sin presión» y «Solo ver mi cuarto» como puerta lateral.
+- «¿Día malo? 2 minutos» salió del pie: está dentro de «Me cuesta». Abajo quedan «Lo hice en la obra», «Cerrar el día» de noche y la revisión los domingos.
+- Fuera los «5 minutos» de lo que dice el zorro, de los avisos de ntfy, de «Entrar con ese paso» en la conversación y de los pasos por emoción.
+- El + de la barra se llama «Nueva tarea» y tiene el tamaño de los otros dos.

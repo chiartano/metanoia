@@ -1,14 +1,17 @@
 // La puerta a pantalla completa. Lo único que hay que decidir es entrar.
 import { dibujarPuerta } from './puerta.js';
-import { el, sinMovimiento } from './ui.js';
+import { avisar, el, sinMovimiento } from './ui.js';
 
 const MS_ENTRADA = 700;
 
 // `arriba` son los textos sobre el arco; `personaje`, su figura de pie ante la puerta;
 // `pedido`, lo que dice, y `pie`, lo que va debajo de Entrar.
 // `musgo` y `musgoAntes`: si se limpió desde la última vez, se ve cómo se destapan las piedras.
-export function escena({ inicios, musgo = 0, musgoAntes = null, ambiente = 'dia', arriba, personaje, pedido, pie = [], destino, accion }) {
+// `destino`: la ruta, o una función que la prepara al entrar (por ejemplo, crea la tarea).
+// `nota`: una línea pequeña bajo la acción, como «sin presión».
+export function escena({ inicios, musgo = 0, musgoAntes = null, ambiente = 'dia', arriba, personaje, pedido, pie = [], destino, accion, nota = null }) {
   let a = destino;
+  const href = (d) => (typeof d === 'function' ? '#mazmorra' : d);
   const limpiando = musgoAntes !== null && musgoAntes > musgo + 0.01;
   const puerta = dibujarPuerta({ inicios, musgo: limpiando ? musgoAntes : musgo });
   if (limpiando) setTimeout(() => puerta.ponerMusgo(musgo), 700);
@@ -18,22 +21,34 @@ export function escena({ inicios, musgo = 0, musgoAntes = null, ambiente = 'dia'
     pedido,
     el('a', {
       class: 'entrar',
-      href: a,
+      href: href(a),
       onclick: async (e) => {
-        if (sinMovimiento()) return;
         e.preventDefault();
-        personaje.agacharse?.();
-        nodo.classList.add('entrando');
-        await puerta.abrir(MS_ENTRADA);
-        location.hash = a;
+        const boton = e.currentTarget;
+        if (boton.dataset.entrando) return;
+        boton.dataset.entrando = 'si';
+        let ir;
+        try {
+          ir = typeof a === 'function' ? await a() : a;
+        } catch {
+          delete boton.dataset.entrando;
+          avisar('No se pudo guardar. Inténtalo de nuevo.');
+          return;
+        }
+        if (!sinMovimiento()) {
+          personaje.agacharse?.();
+          nodo.classList.add('entrando');
+          await puerta.abrir(MS_ENTRADA);
+        }
+        location.hash = ir;
       },
-    }, el('span', { class: 'entrar-umbral' }, accion)),
+    }, el('span', { class: 'entrar-umbral' }, accion), nota && el('span', { class: 'entrar-nota' }, nota)),
     el('div', { class: 'escena-pie' }, ...pie));
   // Entrar se apoya siempre encima de lo que haya debajo, sean uno o tres enlaces.
   const piso = nodo.querySelector('.escena-pie');
   new ResizeObserver(() => nodo.style.setProperty('--alto-pie', `${piso.offsetHeight}px`)).observe(piso);
   // Al cambiar de tarea en lo que dice el zorro, Entrar lleva a la nueva.
-  nodo.cambiarDestino = (otro) => { a = otro; nodo.querySelector('.entrar').href = otro; };
+  nodo.cambiarDestino = (otro) => { a = otro; nodo.querySelector('.entrar').setAttribute('href', href(otro)); };
   return nodo;
 }
 

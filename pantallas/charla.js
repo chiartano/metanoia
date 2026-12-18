@@ -43,7 +43,7 @@ export function charla({ opcion, modo, hoy, dias = 0, alCerrar }) {
         noSeGuardo();
       }
     },
-  }, 'Entrar 5 minutos');
+  }, 'Entrar con ese paso');
 
   // ---- Qué frena ----
   function preguntar() {

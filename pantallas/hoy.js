@@ -31,7 +31,7 @@ import { figura } from './figura.js';
 import { tickets } from './formato.js';
 import { describir } from './misiones.js';
 import { propuestaDeJefe, tarjetaDeJefe } from './tarjeta-jefe.js';
-import { avisar, el, icono, vibrar } from './ui.js';
+import { avisar, el, vibrar } from './ui.js';
 
 export const titulo = 'Recibidor';
 
@@ -55,22 +55,26 @@ function textoDeInicios(inicios) {
   return `${inicios === 1 ? 'vez' : 'veces'} empezaste lo que evitas esta semana`;
 }
 
-// Debajo de Entrar: cómo va el día. El rescate solo se ofrece mientras haga falta.
-// Desde la hora de la noche, y mientras no se haya cerrado, aparece «Cerrar el día».
-function estadoDelDia({ ganado, bono, ocupado, cofre, noche, meCuesta, domingo }, recargar) {
-  const rescate = !ganado && !ocupado;
+// Debajo de Entrar: la puerta lateral («Me cuesta entrar», o «Solo ver mi cuarto» con el
+// día ganado) y, en pequeño, lo demás del día. Desde la hora de la noche, y mientras no se
+// haya cerrado, aparece «Cerrar el día». El día malo de 2 minutos vive dentro de «Me cuesta».
+function pieDelDia({ ganado, bono, ocupado, cofre, noche, lateral, domingo }, recargar) {
+  const obra = !ganado && !ocupado;
   return [
-    ganado && !cofre && el('p', {}, 'Hoy ya es un día ganado'),
+    lateral,
     bono && encendido('xp') && el('p', {}, `Bono de regreso: XP ×${CONFIG.multiplicadores.regreso} hoy`),
-    (cofre || rescate || noche || meCuesta || domingo) && el('div', { class: 'escena-enlaces' },
-      meCuesta,
-      domingo && el('a', { href: '#revision' }, 'Revisión de la semana'),
+    (cofre || obra || noche || domingo) && el('div', { class: 'escena-enlaces' },
+      obra && botonDeObra(recargar),
       noche && el('a', { href: '#noche', class: 'cerrar-dia' }, 'Cerrar el día'),
-      cofre && el('a', { href: '#cofre' }, 'Abrir tu cofre'),
-      rescate && el('a', { href: '#rescate' }, '¿Día malo? 2 minutos'),
-      rescate && botonDeObra(recargar)),
+      domingo && el('a', { href: '#revision' }, 'Revisión de la semana'),
+      cofre && el('a', { href: '#cofre' }, 'Abrir tu cofre')),
   ];
 }
+
+// «Hoy no puedo» deja el día en descanso: sin puerta, sin insistir y sin el aviso de seguimiento.
+const DESCANSO = 'metanoia-descanso';
+const enDescanso = (hoy) => { try { return localStorage.getItem(DESCANSO) === hoy; } catch { return false; } };
+const descansar = (hoy, si) => { try { if (si) localStorage.setItem(DESCANSO, hoy); else localStorage.removeItem(DESCANSO); } catch { /* Sin almacenamiento no hay descanso guardado. */ } };
 
 // Trabajo hecho lejos del celular: gana el día sin temporizador.
 function botonDeObra(recargar) {
@@ -91,13 +95,6 @@ function botonDeObra(recargar) {
     },
   }, 'Lo hice en la obra');
   return boton;
-}
-
-// Días seguidos de verdad. Si hoy aún no está ganado, se dice qué día sería.
-export function textoDeRacha({ racha, hoyGanado }) {
-  if (racha === 0) return 'Hoy empieza tu racha';
-  const dias = `${racha} ${racha === 1 ? 'día seguido' : 'días seguidos'}`;
-  return hoyGanado ? dias : `${dias}. Hoy va el ${racha + 1}`;
 }
 
 function textoDeEscudos({ dias_ganados, escudos }, usados) {
@@ -139,53 +136,115 @@ function lineaDeTickets(saldo, tentaciones) {
     tentaciones.length === 0 ? `Tienes ${tickets(saldo)}. Elige en qué gastarlos` : `Canjear tus tickets (tienes ${saldo})`);
 }
 
-// Un solo pedido, dicho por el zorro: el texto arriba y la acción aparte, como un botón.
-// Si no hay nada pendiente en ese atributo, la misión se crea al aceptarlo.
-// `otras`: lo demás que se puede entrar hoy, para cambiar de tarea antes de entrar.
-const ICONO_OTRA = 'M4 12a8 8 0 0 1 14-5.3M20 4v4h-4M20 12a8 8 0 0 1-14 5.3M4 20v-4h4';
+// ---- Lo que propone el zorro ----
+// La propuesta es el contenido de la puerta: Entrar lleva a lo que se lee aquí, y no hay
+// una segunda acción en el globo. No hay ruleta: «No es esta» pregunta si la tarea bloquea
+// o si se prefiere otra, y las otras se ven juntas para elegir una con calma.
 export const destinoDe = (pedido) => (pedido.ruta ? pedido.ruta
   : pedido.opcion ? `#mazmorra/${pedido.opcion.id}`
   : pedido.captura ? `#captura/${pedido.atributo}` : null);
-function pedidoDelPersonaje(inicial, hoy, otras = [], alCambiar = () => {}) {
-  const texto = el('p', { class: 'pedido-texto' });
-  const acciones = el('div', { class: 'pedido-acciones' });
-  const nodo = el('div', { class: 'habla pedido' }, texto, acciones);
-  const cola = [...otras];
-  function poner(pedido) {
-    texto.textContent = pedido.texto;
-    const ir = destinoDe(pedido);
-    const vamos = ir
-      ? el('a', { class: 'pedido-vamos', href: ir }, 'Vamos')
-      : el('button', {
-        type: 'button',
-        class: 'pedido-vamos',
-        onclick: async () => {
-          vamos.disabled = true;
-          try {
-            const [nueva] = await guardarMisiones([{ titulo: pedido.mision, atributo: pedido.atributo, dificultad: 'facil' }], hoy);
-            location.hash = `#mazmorra/${nueva.id}`;
-          } catch {
-            vamos.disabled = false;
-            avisar('No se pudo guardar. Inténtalo de nuevo.');
-          }
-        },
-      }, 'Vamos');
-    const otra = cola.length > 0 && el('button', {
-      type: 'button',
-      class: 'pedido-otra',
-      'aria-label': 'Proponer otra tarea',
-      onclick: () => {
-        const opcion = cola.shift();
-        cola.push(pedido.opcion ?? null);
-        while (cola.length && cola.at(-1) === null) cola.pop();
-        const siguiente = { atributo: opcion.atributo, opcion, texto: `¿Y «${opcion.titulo}»? 5 minutos.` };
-        poner(siguiente);
-        alCambiar(siguiente);
-      },
-    }, icono(ICONO_OTRA), 'Otra');
-    acciones.replaceChildren(...[otra, vamos].filter(Boolean));
+
+// A dónde lleva Entrar. Un pedido del catálogo sin tarea anotada la crea al entrar.
+const entradaDe = (pedido, hoy) => destinoDe(pedido) ?? (async () => {
+  const [nueva] = await guardarMisiones([{ titulo: pedido.mision, atributo: pedido.atributo, dificultad: 'facil' }], hoy);
+  return `#mazmorra/${nueva.id}`;
+});
+
+const SIN_RELOJ = 'Un primer movimiento. Sin reloj.';
+const linea = (clase, texto) => el('p', { class: clase }, texto);
+const pequeno = (texto, onclick) => el('button', { type: 'button', class: 'pedido-enlace', onclick }, texto);
+const eleccion = (texto, onclick) => el('button', { type: 'button', class: 'pedido-opcion', onclick }, texto);
+
+// Un globo cuyo contenido cambia sin cambiar de sitio. Tras cada cambio, el foco va a la primera acción.
+function globo(clase = '') {
+  const nodo = el('div', { class: `habla pedido ${clase}`.trim(), role: 'group', 'aria-label': 'Lo que dice el zorro' });
+  let primera = true;
+  nodo.poner = (...hijos) => {
+    nodo.replaceChildren(...hijos.filter(Boolean));
+    if (!primera) nodo.querySelector('button, a')?.focus({ preventScroll: true });
+    primera = false;
+  };
+  return nodo;
+}
+
+// `ganado`: hoy ya está ganado y se entra sin obligación. `opciones`: lo que se puede
+// entrar hoy. `alCambiar(pedido)`: Entrar pasa a la nueva. `alBloquear(opcion)`: abre la
+// conversación para hacerla más pequeña.
+function propuestaDelZorro({ pedido, ganado, opciones, alCambiar, alBloquear }) {
+  const nodo = globo();
+  let actual = pedido;
+  const cambiable = () => actual && !actual.ruta;
+  function principal() {
+    const tarea = actual?.opcion?.titulo ?? actual?.mision;
+    if (ganado) {
+      nodo.poner(
+        linea('pedido-texto', 'Hoy ya está ganado.'),
+        linea('pedido-sub', 'Puedes entrar sin obligación o cerrar aquí.'),
+        tarea && linea('pedido-sub pedido-tarea', `Si entras: «${tarea}»`),
+        cambiable() && pequeno('No es esta', noEsEsta));
+      return;
+    }
+    nodo.poner(
+      linea('pedido-texto', actual.texto),
+      linea('pedido-sub', SIN_RELOJ),
+      cambiable() && pequeno('No es esta', noEsEsta));
   }
-  poner(inicial);
+  function noEsEsta() {
+    nodo.poner(
+      linea('pedido-texto', '¿Qué pasa con esta?'),
+      el('div', { class: 'pedido-opciones' },
+        eleccion('Me bloquea', () => alBloquear(actual.opcion ?? null)),
+        eleccion('Hoy prefiero otra cosa', otra)),
+      pequeno('Volver', principal));
+  }
+  function otra() {
+    const lista = opciones.filter((o) => o.id !== actual.opcion?.id).slice(0, 3);
+    nodo.poner(
+      linea('pedido-texto', lista.length > 0 ? '¿Con cuál prefieres abrir?' : 'No hay otra anotada.'),
+      el('div', { class: 'pedido-opciones' },
+        ...lista.map((opcion) => eleccion(opcion.titulo, () => {
+          actual = { atributo: opcion.atributo, opcion, texto: `¿Abrimos con «${opcion.titulo}»?` };
+          alCambiar(actual);
+          principal();
+        })),
+        el('a', { class: 'pedido-opcion', href: '#captura' }, 'Anotar otra tarea')),
+      pequeno('Volver', principal));
+  }
+  principal();
+  return nodo;
+}
+
+// «Me cuesta entrar»: el globo deja de insistir en la tarea y ofrece salidas honestas.
+function meCuestaEntrar({ opcion, alBloquear, alCerrar, alDescansar }) {
+  const nodo = globo('cuesta-menu');
+  function opciones() {
+    nodo.poner(
+      linea('pedido-texto', 'Está bien. ¿Qué pasa hoy?'),
+      el('div', { class: 'pedido-opciones' },
+        el('a', { class: 'pedido-opcion', href: '#personaje' }, 'Solo quiero mirar el cuarto'),
+        eleccion('La tarea me bloquea', () => alBloquear(opcion)),
+        eleccion('Hoy no puedo', hoyNo)),
+      pequeno('Volver', alCerrar));
+  }
+  function hoyNo() {
+    nodo.poner(
+      linea('pedido-texto', 'Está bien. Hoy no se fuerza nada.'),
+      linea('pedido-sub', 'Lo que ya ganaste no se pierde. Si cambias de idea, 2 minutos bastan para ganar el día.'),
+      el('div', { class: 'pedido-opciones' },
+        eleccion('Cerrar por hoy', alDescansar),
+        el('a', { class: 'pedido-opcion', href: '#rescate' }, 'Hacer algo de 2 minutos')),
+      pequeno('Volver', opciones));
+  }
+  opciones();
+  return nodo;
+}
+
+// El día en descanso: el zorro no pide nada. Se puede volver atrás.
+function descansoDelZorro(alVolver) {
+  const nodo = globo('descanso');
+  nodo.poner(
+    linea('pedido-texto', 'Hoy descansamos. Aquí estaré mañana.'),
+    pequeno('Cambié de idea', alVolver));
   return nodo;
 }
 
@@ -296,53 +355,70 @@ export async function mostrar({ id, hoy, senal, recargar }) {
   const musgoAntes = musgoVisto(hoy, musgo);
   const hayAlgo = Boolean(jefe) || misiones.length > 0;
   // Lo que trae el aviso de la mañana: lo decidido en la noche, o lo más viejo del negocio.
-  programarAvisos(hoy, { ganado, opciones: situacion.opciones }).catch(() => {});
+  // Con el día en descanso, el seguimiento de hoy no llega: se calla como si estuviera ganado.
+  const descanso = !ganado && !ocupado && enDescanso(hoy);
+  programarAvisos(hoy, { ganado: ganado || descanso, opciones: situacion.opciones }).catch(() => {});
   const noche = !ocupado && !(await leerCierre(hoy)) && new Date() >= momentoDe(hoy, perfil.avisos.noche ?? '20:00');
 
-  // ---- La conversación sobre qué frena, en el lugar del pedido ----
-  const otras = pedido && !pedido.ruta ? situacion.opciones.filter((o) => o.id !== pedido.opcion?.id).slice(0, 5) : [];
+  // ---- Tres estados: abrir el día, día ya ganado y «Me cuesta» (o descanso) ----
+  // En el lugar del globo también va la conversación sobre qué frena.
   let laEscena = null;
-  const pedidoNodo = pedido && pedidoDelPersonaje(pedido, hoy, otras, (nuevo) => laEscena?.cambiarDestino(destinoDe(nuevo)));
-  const hueco = el('div', { class: 'hueco-pedido' }, pedidoNodo);
+  const destinoSinPedido = ocupado ? '#mazmorra' : hayAlgo ? '#mazmorra' : '#captura';
+  const hueco = el('div', { class: 'hueco-pedido' });
   const deQue = pedido?.opcion ?? situacion.opciones.find((o) => o.atributo === 'negocio') ?? situacion.opciones[0] ?? null;
   const abrirCharla = (modo, opcion = deQue, dias = 0) => hueco.replaceChildren(charla({
     opcion, modo, hoy, dias,
-    alCerrar: () => { charlaCerradaEn = hoy; hueco.replaceChildren(...[pedidoNodo].filter(Boolean)); },
+    alCerrar: () => { charlaCerradaEn = hoy; volverAlGlobo(); },
   }));
-  if (!ocupado && charlaCerradaEn !== hoy) {
+  const propuestaNodo = !ocupado && (pedido || ganado) && propuestaDelZorro({
+    pedido,
+    ganado,
+    opciones: situacion.opciones,
+    alCambiar: (nuevo) => laEscena?.cambiarDestino(entradaDe(nuevo, hoy)),
+    alBloquear: (opcion) => abrirCharla('cuesta', opcion ?? deQue),
+  });
+  const volverAlGlobo = () => hueco.replaceChildren(...[descanso ? descansoDelZorro(() => { descansar(hoy, false); recargar(); }) : propuestaNodo].filter(Boolean));
+  const abrirMeCuesta = () => hueco.replaceChildren(meCuestaEntrar({
+    opcion: deQue,
+    alBloquear: (opcion) => abrirCharla('cuesta', opcion),
+    alCerrar: volverAlGlobo,
+    alDescansar: () => { descansar(hoy, true); recargar(); },
+  }));
+  volverAlGlobo();
+  if (!ocupado && !descanso && charlaCerradaEn !== hoy) {
     const encogida = !ganado && tareaEncogida(sesiones, hoy);
     const opcionEncogida = encogida && situacion.opciones.find((o) => o.id === encogida.mision_id);
     const yaHablamos = async (clave) => Boolean(await leer('evitaciones', `${clave}:${hoy}`));
-    if (id === 'cuesta') abrirCharla('cuesta');
+    if (id === 'cuesta' && !ganado) abrirMeCuesta();
     else if (opcionEncogida && !(await yaHablamos('encogida'))) abrirCharla('encogida', opcionEncogida);
     else if (!ganado && bono && !(await yaHablamos('evitacion'))) abrirCharla('regreso', deQue, diasSinGanar(dias, hoy));
   }
-  const meCuesta = !ocupado && deQue && el('button', { type: 'button', class: 'enlace me-cuesta', onclick: () => abrirCharla('cuesta') }, 'Me cuesta');
+  // La puerta lateral: tan digna como la entrada, aunque no la domine.
+  const lateral = ocupado || descanso ? null
+    : ganado ? el('a', { class: 'boton-lateral', href: '#personaje' }, 'Solo ver mi cuarto')
+    : el('button', { type: 'button', class: 'boton-lateral', onclick: abrirMeCuesta }, 'Me cuesta entrar');
 
   const retratoDelDia = esDiaNuevo(hoy) ? await figura(vista, 'contento', { busto: true }).catch(() => null) : null;
+  laEscena = escena({
+    inicios,
+    musgo,
+    musgoAntes,
+    ambiente: ambienteDe(new Date(), perfil.avisos.noche),
+    // Arriba no hay marcador: la racha vive en la Sala.
+    arriba: [encendido('xp') && barraDeNivel(barra, tituloPorId(inventario.titulo_activo))],
+    personaje,
+    pedido: hueco,
+    pie: pieDelDia({ ganado, bono, ocupado, cofre: encendido('cofre') && cofres.listos.length > 0, noche, lateral, domingo: new Date(hoy).getUTCDay() === 0 }, recargar),
+    // Entrar lleva a lo que propone el zorro, no a la búsqueda.
+    destino: !ocupado && pedido ? entradaDe(pedido, hoy) : destinoSinPedido,
+    accion: botin && encendido('botin') ? 'Cobrar' : partida || botin ? 'Seguir' : 'Entrar',
+    nota: ganado && !ocupado ? 'sin presión' : null,
+  });
+  laEscena.classList.toggle('en-descanso', descanso);
   return el('div', { class: 'hoy' },
     diaNuevo(hoy, seguidos, dias.filter((d) => d.ganado).length, retratoDelDia),
     el('h1', { tabindex: '-1', class: 'visualmente-oculto' }, 'Recibidor'),
-    laEscena = escena({
-      inicios,
-      musgo,
-      musgoAntes,
-      ambiente: ambienteDe(new Date(), perfil.avisos.noche),
-      arriba: [
-        encendido('xp') && barraDeNivel(barra, tituloPorId(inventario.titulo_activo)),
-        el('a', { class: 'racha', href: '#personaje' }, textoDeRacha(seguidos)),
-      ],
-      personaje,
-      pedido: hueco,
-      pie: estadoDelDia({ ganado, bono, ocupado, cofre: encendido('cofre') && cofres.listos.length > 0, noche, meCuesta, domingo: new Date(hoy).getUTCDay() === 0 }, recargar),
-      // Entrar lleva a lo que pide el zorro, no a la búsqueda.
-      destino: ocupado ? '#mazmorra'
-        : pedido?.ruta ? pedido.ruta
-        : pedido?.opcion ? `#mazmorra/${pedido.opcion.id}`
-        : pedido?.captura ? `#captura/${pedido.atributo}`
-        : hayAlgo ? '#mazmorra' : '#captura',
-      accion: botin && encendido('botin') ? 'Cobrar' : partida || botin ? 'Seguir' : 'Entrar',
-    }),
+    laEscena,
     el('div', { class: 'hoy-resto' },
       propuesta && !ocupado && propuestaDeJefe(propuesta, hoy, recargar),
       jefe && encendido('jefes') && el('section', { 'aria-labelledby': 'hoy-jefe' },

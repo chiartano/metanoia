@@ -148,7 +148,7 @@ progress::-moz-progress-bar { background: var(--luz); }
   inset: auto 0 0;
   z-index: 1;
   display: grid;
-  grid-template-columns: 1fr 4.5rem 1fr;
+  grid-template-columns: repeat(3, 1fr);
   height: var(--alto-barra);
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--noche);
@@ -164,10 +164,10 @@ progress::-moz-progress-bar { background: var(--luz); }
 }
 .barra a:focus-visible { outline-offset: -4px; }
 .barra a[aria-current] { color: var(--luz); }
-.barra .capturar { place-content: end center; }
-.capturar svg { display: block; width: 3.75rem; margin-top: -0.75rem; }
+/* «Nueva tarea»: con nombre y del tamaño de los otros, para no hacerle sombra a la puerta. */
+.capturar svg { display: block; width: 1.5rem; height: 1.6875rem; }
 .capturar-arco { fill: var(--hoja); stroke: color-mix(in srgb, var(--luz) 60%, transparent); stroke-width: 1.5; }
-.capturar-mas { fill: none; stroke: var(--luz); stroke-width: 3.5; }
+.capturar-mas { fill: none; stroke: var(--luz); stroke-width: 5; }
 .sin-barra .barra { display: none; }
 
 /* ---- Hoy: la puerta ---- */
@@ -249,6 +249,7 @@ progress::-moz-progress-bar { background: var(--luz); }
   display: grid;
   align-content: center;
   justify-items: center;
+  gap: 0.15rem;
   min-height: 4rem;
   color: var(--niebla);
   font-size: 0.9375rem;
@@ -258,6 +259,17 @@ progress::-moz-progress-bar { background: var(--luz); }
 .escena-enlaces { display: flex; justify-content: center; gap: 1.5rem; }
 .escena-pie .boton { display: grid; place-content: center; min-height: 3.5rem; text-decoration: none; }
 .entrar:focus-visible { outline-offset: 3px; }
+.entrar-nota { margin-top: 0.2rem; color: color-mix(in srgb, var(--hueso) 80%, transparent); font: 500 1rem/1 var(--texto); }
+/* La puerta lateral, «Me cuesta entrar»: del ancho de la entrada, sin dominarla. */
+.escena-pie a.boton-lateral, .escena-pie button.boton-lateral {
+  display: grid; place-content: center; width: min(76vw, 17rem); min-height: 3rem; padding: 0.4rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--hueso) 45%, transparent); border-radius: 999px;
+  background: color-mix(in srgb, var(--noche) 60%, transparent); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  color: var(--hueso); font: 600 1.0625rem/1.1 var(--texto); text-decoration: none; cursor: pointer;
+}
+.escena-pie .boton-lateral:active { background: color-mix(in srgb, var(--hueso) 15%, transparent); }
+/* Mientras el globo ofrece salidas, o el día descansa, la puerta no insiste. */
+.escena:has(.charla, .cuesta-menu) .entrar, .escena:has(.charla, .cuesta-menu) .boton-lateral, .en-descanso .entrar { display: none; }
 
 .entrando .mundo { scale: 3.4; transition: scale 700ms cubic-bezier(0.5, 0, 0.9, 0.6); }
 .entrando > :not(.mundo) { opacity: 0; transition: opacity 250ms; }
@@ -355,17 +367,23 @@ progress::-moz-progress-bar { background: var(--luz); }
   content: ""; position: absolute; left: 50%; bottom: -0.55rem; width: 1.1rem; height: 1.1rem; translate: -50%; rotate: 45deg;
   border-radius: 0 0 0.25rem 0; background: var(--hueso);
 }
-.pedido-texto { display: -webkit-box; margin: 0; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; text-wrap: pretty; }
-.pedido-acciones { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; }
-.pedido-vamos, .pedido-otra {
-  display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.5rem; padding: 0.35rem 1.1rem; border-radius: 999px;
-  font: 600 1rem/1 var(--texto); text-decoration: none; cursor: pointer;
+.pedido { gap: 0.3rem; }
+.pedido-texto { display: -webkit-box; margin: 0; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-weight: 600; font-size: 1.0625rem; text-wrap: pretty; }
+.pedido-sub { margin: 0; color: color-mix(in srgb, var(--noche) 72%, transparent); font-size: 0.9375rem; text-wrap: pretty; }
+.pedido-tarea { color: var(--noche); }
+/* «No es esta» y «Volver»: pequeños, pero se ven y se tocan. */
+.pedido-enlace {
+  justify-self: start; min-height: 2.75rem; margin: 0 0 -0.4rem; padding: 0 0.1rem; border: 0; background: none;
+  color: var(--madera); font: 600 0.9375rem/1 var(--texto); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer;
 }
-.pedido-vamos { border: 0; background: var(--madera); color: var(--blanco); }
-.pedido-vamos::after { content: "→"; }
-.pedido-vamos:active { background: var(--madera-honda); }
-.pedido-otra { margin-inline-end: auto; padding-inline: 0.75rem; border: 1px solid color-mix(in srgb, var(--noche) 25%, transparent); background: none; color: var(--noche); }
-.pedido-otra .icono { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pedido-opciones { display: grid; gap: 0.4rem; margin-top: 0.35rem; }
+.pedido-opcion {
+  display: flex; align-items: center; min-height: 2.75rem; padding: 0.5rem 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--noche) 22%, transparent); border-radius: 0.75rem; background: none;
+  color: var(--noche); font: 500 1rem/1.25 var(--texto); text-align: start; text-decoration: none; cursor: pointer;
+}
+.pedido-opcion:active { background: color-mix(in srgb, var(--noche) 10%, transparent); }
+.pedido-enlace:focus-visible, .pedido-opcion:focus-visible { outline: 2px solid var(--madera); outline-offset: 2px; }
 
 .hoy-resto { display: grid; gap: 3rem; padding-top: 2rem; }
 
@@ -749,13 +767,6 @@ dialog form:not(.editor) { display: flex; flex-wrap: wrap; justify-content: end;
 .salida-figura { display: grid; justify-items: center; margin-block: 1.5rem; }
 .salida-figura .figura { height: 16rem; }
 
-/* Recibidor: la racha es el único número, pequeña. */
-.escena .racha {
-  justify-self: center; display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.25rem; margin-top: 0.75rem; padding: 0.3rem 0.95rem;
-  border: 1px solid color-mix(in srgb, var(--niebla) 35%, transparent); border-radius: 999px;
-  background: color-mix(in srgb, var(--noche) 60%, transparent); color: var(--hueso); font-size: 0.9375rem; text-decoration: none;
-}
-.escena .racha::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--luz); box-shadow: 0 0 0.5rem var(--luz); }
 .escena-pie .obra { min-height: 2.75rem; padding: 0; color: var(--niebla); }
 /* Libreta: cada tarea se edita al tocarla y tiene su Entrar. */
 .tus-tareas { margin-top: 2rem; }

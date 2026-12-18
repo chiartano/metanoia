@@ -9,7 +9,7 @@ Lee esto primero si continúas el trabajo en un chat nuevo.
 - **Bitácora técnica de lo hecho:** `HITOS.md` en el repo. Allí está, por hito, qué se marcó como hecho y qué se decidió.
 - **Capturas recientes:** `/mnt/project-files/metanoia/capturas/`. Ojo: usan datos de prueba, no los del celular de Andrés.
 - **Antes de publicar:**
-  - Corre `npm run sellar`, que sella el `sw.js`, y luego `npm test`. Hoy pasan 187 de 187.
+  - Corre `npm run sellar`, que sella el `sw.js`, y luego `npm test`. Hoy pasan 187 de 187 (18 dic, tras el replanteo del recibidor).
   - `tests/config.test.js` exige que cada número de `reglas/config.js` cambie la "fotografía". Si agregas un número, súmalo ahí.
   - Para probar en local: `node herramientas/servir.js` (puerto 5173) y Playwright con Chrome en `/usr/bin/google-chrome`.
 
@@ -38,11 +38,12 @@ Revisión pantalla por pantalla, que es la fase actual:
   - "Anotar el próximo paso" quedó como pastilla.
   - El premio se muestra como "Ganaste / Nombre / Por ganar el día".
   - Lo ganado brilla en su sitio y el encuadre se acerca a eso. Lo del cuarto cae al lado del zorro.
-- **Recibidor** (da3b864):
-  - La burbuja es una nota redonda con "Otra" para cambiar de tarea y "Vamos →".
-  - "Entrar" tiene un umbral translúcido, que es lo único tocable.
-  - La racha va en una cápsula que lleva a la Sala.
-  - El + es discreto en lo oscuro.
+- **Recibidor**, segunda ronda (replanteo completo, ver HITOS.md):
+  - Sin racha arriba y sin "5 minutos". Una sola puerta: el globo dice "¿Abrimos con «X»?" y "Un primer movimiento. Sin reloj.", sin "Vamos".
+  - "No es esta" en vez de "Otra": "Me bloquea" o "Hoy prefiero otra cosa" (lista corta, sin ruleta).
+  - "Me cuesta entrar" es botón lateral y abre: mirar el cuarto, la tarea me bloquea, hoy no puedo (descanso del día o 2 minutos).
+  - Día ganado tiene su estado: "Hoy ya está ganado…", "Entrar sin presión" y "Solo ver mi cuarto".
+  - El + de la barra dice "Nueva tarea" y es del tamaño de los otros.
 - **Sala** (da3b864):
   - Tres zonas: Tu progreso, Tu personaje y su cuarto, y Lo que evitas.
   - Cifras en una línea y en singular.
@@ -65,13 +66,14 @@ Revisión pantalla por pantalla, que es la fase actual:
 ## Lo que falta probar en su Android
 
 - Que "Voy" en un aviso abra la app instalada y no el navegador.
-- Las pantallas nuevas en su celular: recompensa, recibidor con "Otra" y umbral, y Sala en zonas.
+- Las pantallas nuevas en su celular: recompensa, recibidor replanteado (tres estados y "Me cuesta entrar") y Sala en zonas.
 - Que la luz a las 5:30 no deslumbre y que el musgo se limpie al volver de una sesión.
 - Que en la Sala el zorro lleve lo mismo que en el recibidor, como la camisa gris y el pin.
 
 ## Pendiente
 
-1. Seguir la revisión pantalla por pantalla. Faltan, entre otras: Libreta/captura (+), taller (ya tuvo una ronda), cierre de la noche, revisión de la semana, rescate (2 minutos), Ajustes y primer uso.
-2. Diseñar los premios raros y legendarios. Los 70 accesorios actuales quedan como comunes porque a él no le gustan para premios mayores. También conviene revisar la curva para que el cuarto no se vea vacío las primeras semanas.
-3. El secreto `NTFY_TEMA` en GitHub, que el vigilante de las 7:30 am necesita. Puede ponerlo él en https://github.com/chiartano/metanoia/settings/secrets/actions/new o mandar el tema.
-4. La barra negra de Android abajo no se puede cambiar desde la app. Se quita si él activa la navegación por gestos en su celular.
+1. En el taller, "Hecho" o "Avancé" aparecen desde el minuto 5 y el día se gana ahí (`CONFIG.mazmorra.minutos_libres`). Andrés pidió una sesión con cierre positivo ("Terminé por ahora") y no solo el reloj: pendiente de su visto bueno.
+2. Seguir la revisión pantalla por pantalla. Faltan, entre otras: Libreta/captura (+), taller (ya tuvo una ronda), cierre de la noche, revisión de la semana, rescate (2 minutos), Ajustes y primer uso.
+3. Diseñar los premios raros y legendarios. Los 70 accesorios actuales quedan como comunes porque a él no le gustan para premios mayores. También conviene revisar la curva para que el cuarto no se vea vacío las primeras semanas.
+4. El secreto `NTFY_TEMA` en GitHub, que el vigilante de las 7:30 am necesita. Puede ponerlo él en https://github.com/chiartano/metanoia/settings/secrets/actions/new o mandar el tema.
+5. La barra negra de Android abajo no se puede cambiar desde la app. Se quita si él activa la navegación por gestos en su celular.

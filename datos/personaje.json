@@ -119,7 +119,7 @@
   "frases": {
     "pedir": [
       "¿Empezamos con «{mision}»?",
-      "¿Le damos 5 minutos a «{mision}»?"
+      "¿Abrimos con «{mision}»?"
     ],
     "pedir_golpe": [
       "¿Damos el siguiente paso de «{jefe}»?",
