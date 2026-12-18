@@ -1,12 +1,13 @@
 // El botín: una tirada a la vista y la cuenta de lo ganado. Lo que se muestra ya está
 // guardado: cerrar la app a mitad de la animación no pierde nada.
-import { leer } from '../datos/db.js';
+import { leer, todos } from '../datos/db.js';
 import { recogerTitulos } from '../datos/inventario.js';
 import { cambiarMision, guardarMisiones } from '../datos/misiones.js';
 import { botinPendiente, marcarBotinVisto, minutosTotales, partidaActual } from '../datos/partida.js';
 import { crecerPersonaje } from '../datos/personaje.js';
 import { CONFIG, encendido } from '../reglas/config.js';
 import { comboDe } from '../reglas/partida.js';
+import { diasSeguidos } from '../reglas/racha.js';
 import { multiplicadorCombo } from '../reglas/xp.js';
 import { arcoDelAzar } from './arco.js';
 import { campoTexto } from './campos.js';
@@ -80,13 +81,22 @@ function queSigue(sesion, hoy) {
   return zona;
 }
 
+// «3 → 4 días seguidos»: el número de ayer se va y llega el de hoy.
+function rachaQueSube(racha) {
+  return el('p', { class: 'racha-sube', 'aria-label': `${racha} ${racha === 1 ? 'día seguido' : 'días seguidos'}` },
+    el('span', { class: 'racha-cifra', 'aria-hidden': 'true' },
+      racha > 1 && el('span', { class: 'racha-antes' }, String(racha - 1)),
+      el('span', { class: 'racha-ahora' }, String(racha))),
+    el('span', { 'aria-hidden': 'true' }, racha === 1 ? 'día seguido' : 'días seguidos'));
+}
+
 async function salida(sesion, recompensas, enCurso, hoy) {
   await marcarBotinVisto(sesion.id).catch(() => {});
   if (enCurso) {
     location.replace('#mazmorra');
     return el('div');
   }
-  const [vista, total] = await Promise.all([crecerPersonaje(), minutosTotales().catch(() => null)]);
+  const [vista, total, dias] = await Promise.all([crecerPersonaje(), minutosTotales().catch(() => null), todos('dias')]);
   // El día se ganó en silencio en el minuto 5: aquí se celebra, aunque ya se haya visto.
   const gano = sesion.recompensas.some((r) => r.dia_ganado);
   const nombre = gano ? 'Día ganado' : sesion.resultado === 'hecho' ? 'Tarea hecha' : 'Avanzaste';
@@ -94,6 +104,7 @@ async function salida(sesion, recompensas, enCurso, hoy) {
   const raiz = el('div', { class: 'botin' },
     el('h1', { tabindex: '-1' }, nombre),
     el('p', { class: 'suave' }, sesion.tarea.titulo),
+    gano && rachaQueSube(diasSeguidos(dias, sesion.fecha).racha),
     total !== null && el('p', { class: 'tiempo-sumado' }, `+${sesion.minutos} min · ${textoDeTotal(total)}`),
     el('div', { class: 'salida-figura' }, await figura(vista, 'contento', {})),
     el('div', { class: 'cobro' },

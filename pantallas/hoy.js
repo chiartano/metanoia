@@ -14,7 +14,7 @@ import { propuestasDeJefe } from '../reglas/jefes.js';
 import { estaVivo, iniciosEvitados, jefePrincipal, opcionDeJefe, opcionDeMision } from '../reglas/misiones.js';
 import { progreso, regaloDeNivel } from '../reglas/niveles.js';
 import { animoDe, conversacionDe, pedidoDe, saludaAlVolver } from '../reglas/personaje.js';
-import { calcularRacha, diaGanado, diasParaEscudo, escudosRecientes, regresoActivo } from '../reglas/racha.js';
+import { diaGanado, diasSeguidos, diasParaEscudo, escudosRecientes, regresoActivo } from '../reglas/racha.js';
 import { candidatas } from '../reglas/seleccion.js';
 import { tituloPorId } from '../reglas/titulos.js';
 import { totales } from '../reglas/xp.js';
@@ -88,7 +88,12 @@ function botonDeObra(recargar) {
   return boton;
 }
 
-const textoDeRacha = (racha) => (racha === 0 ? 'Hoy empieza tu racha' : `${racha} ${racha === 1 ? 'día' : 'días'} de racha`);
+// Días seguidos de verdad. Si hoy aún no está ganado, se dice qué día sería.
+export function textoDeRacha({ racha, hoyGanado }) {
+  if (racha === 0) return 'Hoy empieza tu racha';
+  const dias = `${racha} ${racha === 1 ? 'día seguido' : 'días seguidos'}`;
+  return hoyGanado ? dias : `${dias}. Hoy va el ${racha + 1}`;
+}
 
 function textoDeEscudos({ dias_ganados, escudos }, usados) {
   const falta = diasParaEscudo(dias_ganados);
@@ -152,6 +157,36 @@ function pedidoDelPersonaje({ atributo, opcion, texto, mision, captura, ruta }, 
   return boton;
 }
 
+// La primera vez que se abre en el día, la hoja del día pasa: se nota que avanzó uno más.
+const ULTIMO_DIA = 'metanoia-ultimo-dia';
+const esDiaNuevo = (hoy) => { try { return localStorage.getItem(ULTIMO_DIA) !== hoy; } catch { return false; } };
+const diaDeSemana = (fecha) => new Date(fecha).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', timeZone: 'UTC' });
+
+function diaNuevo(hoy, { racha, hoyGanado }, diasGanados, retrato) {
+  let antes = null;
+  try { antes = localStorage.getItem(ULTIMO_DIA); localStorage.setItem(ULTIMO_DIA, hoy); } catch { return null; }
+  if (antes === hoy) return null;
+  const linea = hoyGanado ? `${racha} ${racha === 1 ? 'día seguido' : 'días seguidos'}.`
+    : racha > 0 ? `Vienes de ${racha} ${racha === 1 ? 'día seguido' : 'días seguidos'}. Hoy puede ser el ${racha + 1}.`
+    : 'Hoy empieza una racha nueva.';
+  const hoja = el('div', {
+    class: 'dia-nuevo',
+    role: 'status',
+    onclick: () => hoja.remove(),
+  },
+  retrato && el('div', { class: 'dia-nuevo-zorro' }, retrato),
+  el('div', { class: 'dia-nuevo-hojas', 'aria-hidden': 'true' },
+    antes && el('span', { class: 'dia-nuevo-antes' }, diaDeSemana(antes)),
+    el('span', { class: 'dia-nuevo-hoy' }, diaDeSemana(hoy))),
+  el('p', { class: 'dia-nuevo-titulo' }, 'Un día más'),
+  el('p', { class: 'visualmente-oculto' }, diaDeSemana(hoy)),
+  el('p', {}, linea),
+  diasGanados > 0 && el('p', { class: 'ayuda' }, `${diasGanados} ${diasGanados === 1 ? 'día ganado' : 'días ganados'} en total. Esos no se pierden.`));
+  setTimeout(() => hoja.classList.add('dia-nuevo-fin'), 3200);
+  hoja.addEventListener('animationend', (e) => { if (e.animationName === 'dia-nuevo-sale') hoja.remove(); });
+  return hoja;
+}
+
 const textoDeFila = (opcion) => el('span', { class: 'fila-texto' },
   el('span', {}, opcion.titulo),
   el('span', { class: 'ayuda' }, describir(opcion)));
@@ -206,7 +241,7 @@ export async function mostrar({ hoy, senal, recargar }) {
   despertoEn = hoy;
   enLaPuerta = personaje;
   if (saludoPendiente) { saludoPendiente = false; personaje.saludar(); }
-  const camino = calcularRacha(dias);
+  const seguidos = diasSeguidos(dias, hoy);
   const barra = progreso(totales(eventos).general);
   const inicios = iniciosEvitados(sesiones, hoy);
   const hayAlgo = Boolean(jefe) || misiones.length > 0;
@@ -214,13 +249,15 @@ export async function mostrar({ hoy, senal, recargar }) {
   programarAvisos(hoy, { ganado, opciones: situacion.opciones }).catch(() => {});
   const noche = !ocupado && !(await leerCierre(hoy)) && new Date() >= momentoDe(hoy, perfil.avisos.noche ?? '20:00');
 
+  const retratoDelDia = esDiaNuevo(hoy) ? await figura(vista, 'contento', { busto: true }).catch(() => null) : null;
   return el('div', { class: 'hoy' },
+    diaNuevo(hoy, seguidos, dias.filter((d) => d.ganado).length, retratoDelDia),
     el('h1', { tabindex: '-1', class: 'visualmente-oculto' }, 'Recibidor'),
     escena({
       inicios,
       arriba: [
         encendido('xp') && barraDeNivel(barra, tituloPorId(inventario.titulo_activo)),
-        el('p', { class: 'racha' }, textoDeRacha(camino.racha)),
+        el('p', { class: 'racha' }, textoDeRacha(seguidos)),
       ],
       personaje,
       pedido: pedido && pedidoDelPersonaje(pedido, hoy),

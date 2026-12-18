@@ -298,3 +298,11 @@ Detalles:
 - Cada vez que se abre, la app deja programados 3 días. Si para pasado mañana no ha vuelto, el recordatorio de ese día es la búsqueda: «Te esperaba. Algo pequeño y ganamos el día.».
 - Baja automática: si los últimos 3 avisos que llegaron no tuvieron respuesta, se programa uno solo al día. Contestar cualquiera vuelve a lo normal la siguiente vez que se abre la app.
 - Vigilante: `.github/workflows/vigilante.yml` corre a las 7:30 a. m. de Colombia. Si ya no queda ningún aviso por llegar (la app lleva unos 3 días cerrada), manda una búsqueda, como máximo una al día. Necesita el secreto `NTFY_TEMA` en GitHub; sin él no hace nada.
+
+## Arreglo: racha honesta y un día más (18 dic, pedido de Andrés)
+
+- La racha que se ve son días ganados seguidos de verdad (`diasSeguidos` en `reglas/racha.js`). Antes, un día perdido no se contaba hasta volver a ganar, la racha solo bajaba a la mitad y los escudos (apagados) seguían cubriendo días. Por eso decía «2 días» sin haber entrado ayer ni antier.
+- Un día sin ganar deja la racha en cero. Días ganados, el cuarto y el tiempo total nunca bajan. La regla «perder un día nunca reinicia nada» del hito 6 queda para esas medidas, no para la racha.
+- En el recibidor: «3 días seguidos. Hoy va el 4» mientras hoy está en juego.
+- La primera vez que se abre en el día pasa la hoja: la fecha de la última visita se va, llega la de hoy y el zorro dice «Un día más».
+- Al ganar el día, la salida muestra la racha subiendo: el número de ayer se va y llega el de hoy.

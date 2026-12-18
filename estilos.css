@@ -712,3 +712,40 @@ dialog form:not(.editor) { display: flex; flex-wrap: wrap; justify-content: end;
 .noche-anotar, .noche-paso-form { display: grid; gap: 0.75rem; }
 .chip[aria-pressed="true"] { background: var(--luz); border-color: var(--luz); color: var(--noche); }
 .momento[aria-pressed="true"] { background: var(--luz); color: var(--noche); }
+
+/* Primera entrada del día: la hoja de ayer se va y llega la de hoy. */
+.dia-nuevo {
+  position: fixed; inset: 0; z-index: 50;
+  display: grid; place-content: center; justify-items: center; gap: 0.75rem;
+  padding: var(--margen); text-align: center;
+  background: var(--noche); color: var(--hueso);
+  animation: dia-nuevo-entra 300ms ease-out both;
+}
+.dia-nuevo-hojas { position: relative; display: grid; height: 3.5rem; overflow: hidden; min-width: 16rem; }
+.dia-nuevo-hojas > span {
+  grid-area: 1 / 1; align-self: center;
+  font: 600 2.25rem/1 var(--titulos); text-transform: capitalize; color: var(--luz);
+}
+.dia-nuevo-antes { animation: hoja-se-va 700ms 500ms ease-in both; }
+.dia-nuevo-hoy { animation: hoja-llega 700ms 900ms ease-out both; }
+.dia-nuevo-titulo { margin: 0; font: 600 1.5rem/1.2 var(--titulos); }
+.dia-nuevo p { margin: 0; max-width: 22rem; }
+.dia-nuevo-fin { animation: dia-nuevo-sale 500ms ease-in forwards; }
+@keyframes dia-nuevo-entra { from { opacity: 0; } }
+@keyframes dia-nuevo-sale { to { opacity: 0; visibility: hidden; } }
+@keyframes hoja-se-va { to { transform: translateY(-120%) rotate(-4deg); opacity: 0; } }
+@keyframes hoja-llega { from { transform: translateY(120%); opacity: 0; } }
+
+/* Al ganar el día, la racha sube un número a la vista. */
+.racha-sube { display: flex; justify-content: center; align-items: baseline; gap: 0.4rem; margin: 0; font-weight: 600; }
+.racha-cifra { position: relative; display: inline-grid; height: 1.6em; overflow: hidden; font: 600 1.5rem/1.6em var(--titulos); }
+.racha-cifra > span { grid-area: 1 / 1; }
+.racha-antes { animation: hoja-se-va 500ms 700ms ease-in both; }
+.racha-ahora { animation: hoja-llega 500ms 900ms ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dia-nuevo-antes, .racha-antes { animation: none; visibility: hidden; }
+  .dia-nuevo-hoy, .racha-ahora { animation: none; }
+}
+.dia-nuevo-zorro .figura { height: 11rem; }
+.racha-sube .racha-cifra { font-size: 2.25rem; }

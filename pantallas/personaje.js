@@ -6,7 +6,7 @@ import { leerPerfil } from '../datos/perfil.js';
 import { cambiarColor, cambiarPuesto, crecerPersonaje } from '../datos/personaje.js';
 import { RAZONES } from '../ia/sin-ia.js';
 import { CONFIG, encendido } from '../reglas/config.js';
-import { calcularRacha } from '../reglas/racha.js';
+import { calcularRacha, diasSeguidos } from '../reglas/racha.js';
 import { diasEvitado } from '../reglas/jefes.js';
 import { ATRIBUTOS, iniciosPorSemana } from '../reglas/misiones.js';
 import { progreso } from '../reglas/niveles.js';
@@ -236,7 +236,8 @@ export async function mostrar({ hoy }) {
     leerPerfil(), todos('eventos_xp'), todos('sesiones'), todos('jefes'), leerInventario(), leerMedidas(),
     todos('evitaciones'), crecerPersonaje(),
   ]);
-  const camino = calcularRacha(await todos('dias'));
+  const dias = await todos('dias');
+  const camino = { ...calcularRacha(dias), racha: diasSeguidos(dias, hoy).racha };
   for (const texto of textosDelPersonaje(vista.novedades)) avisar(`${texto}.`);
   const cuarto = await suCuarto(vista, totales(eventos).atributos, vista.novedades.map((n) => n.detalle?.id).filter(Boolean));
   const { atributos } = totales(eventos);

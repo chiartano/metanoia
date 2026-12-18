@@ -81,3 +81,16 @@ test('el regreso se activa tras 2 días sin ganar y dura el día en que se vuelv
   assert.equal(regresoActivo(conRegreso, '2026-12-06'), true, 'sigue activo el resto del día');
   assert.equal(regresoActivo(conRegreso, '2026-12-07'), false);
 });
+
+// ---- La racha que se ve: días seguidos de verdad ----
+import { diasSeguidos } from '../reglas/racha.js';
+
+test('la racha que se ve cuenta solo días ganados seguidos, sin escudos', () => {
+  const ganado = (fecha) => ({ fecha, ganado: true });
+  const dias = [ganado('2026-12-12'), ganado('2026-12-13'), ganado('2026-12-14'),
+    { fecha: '2026-12-15', ganado: false, escudo_usado: true }];
+  assert.deepEqual(diasSeguidos(dias, '2026-12-15'), { racha: 3, hoyGanado: false }, 'hoy sigue en juego');
+  assert.deepEqual(diasSeguidos(dias, '2026-12-17'), { racha: 0, hoyGanado: false }, 'ayer y antier sin entrar: cero');
+  assert.deepEqual(diasSeguidos([...dias, ganado('2026-12-17')], '2026-12-17'), { racha: 1, hoyGanado: true });
+  assert.deepEqual(diasSeguidos([ganado('2026-12-14'), ganado('2026-12-15')], '2026-12-15'), { racha: 2, hoyGanado: true });
+});

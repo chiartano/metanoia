@@ -47,6 +47,17 @@ export function cerrarDias(dias, hoy, rachaCero = false) {
   return nuevos;
 }
 
+// La racha que se ve: días ganados seguidos de verdad, sin escudos ni rebajas a la mitad.
+// Cuenta hasta hoy si hoy ya está ganado; si no, hasta ayer, porque hoy sigue en juego.
+// Un día sin ganar la deja en cero: días ganados, el cuarto y el tiempo total no se tocan.
+export function diasSeguidos(dias, hoy) {
+  const ganados = new Set(dias.filter((d) => d.ganado).map((d) => d.fecha));
+  const hoyGanado = ganados.has(hoy);
+  let racha = 0;
+  for (let fecha = hoyGanado ? hoy : sumarDias(hoy, -1); ganados.has(fecha); fecha = sumarDias(fecha, -1)) racha++;
+  return { racha, hoyGanado };
+}
+
 export const diaGanado = (dias, fecha) => dias.some((d) => d.fecha === fecha && d.ganado);
 
 // Gana el día `fecha`: cierra los perdidos que faltaban y lo suma.
