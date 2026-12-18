@@ -12,6 +12,7 @@ import * as partida from '../reglas/partida.js';
 import { conversacionDe, etapaDe, nivelProximaEtapa, porQueEvito, saludaAlVolver } from '../reglas/personaje.js';
 import * as racha from '../reglas/racha.js';
 import { tareaEncogida } from '../reglas/encogimiento.js';
+import { ambienteDe, musgoDe } from '../reglas/ambiente.js';
 import * as seleccion from '../reglas/seleccion.js';
 import * as titulos from '../reglas/titulos.js';
 import * as xp from '../reglas/xp.js';
@@ -33,6 +34,8 @@ function fotografia() {
   const sesion = partida.nuevaSesion({ id: 's', opcion: opciones[0] }, entrada);
   return JSON.stringify([
     partida.msDeBusqueda(), sesion.minutos_plan, partida.temporizadores(),
+    hasta(96).map((q) => ambienteDe(new Date(2026, 11, 14, 0, q * 15))),
+    hasta(12).map((n) => hasta(5).map((k) => musgoDe(hasta(n).map((i) => ({ atributo: 'negocio', diasPendiente: i * 3 })), k).toFixed(4))),
     hasta(5).map((n) => hasta(9).map((m) => Boolean(tareaEncogida(hasta(n).map((i) => ({
       mision_id: 'm', fecha: sumarDias('2026-12-14', -i), minutos: m, resultado: 'avance', fin: 'x', tarea: {},
     })), '2026-12-14')))),

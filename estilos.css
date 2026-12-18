@@ -62,6 +62,35 @@ body:has([data-mundo="noche"]) {
   --niebla: #e3c9a8;
 }
 
+/* La madrugada del recibidor: penumbra baja, nada deslumbra a las 5:30. */
+body:has(.escena[data-ambiente="madrugada"]) {
+  --noche: #141b0c;
+  --muro: #1a2210;
+  --hoja: #2a3518;
+  --musgo: #3d5021;
+  --piedra-honda: #5f4c4b;
+  --piedra: #7d6463;
+  --piedra-clara: #a08d8a;
+  --luz: #b99ac0;
+  --luz-honda: #7e5a8a;
+  --blanco: #d8c8dc;
+  --hueso: #e3ddc8;
+  --niebla: #a7ab86;
+}
+body:has(.escena[data-ambiente="madrugada"]) .mundo { filter: brightness(.82); }
+/* La noche del recibidor: lámpara cálida, la misma del cierre. */
+body:has(.escena[data-ambiente="noche"]) {
+  --noche: #20180e;
+  --muro: #33281a;
+  --hoja: #45361f;
+  --musgo: #6a5a2a;
+  --piedra: #b08a7a;
+  --luz: #f3cfa0;
+  --luz-honda: #c98f5a;
+  --blanco: #fff1dc;
+  --niebla: #d9c6a6;
+}
+
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
@@ -165,6 +194,9 @@ progress::-moz-progress-bar { background: var(--luz); }
 /* La puerta y el personaje son un solo dibujo que crece con el alto de la pantalla. */
 .mundo { position: absolute; inset-block: 0; left: 50%; z-index: -1; aspect-ratio: 375 / 700; translate: -50%; transform-origin: 50% 58%; }
 .puerta { display: block; width: 100%; height: 100%; overflow: visible; }
+/* Cada piedra del muro: rosada si está limpia, verde si el musgo la cubre. */
+.puerta .piedra { fill: var(--piedra); transition: fill 1.2s ease; }
+.puerta .piedra.con-musgo { fill: var(--musgo); }
 /* El personaje y lo que tiene junto a la puerta: su dibujo usa las medidas de la puerta. */
 .mundo .en-puerta { position: absolute; top: 29.2857%; left: 3.3333%; width: 93.3333%; }
 
@@ -191,7 +223,7 @@ progress::-moz-progress-bar { background: var(--luz); }
 
 .entrar {
   position: absolute;
-  inset: 43% 0 4.5rem;
+  inset: 43% 0 calc(var(--alto-pie, 4rem) + 0.5rem);
   display: grid;
   place-items: end center;
   color: var(--hueso);
@@ -803,3 +835,7 @@ dialog form:not(.editor) { display: flex; flex-wrap: wrap; justify-content: end;
 .semana-dias li.futuro { opacity: 0.4; }
 .revision-negocio li { display: grid; gap: 0.15rem; padding-block: 0.5rem; }
 .revision .boton { display: grid; place-content: center; text-decoration: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .puerta .piedra { transition: none; }
+}

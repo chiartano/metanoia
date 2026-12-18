@@ -17,8 +17,6 @@ const ANGULO_POR_INICIO = 9;
 const ANGULO_MAXIMO = 78;
 const ANGULO_ABIERTA = 90;
 
-const PIEDRAS_LIMPIAS = 0.06;
-const PIEDRAS_POR_INICIO = 0.11;
 
 const rad = (grados) => (grados * Math.PI) / 180;
 const puntos = (lista) => lista.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
@@ -74,26 +72,31 @@ function trazarHoja(lado, angulo) {
   };
 }
 
-// Muro de sillares. La semilla fija hace que siempre sea el mismo muro.
-// El musgo crece sobre lo que se deja quieto: cada inicio de la semana limpia más piedras.
-function muro(inicios) {
+// Muro de sillares. La semilla fija hace que siempre sea el mismo muro, y cada piedra
+// guarda su umbral: con más musgo se cubren más, y al limpiar se destapan las mismas.
+function muro() {
   const azar = semilla(11);
-  const limpias = Math.min(PIEDRAS_LIMPIAS + PIEDRAS_POR_INICIO * inicios, 1);
   const piedras = [];
   const alto = 34;
   for (let y = 0, fila = 0; y < SUELO; y += alto, fila++) {
     let x = -LADOS - (fila % 2 ? 30 : 4);
     while (x < ANCHO + LADOS) {
       const ancho = 46 + azar() * 34;
-      const limpia = azar() < limpias;
-      piedras.push(svg('rect', {
+      const umbral = azar();
+      const piedra = svg('rect', {
         x: x.toFixed(1), y: y + 0.75, width: (ancho - 1.5).toFixed(1), height: alto - 1.5,
-        fill: limpia ? 'var(--piedra)' : 'var(--musgo)', 'fill-opacity': (0.35 + azar() * 0.5).toFixed(3),
-      }));
+        class: 'piedra', 'fill-opacity': (0.35 + azar() * 0.5).toFixed(3),
+      });
+      piedra.style.transitionDelay = `${Math.round(azar() * 900)}ms`;
+      piedras.push({ piedra, umbral });
       x += ancho;
     }
   }
-  return piedras;
+  return {
+    nodos: piedras.map((p) => p.piedra),
+    // `musgo`: de 0 a 1, la parte del muro cubierta.
+    poner: (musgo) => { for (const { piedra, umbral } of piedras) piedra.classList.toggle('con-musgo', umbral < musgo); },
+  };
 }
 
 // Escalones que se acercan al espectador.
@@ -102,7 +105,10 @@ const ESCALONES = [[SUELO, 542, 104], [542, 574, 126], [574, 618, 154], [618, AL
 const parada = (offset, color, opacidad = 1) =>
   svg('stop', { offset, 'stop-color': color, 'stop-opacity': opacidad });
 
-export function dibujarPuerta(inicios) {
+// `inicios`: los de hoy, que abren la puerta. `musgo`: de 0 a 1.
+export function dibujarPuerta({ inicios = 0, musgo = 0 } = {}) {
+  const paredes = muro();
+  paredes.poner(musgo);
   const hojas = [-1, 1].map(() => ({
     hoja: svg('polygon', { fill: 'url(#p-madera)' }),
     tablas: TABLAS.map(() => svg('polyline', { stroke: 'var(--madera-honda)', 'stroke-width': 1.5, fill: 'none' })),
@@ -128,7 +134,7 @@ export function dibujarPuerta(inicios) {
       parada(0, 'var(--noche)'), parada(0.4, 'var(--noche)', 0.8), parada(0.68, 'var(--noche)', 0)),
     svg('clipPath', { id: 'p-vano' }, svg('path', { d: contorno() }))),
   svg('rect', { ...todoElMuro, height: ALTO, fill: 'var(--muro)' }),
-  ...muro(inicios),
+  ...paredes.nodos,
   resplandor,
   svg('rect', { ...todoElMuro, height: SUELO, fill: 'url(#p-cielo)' }),
   // Arquivoltas: cada anillo entra un poco más en el muro.
@@ -177,5 +183,5 @@ export function dibujarPuerta(inicios) {
     });
   }
 
-  return { nodo, abrir };
+  return { nodo, abrir, ponerMusgo: paredes.poner };
 }

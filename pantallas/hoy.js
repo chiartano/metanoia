@@ -10,6 +10,7 @@ import { abrirDia, botinPendiente, rescatarHoy } from '../datos/partida.js';
 import { EN_LA_OBRA } from '../reglas/rescate.js';
 import { leerPerfil } from '../datos/perfil.js';
 import { crecerPersonaje, leerPersonaje, leerSituacion } from '../datos/personaje.js';
+import { ambienteDe, iniciosDeHoy, musgoDe } from '../reglas/ambiente.js';
 import { CONFIG, encendido } from '../reglas/config.js';
 import { momentoDe } from '../reglas/fecha.js';
 import { propuestasDeJefe } from '../reglas/jefes.js';
@@ -191,6 +192,18 @@ function diaNuevo(hoy, { racha, hoyGanado }, diasGanados, retrato) {
   return hoja;
 }
 
+// El musgo que se vio la última vez hoy, para que la limpieza se note al volver.
+const MUSGO_VISTO = 'metanoia-musgo';
+function musgoVisto(hoy, ahora) {
+  let antes = null;
+  try {
+    const guardado = JSON.parse(localStorage.getItem(MUSGO_VISTO) ?? 'null');
+    if (guardado?.fecha === hoy) antes = guardado.musgo;
+    localStorage.setItem(MUSGO_VISTO, JSON.stringify({ fecha: hoy, musgo: ahora }));
+  } catch { /* Sin almacenamiento, el musgo se ve sin animación. */ }
+  return antes;
+}
+
 const textoDeFila = (opcion) => el('span', { class: 'fila-texto' },
   el('span', {}, opcion.titulo),
   el('span', { class: 'ayuda' }, describir(opcion)));
@@ -250,7 +263,10 @@ export async function mostrar({ id, hoy, senal, recargar }) {
   if (saludoPendiente) { saludoPendiente = false; personaje.saludar(); }
   const seguidos = diasSeguidos(dias, hoy);
   const barra = progreso(totales(eventos).general);
-  const inicios = iniciosEvitados(sesiones, hoy);
+  // La puerta refleja lo de hoy: los inicios la abren y limpian el musgo de lo pendiente.
+  const inicios = iniciosDeHoy(sesiones, dias, hoy);
+  const musgo = musgoDe(situacion.opciones, inicios);
+  const musgoAntes = musgoVisto(hoy, musgo);
   const hayAlgo = Boolean(jefe) || misiones.length > 0;
   // Lo que trae el aviso de la mañana: lo decidido en la noche, o lo más viejo del negocio.
   programarAvisos(hoy, { ganado, opciones: situacion.opciones }).catch(() => {});
@@ -280,6 +296,9 @@ export async function mostrar({ id, hoy, senal, recargar }) {
     el('h1', { tabindex: '-1', class: 'visualmente-oculto' }, 'Recibidor'),
     escena({
       inicios,
+      musgo,
+      musgoAntes,
+      ambiente: ambienteDe(new Date(), perfil.avisos.noche),
       arriba: [
         encendido('xp') && barraDeNivel(barra, tituloPorId(inventario.titulo_activo)),
         el('p', { class: 'racha' }, textoDeRacha(seguidos)),

@@ -44,6 +44,22 @@ export const CONFIG = {
     minutos_por_defecto: 25, // Debe ser uno de los tiempos de xp.sesion.
   },
 
+  // La luz del recibidor según la hora: madrugada suave, día claro, noche cálida.
+  ambiente: {
+    madrugada_desde: 4, // Hora en que empieza la madrugada (antes es noche).
+    dia_desde: 7,
+    noche_desde: 19, // Si el cierre de la noche es antes, la noche empieza con él.
+  },
+
+  // El musgo de la puerta: crece con lo pendiente del negocio y cada inicio de hoy lo limpia.
+  musgo: {
+    minimo: 0.06, // Algo de musgo siempre queda: es una casa vieja.
+    por_tarea: 0.08, // Cada tarea pendiente del negocio.
+    por_semana_esperando: 0.04, // Más si lleva días esperando (por cada 7 días, hasta 2 semanas).
+    maximo: 0.85,
+    limpia_por_inicio: 0.35, // Cada inicio de hoy quita esta parte del musgo que queda.
+  },
+
   // El zorro nota cuando una tarea se queda siempre en el mínimo.
   encogimiento: {
     dias: 3, // Días seguidos con sesiones cortas en la misma tarea.

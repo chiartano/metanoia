@@ -6,9 +6,12 @@ const MS_ENTRADA = 700;
 
 // `arriba` son los textos sobre el arco; `personaje`, su figura de pie ante la puerta;
 // `pedido`, lo que dice, y `pie`, lo que va debajo de Entrar.
-export function escena({ inicios, arriba, personaje, pedido, pie = [], destino, accion }) {
-  const puerta = dibujarPuerta(inicios);
-  const nodo = el('section', { class: 'escena', 'aria-label': 'La puerta' },
+// `musgo` y `musgoAntes`: si se limpió desde la última vez, se ve cómo se destapan las piedras.
+export function escena({ inicios, musgo = 0, musgoAntes = null, ambiente = 'dia', arriba, personaje, pedido, pie = [], destino, accion }) {
+  const limpiando = musgoAntes !== null && musgoAntes > musgo + 0.01;
+  const puerta = dibujarPuerta({ inicios, musgo: limpiando ? musgoAntes : musgo });
+  if (limpiando) setTimeout(() => puerta.ponerMusgo(musgo), 700);
+  const nodo = el('section', { class: 'escena', 'data-ambiente': ambiente, 'aria-label': 'La puerta' },
     el('div', { class: 'mundo' }, puerta.nodo, personaje),
     ...arriba,
     pedido,
@@ -25,6 +28,9 @@ export function escena({ inicios, arriba, personaje, pedido, pie = [], destino, 
       },
     }, accion),
     el('div', { class: 'escena-pie' }, ...pie));
+  // Entrar se apoya siempre encima de lo que haya debajo, sean uno o tres enlaces.
+  const piso = nodo.querySelector('.escena-pie');
+  new ResizeObserver(() => nodo.style.setProperty('--alto-pie', `${piso.offsetHeight}px`)).observe(piso);
   return nodo;
 }
 

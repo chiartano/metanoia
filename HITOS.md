@@ -339,3 +339,12 @@ Detalles:
 - La Sala muestra días ganados, días seguidos y tiempo construido, y «Tu repisa»: la planta de cada sesión, del tamaño que alcanzó. Las de 30 minutos o más florecen.
 - La salida dice «Tu planta quedó en la repisa de la Sala» y nombra la pieza nueva.
 - Los premios raros y legendarios siguen pendientes de diseño: por ahora la tirada da solo comunes.
+
+## Hito 8. Luz y musgo
+
+- [x] A las 5:30 el recibidor no deslumbra: de 4 a 7 am la escena usa una paleta de madrugada más oscura y apagada (también la barra del teléfono). De 7 a 7 pm es de día; desde las 7 pm, o desde la hora del cierre si es antes, la luz es cálida como en el cierre (`reglas/ambiente.js`, `CONFIG.ambiente`).
+- [x] Cada inicio limpia musgo de forma visible: el musgo cubre piedras según lo pendiente del negocio y cuánto lleva esperando; cada inicio de hoy quita el 35% del que queda. Al volver al recibidor, las piedras se destapan una a una (`CONFIG.musgo`, `metanoia-musgo` en localStorage recuerda lo último visto).
+
+Detalles:
+
+- Arreglado de paso: «Entrar» se montaba sobre los enlaces de abajo cuando había tres. Ahora se apoya siempre encima de ellos.
