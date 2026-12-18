@@ -306,3 +306,15 @@ Detalles:
 - En el recibidor: «3 días seguidos. Hoy va el 4» mientras hoy está en juego.
 - La primera vez que se abre en el día pasa la hoja: la fecha de la última visita se va, llega la de hoy y el zorro dice «Un día más».
 - Al ganar el día, la salida muestra la racha subiendo: el número de ayer se va y llega el de hoy.
+
+## Hito 6. Reglas
+
+- [x] Tres días seguidos de sesiones de 5 o 6 minutos en la misma tarea hacen que el zorro pregunte por ella: «¿Está muy grande o poco clara?». Con «Muy grande» se escribe el pedacito más pequeño; con «Poco clara», cómo se vería terminada. Queda como primer paso de la tarea. Números en `CONFIG.encogimiento`.
+- [x] Perder un día nunca reinicia nada de lo acumulado: días ganados, cuarto y tiempo total solo suben. La racha sí vuelve a cero, por decisión de Andrés (18 dic): debe contar días seguidos de verdad.
+
+Detalles:
+
+- La conversación sobre qué frena ahora ocurre dentro del recibidor, en el lugar del pedido, sin pantalla aparte. Se abre con «Me cuesta» (debajo de Entrar o desde el aviso de la mañana), sola tras 2 días sin ganar («Te esperaba. ¿Qué te frenó estos días?») o con una tarea encogida. Mientras se conversa, Entrar se esconde.
+- Se responde con un toque y el zorro propone un paso más pequeño, con «Entrar 5 minutos». «Pasó algo» lleva al rescate de 2 minutos. «Ahora no» la cierra por ese día.
+- Las respuestas se guardan en `evitaciones` (una por día, y otra para la tarea encogida) para la revisión de los domingos.
+- Días ganados es la medida que nunca baja; se ve en la Sala y en la hoja del día nuevo.

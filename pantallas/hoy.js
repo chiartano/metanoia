@@ -1,7 +1,9 @@
 import { fechaLocal, respuestasDe, traerRespuestas } from '../datos/avisos.js';
 import { leerCierre, programarAvisos } from '../datos/cierre.js';
+import { tareaEncogida } from '../reglas/encogimiento.js';
+import { charla } from './charla.js';
 import { leerCofres } from '../datos/cofre.js';
-import { todos } from '../datos/db.js';
+import { leer, todos } from '../datos/db.js';
 import { leerInventario, leerTentaciones, recogerTitulos } from '../datos/inventario.js';
 import { guardarMisiones, misionesPendientes } from '../datos/misiones.js';
 import { abrirDia, botinPendiente, rescatarHoy } from '../datos/partida.js';
@@ -14,7 +16,7 @@ import { propuestasDeJefe } from '../reglas/jefes.js';
 import { estaVivo, iniciosEvitados, jefePrincipal, opcionDeJefe, opcionDeMision } from '../reglas/misiones.js';
 import { progreso, regaloDeNivel } from '../reglas/niveles.js';
 import { animoDe, conversacionDe, pedidoDe, saludaAlVolver } from '../reglas/personaje.js';
-import { diaGanado, diasSeguidos, diasParaEscudo, escudosRecientes, regresoActivo } from '../reglas/racha.js';
+import { diaGanado, diasSeguidos, diasSinGanar, diasParaEscudo, escudosRecientes, regresoActivo } from '../reglas/racha.js';
 import { candidatas } from '../reglas/seleccion.js';
 import { tituloPorId } from '../reglas/titulos.js';
 import { totales } from '../reglas/xp.js';
@@ -54,12 +56,13 @@ function textoDeInicios(inicios) {
 
 // Debajo de Entrar: cómo va el día. El rescate solo se ofrece mientras haga falta.
 // Desde la hora de la noche, y mientras no se haya cerrado, aparece «Cerrar el día».
-function estadoDelDia({ ganado, bono, ocupado, cofre, noche }, recargar) {
+function estadoDelDia({ ganado, bono, ocupado, cofre, noche, meCuesta }, recargar) {
   const rescate = !ganado && !ocupado;
   return [
     ganado && !cofre && el('p', {}, 'Hoy ya es un día ganado'),
     bono && encendido('xp') && el('p', {}, `Bono de regreso: XP ×${CONFIG.multiplicadores.regreso} hoy`),
-    (cofre || rescate || noche) && el('div', { class: 'escena-enlaces' },
+    (cofre || rescate || noche || meCuesta) && el('div', { class: 'escena-enlaces' },
+      meCuesta,
       noche && el('a', { href: '#noche', class: 'cerrar-dia' }, 'Cerrar el día'),
       cofre && el('a', { href: '#cofre' }, 'Abrir tu cofre'),
       rescate && el('a', { href: '#rescate' }, '¿Día malo? 2 minutos'),
@@ -191,7 +194,10 @@ const textoDeFila = (opcion) => el('span', { class: 'fila-texto' },
   el('span', {}, opcion.titulo),
   el('span', { class: 'ayuda' }, describir(opcion)));
 
-export async function mostrar({ hoy, senal, recargar }) {
+// La conversación que el usuario cerró con «Ahora no» no vuelve a abrirse sola ese día.
+let charlaCerradaEn = null;
+
+export async function mostrar({ id, hoy, senal, recargar }) {
   // Primero se cobra lo que haya ganado una partida que siguió con la app cerrada.
   const { partida, dias } = await abrirDia();
   const botin = await botinPendiente();
@@ -249,6 +255,24 @@ export async function mostrar({ hoy, senal, recargar }) {
   programarAvisos(hoy, { ganado, opciones: situacion.opciones }).catch(() => {});
   const noche = !ocupado && !(await leerCierre(hoy)) && new Date() >= momentoDe(hoy, perfil.avisos.noche ?? '20:00');
 
+  // ---- La conversación sobre qué frena, en el lugar del pedido ----
+  const pedidoNodo = pedido && pedidoDelPersonaje(pedido, hoy);
+  const hueco = el('div', { class: 'hueco-pedido' }, pedidoNodo);
+  const deQue = pedido?.opcion ?? situacion.opciones.find((o) => o.atributo === 'negocio') ?? situacion.opciones[0] ?? null;
+  const abrirCharla = (modo, opcion = deQue, dias = 0) => hueco.replaceChildren(charla({
+    opcion, modo, hoy, dias,
+    alCerrar: () => { charlaCerradaEn = hoy; hueco.replaceChildren(...[pedidoNodo].filter(Boolean)); },
+  }));
+  if (!ocupado && charlaCerradaEn !== hoy) {
+    const encogida = !ganado && tareaEncogida(sesiones, hoy);
+    const opcionEncogida = encogida && situacion.opciones.find((o) => o.id === encogida.mision_id);
+    const yaHablamos = async (clave) => Boolean(await leer('evitaciones', `${clave}:${hoy}`));
+    if (id === 'cuesta') abrirCharla('cuesta');
+    else if (opcionEncogida && !(await yaHablamos('encogida'))) abrirCharla('encogida', opcionEncogida);
+    else if (!ganado && bono && !(await yaHablamos('evitacion'))) abrirCharla('regreso', deQue, diasSinGanar(dias, hoy));
+  }
+  const meCuesta = !ocupado && deQue && el('button', { type: 'button', class: 'enlace me-cuesta', onclick: () => abrirCharla('cuesta') }, 'Me cuesta');
+
   const retratoDelDia = esDiaNuevo(hoy) ? await figura(vista, 'contento', { busto: true }).catch(() => null) : null;
   return el('div', { class: 'hoy' },
     diaNuevo(hoy, seguidos, dias.filter((d) => d.ganado).length, retratoDelDia),
@@ -260,8 +284,8 @@ export async function mostrar({ hoy, senal, recargar }) {
         el('p', { class: 'racha' }, textoDeRacha(seguidos)),
       ],
       personaje,
-      pedido: pedido && pedidoDelPersonaje(pedido, hoy),
-      pie: estadoDelDia({ ganado, bono, ocupado, cofre: encendido('cofre') && cofres.listos.length > 0, noche }, recargar),
+      pedido: hueco,
+      pie: estadoDelDia({ ganado, bono, ocupado, cofre: encendido('cofre') && cofres.listos.length > 0, noche, meCuesta }, recargar),
       // Entrar lleva a lo que pide el zorro, no a la búsqueda.
       destino: ocupado ? '#mazmorra'
         : pedido?.ruta ? pedido.ruta

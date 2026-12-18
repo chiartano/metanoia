@@ -44,6 +44,12 @@ export const CONFIG = {
     minutos_por_defecto: 25, // Debe ser uno de los tiempos de xp.sesion.
   },
 
+  // El zorro nota cuando una tarea se queda siempre en el mínimo.
+  encogimiento: {
+    dias: 3, // Días seguidos con sesiones cortas en la misma tarea.
+    minutos_max: 6, // Una sesión de hasta estos minutos cuenta como corta.
+  },
+
   // El taller con cronómetro: cuenta hacia arriba, sin meta a la vista.
   taller: {
     minutos_base: 10, // Por dentro, un cronómetro paga la sesión como la de 10 minutos al pasarlos.

@@ -749,3 +749,18 @@ dialog form:not(.editor) { display: flex; flex-wrap: wrap; justify-content: end;
 }
 .dia-nuevo-zorro .figura { height: 11rem; }
 .racha-sube .racha-cifra { font-size: 2.25rem; }
+
+/* La conversación sobre qué frena, en el lugar del pedido (hito 6). */
+.hueco-pedido { display: contents; }
+.charla {
+  position: relative; z-index: 1;
+  display: grid; justify-items: center; gap: 0.6rem; width: 100%; margin-top: 0.5rem;
+  padding: 0.75rem; background: color-mix(in oklab, var(--noche) 82%, transparent); border-radius: 0.75rem;
+}
+.charla .chips { justify-content: center; padding-bottom: 0; }
+.charla .boton { display: grid; place-content: center; width: 100%; min-height: 3rem; text-decoration: none; }
+.charla-form { display: grid; gap: 0.5rem; width: 100%; }
+.charla .suave { margin: 0; }
+/* Mientras se conversa, Entrar se esconde: la conversación trae su propia entrada. */
+.escena:has(.charla) .entrar { display: none; }
+.escena-enlaces { flex-wrap: wrap; gap: 0 1.25rem; }

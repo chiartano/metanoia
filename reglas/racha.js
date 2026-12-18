@@ -58,6 +58,12 @@ export function diasSeguidos(dias, hoy) {
   return { racha, hoyGanado };
 }
 
+// Días enteros sin ganar desde el último ganado, sin contar hoy.
+export function diasSinGanar(dias, hoy) {
+  const ganados = dias.filter((d) => d.ganado && d.fecha < hoy).map((d) => d.fecha).sort();
+  return ganados.length === 0 ? 0 : diasEntre(ganados.at(-1), hoy) - 1;
+}
+
 export const diaGanado = (dias, fecha) => dias.some((d) => d.fecha === fecha && d.ganado);
 
 // Gana el día `fecha`: cierra los perdidos que faltaban y lo suma.

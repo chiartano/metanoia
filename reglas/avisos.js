@@ -17,7 +17,7 @@ export const BOTONES = {
 };
 
 // Adónde lleva cada respuesta que abre la app. 'abrir' es tocar el aviso mismo.
-const DESTINOS = { voy: '#mazmorra', cuesta: '#conversacion/cuesta', dos: '#rescate', pequeno: '#rescate', cerrar: '#noche' };
+const DESTINOS = { voy: '#mazmorra', cuesta: '#hoy/cuesta', dos: '#rescate', pequeno: '#rescate', cerrar: '#noche' };
 export const destinoDe = (aviso, respuesta) => DESTINOS[respuesta] ?? (tipoDe(aviso) === 'noche' ? '#noche' : '#hoy');
 
 export const tipoDe = (aviso) => aviso.split('-')[0];

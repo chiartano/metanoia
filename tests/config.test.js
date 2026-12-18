@@ -11,6 +11,7 @@ import * as niveles from '../reglas/niveles.js';
 import * as partida from '../reglas/partida.js';
 import { conversacionDe, etapaDe, nivelProximaEtapa, porQueEvito, saludaAlVolver } from '../reglas/personaje.js';
 import * as racha from '../reglas/racha.js';
+import { tareaEncogida } from '../reglas/encogimiento.js';
 import * as seleccion from '../reglas/seleccion.js';
 import * as titulos from '../reglas/titulos.js';
 import * as xp from '../reglas/xp.js';
@@ -32,6 +33,9 @@ function fotografia() {
   const sesion = partida.nuevaSesion({ id: 's', opcion: opciones[0] }, entrada);
   return JSON.stringify([
     partida.msDeBusqueda(), sesion.minutos_plan, partida.temporizadores(),
+    hasta(5).map((n) => hasta(9).map((m) => Boolean(tareaEncogida(hasta(n).map((i) => ({
+      mision_id: 'm', fecha: sumarDias('2026-12-14', -i), minutos: m, resultado: 'avance', fin: 'x', tarea: {},
+    })), '2026-12-14')))),
     hasta(30).map((m) => partida.vigilar(sesion, new Date(entrada.getTime() + m * 5 * 60_000)).estado),
     hasta(30).map((m) => partida.estadoDe(sesion, new Date(entrada.getTime() + m * 60_000)).fase),
     hasta(24).map((h) => fechaDeJuego(new Date(2026, 11, 14, h))),

@@ -64,7 +64,7 @@ test('los botones: Voy abre el taller y Hoy no puedo se anota sin abrir la app',
   assert.equal(noPuedo.action, 'http');
   assert.equal(noPuedo.url, 'https://ntfy.sh/t-r');
   assert.equal(noPuedo.body, 'manana-2026-12-18|no-puedo');
-  assert.equal(destinoDe('manana-2026-12-18', 'cuesta'), '#conversacion/cuesta');
+  assert.equal(destinoDe('manana-2026-12-18', 'cuesta'), '#hoy/cuesta');
   assert.equal(cuesta.label, 'Me cuesta');
   assert.equal(destinoDe('noche-2026-12-18', 'abrir'), '#noche');
   assert.equal(destinoDe('manana-2026-12-18', 'abrir'), '#hoy');
