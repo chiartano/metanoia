@@ -166,8 +166,8 @@ progress::-moz-progress-bar { background: var(--luz); }
 .barra a[aria-current] { color: var(--luz); }
 .barra .capturar { place-content: end center; }
 .capturar svg { display: block; width: 3.75rem; margin-top: -0.75rem; }
-.capturar-arco { fill: var(--luz); }
-.capturar-mas { fill: none; stroke: var(--noche); stroke-width: 3.5; }
+.capturar-arco { fill: var(--hoja); stroke: color-mix(in srgb, var(--luz) 60%, transparent); stroke-width: 1.5; }
+.capturar-mas { fill: none; stroke: var(--luz); stroke-width: 3.5; }
 .sin-barra .barra { display: none; }
 
 /* ---- Hoy: la puerta ---- */
@@ -223,14 +223,26 @@ progress::-moz-progress-bar { background: var(--luz); }
 
 .entrar {
   position: absolute;
-  inset: 43% 0 calc(var(--alto-pie, 4rem) + 0.5rem);
+  bottom: calc(var(--alto-pie, 4rem) + 0.5rem);
+  left: 50%;
+  translate: -50%;
   display: grid;
-  place-items: end center;
+  place-items: center;
+  width: min(76%, 17rem);
+  min-height: 4.75rem;
+  padding: 0.5rem 1rem 0.6rem;
+  /* El umbral: un arco translúcido sobre el escalón, con la forma de la puerta. */
+  border: 1px solid color-mix(in srgb, var(--luz) 55%, transparent);
+  border-radius: 3rem 3rem 0.6rem 0.6rem;
+  background: color-mix(in srgb, var(--noche) 55%, transparent);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  box-shadow: 0 0 1.5rem color-mix(in srgb, var(--luz) 25%, transparent), inset 0 1px 0 color-mix(in srgb, var(--luz) 35%, transparent);
   color: var(--hueso);
-  font: 700 3.5rem/1 var(--titulos);
+  font: 700 2.75rem/1 var(--titulos);
   text-decoration: none;
-  text-shadow: 0 2px 1.25rem var(--noche), 0 0 0.5rem var(--noche);
 }
+.entrar:active { background: color-mix(in srgb, var(--luz-honda) 40%, transparent); }
 .escena-pie {
   position: absolute;
   inset: auto var(--margen) 0.25rem;
@@ -245,7 +257,7 @@ progress::-moz-progress-bar { background: var(--luz); }
 .escena-pie a:not(.boton) { display: grid; place-items: center; min-height: 2.75rem; color: var(--hueso); text-underline-offset: 0.2em; }
 .escena-enlaces { display: flex; justify-content: center; gap: 1.5rem; }
 .escena-pie .boton { display: grid; place-content: center; min-height: 3.5rem; text-decoration: none; }
-.entrar:focus-visible { outline-offset: -0.75rem; }
+.entrar:focus-visible { outline-offset: 3px; }
 
 .entrando .mundo { scale: 3.4; transition: scale 700ms cubic-bezier(0.5, 0, 0.9, 0.6); }
 .entrando > :not(.mundo) { opacity: 0; transition: opacity 250ms; }
@@ -333,7 +345,27 @@ progress::-moz-progress-bar { background: var(--luz); }
 .conversacion .elegida h2 { margin: 0; }
 .bono { color: var(--luz); font-weight: 600; }
 
-.pedido span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+/* Lo que pide el zorro: una nota redonda que sale de él, con la acción aparte. */
+.pedido {
+  display: grid; gap: 0.6rem; width: min(100% - 2 * var(--margen), 22rem); padding: 0.85rem 1rem 0.75rem;
+  border-radius: 1.25rem; clip-path: none; cursor: default;
+  box-shadow: 0 0.4rem 1.25rem rgb(0 0 0 / 0.25);
+}
+.pedido::after {
+  content: ""; position: absolute; left: 50%; bottom: -0.55rem; width: 1.1rem; height: 1.1rem; translate: -50%; rotate: 45deg;
+  border-radius: 0 0 0.25rem 0; background: var(--hueso);
+}
+.pedido-texto { display: -webkit-box; margin: 0; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; text-wrap: pretty; }
+.pedido-acciones { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; }
+.pedido-vamos, .pedido-otra {
+  display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.5rem; padding: 0.35rem 1.1rem; border-radius: 999px;
+  font: 600 1rem/1 var(--texto); text-decoration: none; cursor: pointer;
+}
+.pedido-vamos { border: 0; background: var(--madera); color: var(--blanco); }
+.pedido-vamos::after { content: "→"; }
+.pedido-vamos:active { background: var(--madera-honda); }
+.pedido-otra { margin-inline-end: auto; padding-inline: 0.75rem; border: 1px solid color-mix(in srgb, var(--noche) 25%, transparent); background: none; color: var(--noche); }
+.pedido-otra .icono { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 .hoy-resto { display: grid; gap: 3rem; padding-top: 2rem; }
 
@@ -718,7 +750,12 @@ dialog form:not(.editor) { display: flex; flex-wrap: wrap; justify-content: end;
 .salida-figura .figura { height: 16rem; }
 
 /* Recibidor: la racha es el único número, pequeña. */
-.escena .racha { justify-self: center; margin-top: 0.75rem; color: var(--niebla); font-size: 0.9375rem; }
+.escena .racha {
+  justify-self: center; display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.25rem; margin-top: 0.75rem; padding: 0.3rem 0.95rem;
+  border: 1px solid color-mix(in srgb, var(--niebla) 35%, transparent); border-radius: 999px;
+  background: color-mix(in srgb, var(--noche) 60%, transparent); color: var(--hueso); font-size: 0.9375rem; text-decoration: none;
+}
+.escena .racha::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--luz); box-shadow: 0 0 0.5rem var(--luz); }
 .escena-pie .obra { min-height: 2.75rem; padding: 0; color: var(--niebla); }
 /* Libreta: cada tarea se edita al tocarla y tiene su Entrar. */
 .tus-tareas { margin-top: 2rem; }
@@ -877,7 +914,7 @@ dialog form:not(.editor) { display: flex; flex-wrap: wrap; justify-content: end;
 @keyframes destello { 0% { opacity: 0; rotate: -30deg; scale: 0.4; } 40% { opacity: 1; scale: 1.6; } 100% { opacity: 0; rotate: 30deg; scale: 0.8; } }
 
 /* En el mundo de luz, el + se invierte para seguir siendo la puerta principal. */
-body:has([data-mundo="luz"]) .capturar-arco { fill: var(--luz); }
+body:has([data-mundo="luz"]) .capturar-arco { fill: var(--hoja); stroke: color-mix(in srgb, var(--luz) 60%, transparent); stroke-width: 1.5; }
 .salida-figura { position: relative; }
 .cosa-nueva { position: absolute; bottom: 0.25rem; left: calc(50% + 4.5rem); width: 4.5rem; aspect-ratio: 1; display: grid; place-items: end center; }
 .cosa-nueva img { position: relative; max-width: 100%; max-height: 100%; }
@@ -886,3 +923,34 @@ body:has([data-mundo="luz"]) .capturar-arco { fill: var(--luz); }
   .cosa-nueva img { animation: caer-cosa 700ms 500ms cubic-bezier(0.3, 1.4, 0.5, 1) both; }
 }
 @keyframes caer-cosa { from { translate: 0 -3rem; opacity: 0; } to { translate: 0 0; opacity: 1; } }
+
+/* Sala: tres zonas con su propio fondo (progreso, personaje y cuarto, lo que evitas). */
+.zona { display: grid; gap: 2.25rem; margin-inline: calc(-1 * var(--margen)); padding: 1.75rem var(--margen) 2.25rem; background: var(--muro); }
+.zona + .zona { margin-top: -1.5rem; }
+.zona:nth-of-type(2) { background: color-mix(in srgb, var(--muro) 55%, var(--noche)); }
+.zona-cabeza { display: grid; gap: 0.35rem; padding-bottom: 1rem; border-bottom: 1px solid var(--hoja); }
+.zona-cabeza h2 { margin: 0; font-size: 1.75rem; font-weight: 600; }
+.zona-cabeza p { margin: 0; }
+.zona h3 { margin: 0; font: 600 1.1875rem/1.2 var(--titulos); }
+.zona .grupo { gap: 1.25rem; }
+/* Métricas en una sola línea base: la cifra no se parte. */
+.zona .marcadores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 0; }
+.zona .marcadores div { justify-content: flex-end; }
+.zona .marcadores dd { font-size: clamp(1.5rem, 7vw, 2.25rem); white-space: nowrap; }
+.tarjeta-revision {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1rem; padding: 1rem 1.1rem;
+  border: 1px solid var(--musgo); border-radius: 1.5rem 1.5rem 0.5rem 0.5rem; background: var(--noche); color: var(--hueso); text-decoration: none;
+}
+.tarjeta-revision .icono { width: 1.75rem; height: 1.75rem; fill: none; stroke: var(--luz); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.tarjeta-revision strong { font: 600 1.0625rem/1.2 var(--titulos); }
+.tarjeta-flecha { color: var(--luz); font-size: 1.25rem; }
+.tarjeta-revision:active { background: var(--hoja); }
+.vestidor { border-top: 1px solid var(--hoja); padding-top: 0.75rem; }
+.vestidor summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.vestidor[open] { display: grid; gap: 1.25rem; }
+.pila-corta { display: grid; gap: 0.75rem; }
+.zona .pastilla { justify-self: start; text-decoration: none; }
+.vestidor summary { justify-content: space-between; list-style: none; }
+.vestidor summary::-webkit-details-marker { display: none; }
+.vestidor summary::after { content: "+"; color: var(--luz); font-size: 1.375rem; font-weight: 400; }
+.vestidor[open] summary::after { content: "−"; }

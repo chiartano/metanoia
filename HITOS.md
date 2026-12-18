@@ -359,3 +359,16 @@ Por la revisión de Andrés de la pantalla de recompensa:
 - Lo ganado brilla en su sitio y el encuadre se acerca a él una vez. Lo del cuarto cae al lado del zorro.
 - Todo centrado en un solo eje; la letra con serifa queda para títulos y el nombre del premio.
 - En el mundo de luz, el + se ve oscuro para no perderse.
+
+## Revisión pantalla por pantalla: recibidor y Sala (18 de diciembre de 2026)
+
+Recibidor:
+- Lo que pide el zorro es una nota redonda con cola hacia él; el texto arriba y la acción aparte: «Vamos →» como botón y «Otra» para cambiar de tarea antes de entrar (Entrar sigue a la elegida).
+- «Entrar» tiene un umbral: un arco translúcido sobre el escalón, que es lo único tocable.
+- La racha va en una cápsula que lleva a la Sala.
+- El + es discreto en los mundos oscuros (arco del color del muro, + en lila) y se invierte en el de luz.
+
+Sala, en tres zonas con su fondo:
+- Tu progreso: cifras en una sola línea («1 día ganado», en singular), la revisión como tarjeta y la repisa.
+- Tu personaje y su cuarto: antes y después, un vestidor plegable (color y lo que lleva puesto) y el cuarto, sin el «de 70».
+- Lo que evitas: los inicios por semana y por qué evito juntos; sin respuestas, invita a hablarlo.

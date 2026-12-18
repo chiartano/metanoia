@@ -22,16 +22,21 @@ import { figura } from './figura.js';
 import { cuantos } from './formato.js';
 import { CAJA_VANO, contorno } from './puerta.js';
 import { sello } from './sello.js';
-import { avisar, el, svg } from './ui.js';
+import { avisar, el, icono, svg } from './ui.js';
 
 export const titulo = 'Sala';
 
 const marcador = (valor, texto) => el('div', {}, el('dt', {}, texto), el('dd', {}, String(valor)));
+// Cada zona de la Sala: un nombre grande y su propio fondo, para no leerla como una lista.
+const zona = (id, nombre, bajada, ...contenido) => el('section', { class: 'zona', 'aria-labelledby': id },
+  el('header', { class: 'zona-cabeza' }, el('h2', { id }, nombre), bajada && el('p', { class: 'suave' }, bajada)),
+  ...contenido);
+const ICONO_REVISION = 'M5 20V10a7 7 0 0 1 14 0v10zM9 14h6M9 17h4';
 
 const SEMANAS = 8;
 
 const seccion = (id, nombre, ...contenido) => el('section', { class: 'grupo', 'aria-labelledby': id },
-  el('h2', { id }, nombre), ...contenido);
+  el('h3', { id }, nombre), ...contenido);
 
 // ---- Antes y después ----
 
@@ -72,10 +77,10 @@ async function antesYDespues(vista, alCambiarColor) {
     }
   });
 
-  return [
-    el('div', { class: 'nichos' }, nicho('Día 1', antes, 'nicho-antes').nodo, deHoy.nodo),
-    color.nodo,
-  ];
+  return {
+    nichos: el('div', { class: 'nichos' }, nicho('Día 1', antes, 'nicho-antes').nodo, deHoy.nodo),
+    color: color.nodo,
+  };
 }
 
 // ---- Su cuarto ----
@@ -83,12 +88,11 @@ async function antesYDespues(vista, alCambiarColor) {
 // Lo que no lleva puesto se queda aquí. Debajo se cambia lo que lleva en cada sitio.
 async function suCuarto({ catalogo, personaje }, xp, nuevos) {
   const cuarto = await figura({ catalogo, personaje }, 'contento', { lugar: 'cuarto', nuevos });
-  const total = todosLosDetalles(catalogo).filter((d) => d.tipo === 'accesorio').length;
   const tiene = accesoriosDe(catalogo, personaje);
   const proximo = proximoAccesorio(catalogo, personaje, xp);
   const cuenta = el('p', {}, tiene.length === 0
     ? 'Todavía no tiene nada. Lo que empiezas y cada día ganado le van dejando cosas.'
-    : `Tiene ${tiene.length} de ${total} cosas.`);
+    : `Ya tiene ${cuantos(tiene.length, 'cosa', 'cosas')}. Cada sesión puede traerle otra.`);
   const lista = el('div', { class: 'pila' });
   let actual = personaje;
   function pintar() {
@@ -110,16 +114,13 @@ async function suCuarto({ catalogo, personaje }, xp, nuevos) {
     }));
   }
   pintar();
-  const vestir = tiene.some((a) => a.sitio)
-    ? el('details', { class: 'todas' }, el('summary', {}, 'Cambiar lo que lleva puesto'), lista)
-    : null;
   return {
     nodos: [
       cuarto,
       cuenta,
       proximo && encendido('xp') && el('p', { class: 'ayuda' }, `Lo próximo: ${proximo.accesorio.nombre.toLowerCase()}, al llegar al nivel ${proximo.nivel} de ${NOMBRE_ATRIBUTO[proximo.atributo]}.`),
-      vestir,
     ],
+    puesto: tiene.some((a) => a.sitio) ? lista : null,
     // El color de la ropa se cambia más arriba.
     cambiarColor: (otro) => { actual = { ...actual, color_ropa: otro.color_ropa }; cuarto.vestir(actual); },
   };
@@ -129,7 +130,10 @@ async function suCuarto({ catalogo, personaje }, xp, nuevos) {
 
 function tablaDeRazones({ atributos, razones, total }) {
   if (total === 0) {
-    return [el('p', { class: 'suave' }, 'Cuando tu personaje te pregunte qué te frena, aquí se cuentan tus respuestas.')];
+    return [
+      el('p', { class: 'suave' }, 'Aún no hemos hablado de esto. Cuando el zorro te pregunte qué te frena, aquí quedará tu respuesta.'),
+      el('a', { class: 'pastilla', href: '#hoy/cuesta' }, 'Hablarlo ahora'),
+    ];
   }
   const texto = (razon) => RAZONES.find((r) => r.id === razon)?.texto ?? razon;
   const [primera] = razones;
@@ -260,6 +264,7 @@ export async function mostrar({ hoy }) {
   const enOrden = [...ATRIBUTOS.filter((a) => foco.includes(a)), ...ATRIBUTOS.filter((a) => !foco.includes(a))];
   const faltan = CONFIG.cofre.fragmentos_por_titulo;
 
+  const antesDespues = await antesYDespues(vista, cuarto.cambiarColor);
   const activo = el('p', { class: 'titulo-activo' });
   const mostrarActivo = (id) => {
     activo.textContent = tituloPorId(id)?.nombre ?? '';
@@ -274,17 +279,28 @@ export async function mostrar({ hoy }) {
     encendido('xp') && el('p', { class: 'suave' }, `Nivel ${medidas.nivel}`),
     hardcoreActivo(perfil.hardcore) && el('p', { class: 'insignia' }, 'Modo Hardcore'),
     el('div', { class: 'pila' },
-      seccion('p-camino', 'Tu camino', el('dl', { class: 'marcadores' },
-        marcador(camino.dias_ganados, 'Días ganados'), marcador(camino.racha, 'Días seguidos'),
-        marcador(textoDeTotal(await minutosTotales()), 'Tiempo construido')),
-        el('a', { class: 'boton boton-enlace', href: '#revision' }, 'Revisión de la semana')),
-      repisa(sesiones),
-      seccion('p-cambio', 'Antes y después', ...await antesYDespues(vista, cuarto.cambiarColor)),
-      seccion('p-cuarto', 'Su cuarto', ...cuarto.nodos),
-      seccion('p-razones', 'Por qué evito', ...tablaDeRazones(porQueEvito(evitaciones, hoy))),
-      seccion('p-semanas', 'Empezaste lo que evitas',
-        puertasPorSemana(iniciosPorSemana(sesiones, hoy, SEMANAS)),
-        el('p', { class: 'ayuda' }, 'Inicios por semana, de lunes a domingo. La última puerta es esta semana.')),
+      zona('z-progreso', 'Tu progreso', null,
+        el('dl', { class: 'marcadores' },
+          marcador(camino.dias_ganados, camino.dias_ganados === 1 ? 'Día ganado' : 'Días ganados'),
+          marcador(camino.racha, camino.racha === 1 ? 'Día seguido' : 'Días seguidos'),
+          marcador(textoDeTotal(await minutosTotales()), 'Tiempo construido')),
+        el('a', { class: 'tarjeta-revision', href: '#revision' },
+          icono(ICONO_REVISION),
+          el('span', { class: 'fila-texto' },
+            el('strong', {}, 'Revisión de la semana'),
+            el('span', { class: 'ayuda' }, 'Lo que ganaste y lo que te frenó')),
+          el('span', { class: 'tarjeta-flecha', 'aria-hidden': 'true' }, '→')),
+        repisa(sesiones)),
+      zona('z-personaje', 'Tu personaje y su cuarto', null,
+        seccion('p-cambio', 'Antes y después', antesDespues.nichos,
+          el('details', { class: 'vestidor' }, el('summary', {}, 'Vestidor: ropa y accesorios'),
+            antesDespues.color, cuarto.puesto && el('div', { class: 'pila-corta' }, el('p', { class: 'suave' }, 'Lo que lleva puesto'), cuarto.puesto))),
+        seccion('p-cuarto', 'Su cuarto', ...cuarto.nodos)),
+      zona('z-evito', 'Lo que evitas', 'Cuándo te acercas a ello, y qué te frena.',
+        seccion('p-semanas', 'Empezaste lo que evitas',
+          puertasPorSemana(iniciosPorSemana(sesiones, hoy, SEMANAS)),
+          el('p', { class: 'ayuda' }, 'Inicios por semana, de lunes a domingo. La última puerta es esta semana.')),
+        seccion('p-razones', 'Por qué evito', ...tablaDeRazones(porQueEvito(evitaciones, hoy)))),
       encendido('xp') && seccion('p-atributos', 'Atributos', el('ul', { class: 'lista atributos' }, ...enOrden.map((a) => filaAtributo(a, atributos[a] ?? 0)))),
       encendido('jefes') && seccion('p-trofeos', 'Sala de trofeos', salaDeTrofeos(jefes)),
       encendido('titulos') && seccion('p-titulos', 'Títulos',

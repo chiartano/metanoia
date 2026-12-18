@@ -31,7 +31,7 @@ import { figura } from './figura.js';
 import { tickets } from './formato.js';
 import { describir } from './misiones.js';
 import { propuestaDeJefe, tarjetaDeJefe } from './tarjeta-jefe.js';
-import { avisar, el, vibrar } from './ui.js';
+import { avisar, el, icono, vibrar } from './ui.js';
 
 export const titulo = 'Recibidor';
 
@@ -139,27 +139,54 @@ function lineaDeTickets(saldo, tentaciones) {
     tentaciones.length === 0 ? `Tienes ${tickets(saldo)}. Elige en qué gastarlos` : `Canjear tus tickets (tienes ${saldo})`);
 }
 
-// Un solo pedido. Si no hay nada pendiente en ese atributo, la misión se crea al aceptarlo.
-function pedidoDelPersonaje({ atributo, opcion, texto, mision, captura, ruta }, hoy) {
-  const contenido = [el('span', {}, texto), ' ', el('strong', {}, 'Vamos')];
-  if (ruta) return el('a', { class: 'habla pedido', href: ruta }, ...contenido);
-  if (opcion) return el('a', { class: 'habla pedido', href: `#mazmorra/${opcion.id}` }, ...contenido);
-  if (captura) return el('a', { class: 'habla pedido', href: `#captura/${atributo}` }, ...contenido);
-  const boton = el('button', {
-    type: 'button',
-    class: 'habla pedido',
-    onclick: async () => {
-      boton.disabled = true;
-      try {
-        const [nueva] = await guardarMisiones([{ titulo: mision, atributo, dificultad: 'facil' }], hoy);
-        location.hash = `#mazmorra/${nueva.id}`;
-      } catch {
-        boton.disabled = false;
-        avisar('No se pudo guardar. Inténtalo de nuevo.');
-      }
-    },
-  }, ...contenido);
-  return boton;
+// Un solo pedido, dicho por el zorro: el texto arriba y la acción aparte, como un botón.
+// Si no hay nada pendiente en ese atributo, la misión se crea al aceptarlo.
+// `otras`: lo demás que se puede entrar hoy, para cambiar de tarea antes de entrar.
+const ICONO_OTRA = 'M4 12a8 8 0 0 1 14-5.3M20 4v4h-4M20 12a8 8 0 0 1-14 5.3M4 20v-4h4';
+export const destinoDe = (pedido) => (pedido.ruta ? pedido.ruta
+  : pedido.opcion ? `#mazmorra/${pedido.opcion.id}`
+  : pedido.captura ? `#captura/${pedido.atributo}` : null);
+function pedidoDelPersonaje(inicial, hoy, otras = [], alCambiar = () => {}) {
+  const texto = el('p', { class: 'pedido-texto' });
+  const acciones = el('div', { class: 'pedido-acciones' });
+  const nodo = el('div', { class: 'habla pedido' }, texto, acciones);
+  const cola = [...otras];
+  function poner(pedido) {
+    texto.textContent = pedido.texto;
+    const ir = destinoDe(pedido);
+    const vamos = ir
+      ? el('a', { class: 'pedido-vamos', href: ir }, 'Vamos')
+      : el('button', {
+        type: 'button',
+        class: 'pedido-vamos',
+        onclick: async () => {
+          vamos.disabled = true;
+          try {
+            const [nueva] = await guardarMisiones([{ titulo: pedido.mision, atributo: pedido.atributo, dificultad: 'facil' }], hoy);
+            location.hash = `#mazmorra/${nueva.id}`;
+          } catch {
+            vamos.disabled = false;
+            avisar('No se pudo guardar. Inténtalo de nuevo.');
+          }
+        },
+      }, 'Vamos');
+    const otra = cola.length > 0 && el('button', {
+      type: 'button',
+      class: 'pedido-otra',
+      'aria-label': 'Proponer otra tarea',
+      onclick: () => {
+        const opcion = cola.shift();
+        cola.push(pedido.opcion ?? null);
+        while (cola.length && cola.at(-1) === null) cola.pop();
+        const siguiente = { atributo: opcion.atributo, opcion, texto: `¿Y «${opcion.titulo}»? 5 minutos.` };
+        poner(siguiente);
+        alCambiar(siguiente);
+      },
+    }, icono(ICONO_OTRA), 'Otra');
+    acciones.replaceChildren(...[otra, vamos].filter(Boolean));
+  }
+  poner(inicial);
+  return nodo;
 }
 
 // La primera vez que se abre en el día, la hoja del día pasa: se nota que avanzó uno más.
@@ -273,7 +300,9 @@ export async function mostrar({ id, hoy, senal, recargar }) {
   const noche = !ocupado && !(await leerCierre(hoy)) && new Date() >= momentoDe(hoy, perfil.avisos.noche ?? '20:00');
 
   // ---- La conversación sobre qué frena, en el lugar del pedido ----
-  const pedidoNodo = pedido && pedidoDelPersonaje(pedido, hoy);
+  const otras = pedido && !pedido.ruta ? situacion.opciones.filter((o) => o.id !== pedido.opcion?.id).slice(0, 5) : [];
+  let laEscena = null;
+  const pedidoNodo = pedido && pedidoDelPersonaje(pedido, hoy, otras, (nuevo) => laEscena?.cambiarDestino(destinoDe(nuevo)));
   const hueco = el('div', { class: 'hueco-pedido' }, pedidoNodo);
   const deQue = pedido?.opcion ?? situacion.opciones.find((o) => o.atributo === 'negocio') ?? situacion.opciones[0] ?? null;
   const abrirCharla = (modo, opcion = deQue, dias = 0) => hueco.replaceChildren(charla({
@@ -294,14 +323,14 @@ export async function mostrar({ id, hoy, senal, recargar }) {
   return el('div', { class: 'hoy' },
     diaNuevo(hoy, seguidos, dias.filter((d) => d.ganado).length, retratoDelDia),
     el('h1', { tabindex: '-1', class: 'visualmente-oculto' }, 'Recibidor'),
-    escena({
+    laEscena = escena({
       inicios,
       musgo,
       musgoAntes,
       ambiente: ambienteDe(new Date(), perfil.avisos.noche),
       arriba: [
         encendido('xp') && barraDeNivel(barra, tituloPorId(inventario.titulo_activo)),
-        el('p', { class: 'racha' }, textoDeRacha(seguidos)),
+        el('a', { class: 'racha', href: '#personaje' }, textoDeRacha(seguidos)),
       ],
       personaje,
       pedido: hueco,
