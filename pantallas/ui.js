@@ -27,8 +27,10 @@ export const vibrar = (patron) => navigator.vibrate?.(patron);
 
 // La barra de estado del teléfono toma el color del fondo.
 export function pintarBarraDeEstado() {
-  document.querySelector('meta[name="theme-color"]').content =
-    getComputedStyle(document.body).getPropertyValue('--noche').trim();
+  const color = getComputedStyle(document.body).getPropertyValue('--noche').trim();
+  document.querySelector('meta[name="theme-color"]').content = color;
+  // Si Android dibuja la app detrás de su barra, debajo se ve el mismo color.
+  document.documentElement.style.backgroundColor = color;
 }
 
 // Cada mundo cambia los colores de toda la app: 'luz' al cruzar la puerta, 'madera' al trabajar.

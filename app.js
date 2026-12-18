@@ -81,7 +81,8 @@ async function mostrarRuta({ enfocar = true } = {}) {
 
   fechaMostrada = fecha;
   contenedor.replaceChildren(contenido);
-  document.body.classList.toggle('sin-barra', pantalla === primerUso);
+  // En el taller no hay puertas de escape: solo la tarea, el zorro y el tiempo.
+  document.body.classList.toggle('sin-barra', pantalla === primerUso || pantalla === mazmorra);
   pintarBarraDeEstado();
   document.title = `${pantalla.titulo} | METANOIA`;
   for (const enlace of document.querySelectorAll('.barra a')) {

@@ -8,7 +8,7 @@ import {
 import { leerPerfil } from '../datos/perfil.js';
 import { encendido } from '../reglas/config.js';
 import { leerPersonaje, leerSituacion } from '../datos/personaje.js';
-import { EMOCIONES, primerPaso } from '../ia/sin-ia.js';
+import { EMOCIONES, pasoParaTarea, primerPaso } from '../ia/sin-ia.js';
 import { estadoDe, finDe, msDeBusqueda, temporizadores, vigilar } from '../reglas/partida.js';
 import { pedidoDe } from '../reglas/personaje.js';
 import { candidatas, elegirMision } from '../reglas/seleccion.js';
@@ -16,10 +16,14 @@ import { arcoDelAzar } from './arco.js';
 import { grupoOpciones } from './campos.js';
 import { dice, figura } from './figura.js';
 import { describir } from './misiones.js';
-import { textoDePremio } from './probabilidades.js';
+import { dibujarPieza } from './pieza.js';
 import { dibujarReloj } from './reloj.js';
 import { sello } from './sello.js';
-import { anunciar, avisar, cambiarMundo, el, mantenerEncendida, sinMovimiento, sonar, vibrar } from './ui.js';
+import { anunciar, avisar, cambiarMundo, el, icono, mantenerEncendida, sinMovimiento, sonar, vibrar } from './ui.js';
+
+// Iconos de 24×24: un globo de diálogo y un reloj de arena.
+const ICONO_CUESTA = 'M4 5h16v10H9l-5 4z';
+const ICONO_LIMITE = 'M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9';
 
 export const titulo = 'Taller';
 
@@ -182,7 +186,11 @@ export async function mostrar({ id, hoy, senal }) {
     const vivo = AbortSignal.any([senal, propio.signal]);
     const conMeta = !partida.cronometro;
     const reloj = conMeta && dibujarReloj(estadoDe(partida, new Date()));
-    const cifras = el('p', { class: 'cronometro', role: 'timer' });
+    // Tiempo pequeño y tenue, con «llevas» para que no se lea como cuenta atrás.
+    const cifras = el('span', { class: 'cronometro-cifras' });
+    const tiempo = el('p', { class: 'cronometro', role: 'timer' }, el('span', { class: 'cronometro-rotulo' }, 'llevas '), cifras);
+    const pieza = dibujarPieza();
+    const salida = el('div', { class: 'taller-salir' });
     const acciones = el('div', { class: 'acciones' });
     const ayuda = el('div', { class: 'taller-ayuda' });
     const pregunta = el('div', { class: 'sigues', hidden: true });
@@ -214,26 +222,23 @@ export async function mostrar({ id, hoy, senal }) {
     const boton = (texto, clase, onclick) => el('button', { type: 'button', class: clase, onclick }, texto);
 
     // Con cronómetro: Hecho o Avancé desde el minuto 5, sin meta. Con límite: como antes.
+    // Salir va aparte, pequeño y abajo: lo que se ve primero es seguir.
     const ACCIONES = conMeta ? {
-      libre: () => [boton('Salir', 'boton', salir)],
-      dentro: () => [
-        boton('Ya la terminé', 'boton boton-luz', terminar('hecho')),
-        boton(partida.en_juego
-          ? `Salir y perder ${textoDePremio(partida.en_juego).join(' ')} y el combo`
-          : 'Salir', 'enlace', salir),
-      ],
+      libre: () => [],
+      dentro: () => [boton('Ya la terminé', 'boton boton-luz', terminar('hecho'))],
       cumplida: () => [
         boton('Hecho', 'boton boton-luz boton-grande', terminar('hecho')),
         boton('Avancé, falta terminar', 'boton', terminar('avance')),
       ],
     } : {
-      libre: () => [boton('Salir', 'enlace', salir)],
+      libre: () => [],
       dentro: () => [
         boton('Hecho', 'boton boton-luz boton-grande', terminar('hecho')),
         boton('Avancé, falta terminar', 'boton', terminar('avance')),
       ],
     };
     ACCIONES.cumplida ??= ACCIONES.dentro;
+    const puedeSalir = (fase) => fase === 'libre' || (conMeta && fase === 'dentro');
 
     async function cobrar() {
       try {
@@ -289,7 +294,10 @@ export async function mostrar({ id, hoy, senal }) {
       const ahora = new Date();
       const estado = estadoDe(partida, ahora);
       if (conMeta) reloj.poner(estado);
-      else cifras.textContent = textoDeMinutos(estado.pasado + estado.extra);
+      else {
+        cifras.textContent = textoDeMinutos(estado.pasado + estado.extra);
+        pieza.poner((estado.pasado + estado.extra) / 60_000);
+      }
       const vigilancia = vigilar(partida, ahora);
       pregunta.hidden = vigilancia.estado !== 'preguntar';
       if (vigilancia.estado === 'olvidada') {
@@ -304,6 +312,7 @@ export async function mostrar({ id, hoy, senal }) {
       const antes = faseMostrada;
       faseMostrada = estado.fase;
       acciones.replaceChildren(...ACCIONES[estado.fase]());
+      salida.replaceChildren(...(puedeSalir(estado.fase) ? [boton('Salir', 'salir-discreto', salir)] : []));
       if (primera) return;
       if (partida.resultado === null) cobrar(); // El minuto 5 gana el día en silencio.
       if (conMeta && antes !== 'libre' && estado.fase === 'cumplida') {
@@ -321,22 +330,23 @@ export async function mostrar({ id, hoy, senal }) {
         for (const b of pregunta.querySelectorAll('button')) b.disabled = false;
       })));
 
-    const enlaces = el('div', { class: 'taller-enlaces' },
-      el('button', { type: 'button', class: 'enlace', onclick: meCuesta }, 'Me cuesta'),
-      !conMeta && estadoDe(partida, new Date()).fase === 'libre'
-        && el('button', { type: 'button', class: 'enlace', onclick: ponerLimite }, 'Ponerle un límite'));
+    // Ayudas para seguir, con forma de botón: no se confunden con salir.
+    const pastilla = (trazo, texto, onclick) => el('button', { type: 'button', class: 'pastilla', onclick }, icono(trazo), texto);
+    const enlaces = el('div', { class: 'taller-ayudas' },
+      pastilla(ICONO_CUESTA, 'Me cuesta', meCuesta),
+      !conMeta && estadoDe(partida, new Date()).fase === 'libre' && pastilla(ICONO_LIMITE, 'Ponerle un límite', ponerLimite));
 
     poner('madera',
-      el('div', { class: 'elegida' },
+      el('div', { class: 'elegida taller-cabeza' },
         el('h1', { tabindex: '-1' }, partida.tarea.titulo),
-        partida.tarea.primer_paso && el('p', { class: 'suave' }, `Primer paso: ${partida.tarea.primer_paso}`),
-        !partida.tarea.primer_paso && partida.emocion && el('p', { class: 'suave' }, primerPaso(partida.emocion))),
-      conMeta ? reloj.nodo : el('div', { class: 'taller-zorro' }, retrato),
-      !conMeta && cifras,
+        el('p', { class: 'suave' }, `Primer paso: ${partida.tarea.primer_paso || pasoParaTarea(partida.tarea.titulo)}`)),
+      conMeta ? reloj.nodo : el('div', { class: 'taller-obra' }, el('div', { class: 'taller-zorro' }, retrato), pieza.nodo),
+      !conMeta && tiempo,
       pregunta,
       acciones,
       enlaces,
-      ayuda);
+      ayuda,
+      salida);
     let intervalo;
     latir();
     mantenerEncendida(vivo);

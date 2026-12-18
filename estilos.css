@@ -137,8 +137,8 @@ progress::-moz-progress-bar { background: var(--luz); }
 .barra a[aria-current] { color: var(--luz); }
 .barra .capturar { place-content: end center; }
 .capturar svg { display: block; width: 3.75rem; margin-top: -0.75rem; }
-.capturar-arco { fill: var(--hoja); }
-.capturar-mas { fill: none; stroke: var(--luz); stroke-width: 3; }
+.capturar-arco { fill: var(--luz); }
+.capturar-mas { fill: none; stroke: var(--noche); stroke-width: 3.5; }
 .sin-barra .barra { display: none; }
 
 /* ---- Hoy: la puerta ---- */
@@ -695,8 +695,31 @@ dialog form:not(.editor) { display: flex; flex-wrap: wrap; justify-content: end;
 /* Taller con cronómetro (hito 3): el zorro trabaja contigo, el tiempo cuenta hacia arriba. */
 .taller-zorro { display: grid; justify-items: center; }
 .taller-zorro .figura { height: clamp(9rem, 30svh, 16rem); }
-.cronometro { text-align: center; color: var(--hueso); font: 600 3.5rem/1 var(--titulos); font-variant-numeric: tabular-nums; margin-block: 0.5rem; }
-.taller-enlaces { display: flex; justify-content: center; gap: 1.5rem; margin-block-start: 1rem; }
+/* El tiempo queda pequeño y tenue: lo protagonista es lo que crece. */
+.cronometro { margin: 0; text-align: center; color: var(--niebla); font: 500 1.75rem/1 var(--titulos); font-variant-numeric: tabular-nums; opacity: 0.85; }
+.cronometro-rotulo { font: 400 0.9375rem/1 var(--texto); }
+.taller-cabeza { justify-items: center; text-align: center; }
+.taller-obra { display: flex; justify-content: center; align-items: end; gap: 0.5rem; }
+.taller-obra .taller-zorro .figura { height: clamp(8rem, 24svh, 12rem); }
+.pieza { width: clamp(6rem, 18svh, 8.5rem); height: auto; flex: none; }
+.pieza-tallo { fill: none; stroke: #7fb24a; stroke-width: 3.5; stroke-linecap: round; }
+.pieza-hoja { fill: #8cc152; transition: opacity 600ms; }
+.pieza-flor ellipse { fill: var(--luz); }
+.pieza-centro { fill: #f2c14e; }
+.pieza-flor { transition: opacity 900ms; }
+.pieza-maceta { fill: #b4683c; }
+.pieza-borde { fill: #c97b4a; }
+/* Ayudas para seguir: botones con borde e icono, distintos de salir. */
+.taller-ayudas { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
+.pastilla {
+  display: inline-flex; align-items: center; gap: 0.5rem; min-height: 3rem; padding: 0.5rem 1.1rem;
+  border: 1px solid var(--musgo); border-radius: 999px; background: var(--muro); color: var(--hueso);
+  font: 500 1rem/1.2 var(--texto); cursor: pointer;
+}
+.pastilla .icono { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.pastilla:active { background: var(--hoja); }
+.taller-salir { display: grid; justify-items: center; margin-top: auto; padding-top: 1.5rem; }
+.salir-discreto { min-height: 2.75rem; padding: 0 1rem; border: 0; background: none; color: var(--niebla); font: 400 0.875rem/1 var(--texto); opacity: 0.75; cursor: pointer; }
 .taller-ayuda:empty { display: none; }
 .taller-ayuda { margin-block-start: 1rem; }
 .sigues { display: grid; justify-items: center; gap: 0.5rem; margin-block: 1rem; }
@@ -764,3 +787,5 @@ dialog form:not(.editor) { display: flex; flex-wrap: wrap; justify-content: end;
 /* Mientras se conversa, Entrar se esconde: la conversación trae su propia entrada. */
 .escena:has(.charla) .entrar { display: none; }
 .escena-enlaces { flex-wrap: wrap; gap: 0 1.25rem; }
+/* El taller llena la pantalla para que salir quede abajo del todo. */
+.mazmorra[data-mundo="madera"] { display: flex; flex-direction: column; gap: 1.25rem; min-height: calc(100svh - 4rem - env(safe-area-inset-top)); }

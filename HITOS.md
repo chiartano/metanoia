@@ -318,3 +318,12 @@ Detalles:
 - Se responde con un toque y el zorro propone un paso más pequeño, con «Entrar 5 minutos». «Pasó algo» lleva al rescate de 2 minutos. «Ahora no» la cierra por ese día.
 - Las respuestas se guardan en `evitaciones` (una por día, y otra para la tarea encogida) para la revisión de los domingos.
 - Días ganados es la medida que nunca baja; se ve en la Sala y en la hoja del día nuevo.
+
+## Arreglo: el taller según la revisión de Andrés (18 dic)
+
+- El tiempo queda pequeño y tenue, con «llevas» delante para que no se lea como cuenta atrás.
+- Lo que se construye se ve: una planta crece en su maceta junto al zorro mientras trabajas (hojas en los minutos 1, 4, 8, 13, 19 y 25; flor a los 30). Nunca se marchita. En el hito 7 pasa al cuarto.
+- «Salir» está pequeño y al fondo, y solo mientras hace falta. «Me cuesta» y «Ponerle un límite» son botones con borde e icono.
+- En el taller no está la barra de navegación.
+- El primer paso sale de la tarea cuando no tiene uno: «Anotar…» da «Abre donde los llevas y anota solo el primero.» (`pasoParaTarea` en `ia/sin-ia.js`). La frase genérica de la emoción ya no reemplaza al primer paso.
+- Encabezado centrado, el «+» de la barra con más contraste y el fondo de la página del mismo color que la pantalla.

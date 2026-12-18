@@ -67,6 +67,24 @@ export const EMOCIONES = [
 export const PASO_ALGO = 'paso_algo';
 export const RAZONES = [...EMOCIONES, { id: PASO_ALGO, texto: 'Pasó algo' }];
 
+// Un primer paso concreto para una tarea que no trae uno: verbo y algo que se toca.
+// Sale del verbo con que empieza el título; si no lo reconoce, el paso sigue nombrando la tarea.
+const PASOS_POR_VERBO = [
+  [/cotiza/, 'Abre una cotización parecida y cámbiale el nombre.'],
+  [/^(anotar|registrar|apuntar)/, 'Abre donde los llevas y anota solo el primero.'],
+  [/^(enviar|mandar|responder|escribir|contestar|avisar|confirmar)/, 'Abre el chat y escribe solo la primera frase.'],
+  [/^(llamar)/, 'Busca el número y marca.'],
+  [/^(cobrar)/, 'Busca el valor pendiente y escribe el mensaje de cobro.'],
+  [/^(pedir|comprar)/, 'Haz la lista de lo que falta, sin precios.'],
+  [/^(hacer el plano|dibujar|plano)/, 'Abre el archivo y pon solo las medidas generales.'],
+  [/^(revisar|buscar|mirar)/, 'Ábrelo y mira solo lo primero de la lista.'],
+  [/^(ordenar|organizar|limpiar|recoger|despejar)/, 'Empieza por una sola cosa, la más cercana.'],
+];
+export function pasoParaTarea(titulo) {
+  const verbo = PASOS_POR_VERBO.find(([patron]) => patron.test(sinTildes(titulo).trim()));
+  return verbo ? verbo[1] : `Abre lo que necesitas para «${titulo}» y haz solo la primera parte.`;
+}
+
 export const primerPaso = (emocion) => EMOCIONES.find((e) => e.id === emocion).paso;
 
 // Golpes para un jefe que el usuario todavía no ha dividido. El primero es el más pequeño.
