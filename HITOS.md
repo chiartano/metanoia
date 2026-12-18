@@ -283,3 +283,18 @@ Detalles:
 - Sin cierre, el aviso de la mañana trae el primer paso de la tarea del negocio más vieja.
 - Avisos por día: mañana, seguimiento y noche (tope de 3). Al cerrar, se cancela el de la noche y se reprograma el de mañana.
 - Los cierres se guardan en un almacén nuevo, `cierres` (base de datos versión 3; el respaldo pasa a formato 3 y sigue leyendo los anteriores).
+
+## Hito 5. Avisos del zorro
+
+- [x] «Voy» abre el taller con el reloj corriendo: el botón abre `#respuesta/<aviso>.voy`, que anota la respuesta y entra al taller, donde el cronómetro arranca solo.
+- [x] Nunca llegan más de 3 avisos en un día: mañana, recordatorio y noche. La búsqueda ocupa el lugar del recordatorio. Probado con todas las combinaciones en `tests/avisos.test.js`. El aviso de «Tiempo cumplido» no cuenta: solo llega si tú le pusiste límite a la sesión.
+- [x] Contestar un aviso queda registrado aunque no se abra la app: «Hoy no puedo» publica la respuesta en un segundo tema de ntfy (`<tema>-r`) con 71 horas de espera, así ntfy la guarda casi 3 días. La app la copia al abrirse (almacén `respuestas`, base de datos versión 4).
+
+Detalles:
+
+- Cada aviso lleva la cara del zorro (`iconos/icono-192.png`) y sus botones: mañana «Voy · Hoy no puedo · Me cuesta», recordatorio «Voy · 2 minutos», noche «Cerrar el día» y búsqueda «Algo pequeño». Tocar el aviso también cuenta como respuesta.
+- «Hoy no puedo»: al abrir la app, el zorro dice «Está bien, sin reproche. ¿2 minutos y ganamos el día?» y lleva al rescate.
+- «Me cuesta» abre la pregunta de qué te frena sobre lo que pide el zorro hoy, y propone un paso más pequeño. La respuesta queda guardada para la revisión de los domingos.
+- Cada vez que se abre, la app deja programados 3 días. Si para pasado mañana no ha vuelto, el recordatorio de ese día es la búsqueda: «Te esperaba. Algo pequeño y ganamos el día.».
+- Baja automática: si los últimos 3 avisos que llegaron no tuvieron respuesta, se programa uno solo al día. Contestar cualquiera vuelve a lo normal la siguiente vez que se abre la app.
+- Vigilante: `.github/workflows/vigilante.yml` corre a las 7:30 a. m. de Colombia. Si ya no queda ningún aviso por llegar (la app lleva unos 3 días cerrada), manda una búsqueda, como máximo una al día. Necesita el secreto `NTFY_TEMA` en GitHub; sin él no hace nada.

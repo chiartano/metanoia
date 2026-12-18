@@ -1,0 +1,23 @@
+# El zorro busca al usuario cuando la app lleva días cerrada. Ver herramientas/vigilante.mjs.
+name: Vigilante del zorro
+
+on:
+  schedule:
+    - cron: '30 12 * * *' # 7:30 a. m. en Colombia.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  buscar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node herramientas/vigilante.mjs
+        env:
+          NTFY_TEMA: ${{ secrets.NTFY_TEMA }}

@@ -5,7 +5,7 @@ import { iniciarPartida } from '../datos/partida.js';
 import { anotarPregunta, leerPersonaje, leerSituacion, responder } from '../datos/personaje.js';
 import { PASO_ALGO, primerPaso, RAZONES } from '../ia/sin-ia.js';
 import { temporizadores } from '../reglas/partida.js';
-import { conversacionDe, nuevaEvitacion, preguntaDe } from '../reglas/personaje.js';
+import { conversacionDe, nuevaEvitacion, pedidoDe, preguntaDe } from '../reglas/personaje.js';
 import { dice, figura } from './figura.js';
 import { describir } from './misiones.js';
 import { avisar, el } from './ui.js';
@@ -15,7 +15,8 @@ export const titulo = 'Conversación';
 const noSeGuardo = () => avisar('No se pudo guardar. Inténtalo de nuevo.');
 
 // `cabecera` es el recibimiento del Regreso; con ella no se cuentan los días.
-export async function conversar({ vista, conversacion, hoy, cabecera = [] }) {
+// `pregunta` reemplaza la pregunta de siempre, por ejemplo al llegar desde «Me cuesta».
+export async function conversar({ vista, conversacion, hoy, cabecera = [], pregunta = null }) {
   const { catalogo } = vista;
   const raiz = el('div', { class: 'conversacion' });
   const regreso = cabecera.length > 0;
@@ -32,7 +33,7 @@ export async function conversar({ vista, conversacion, hoy, cabecera = [] }) {
   function preguntar() {
     poner(
       ...cabecera,
-      dice(alPreguntar, preguntaDe(catalogo, conversacion, { regreso }), regreso ? 'h2' : 'h1'),
+      dice(alPreguntar, pregunta ?? preguntaDe(catalogo, conversacion, { regreso }), regreso ? 'h2' : 'h1'),
       el('div', { class: 'momentos' }, ...RAZONES.map(({ id, texto }) =>
         el('button', { type: 'button', class: 'momento', onclick: () => elegir(id) }, texto))),
       el('a', { class: 'enlace', href: '#hoy' }, 'Ahora no'));
@@ -90,8 +91,20 @@ export async function conversar({ vista, conversacion, hoy, cabecera = [] }) {
   return raiz;
 }
 
-export async function mostrar({ hoy }) {
+export async function mostrar({ id, hoy }) {
   const [vista, situacion] = await Promise.all([leerPersonaje(), leerSituacion(hoy)]);
+  // Desde el botón «Me cuesta» del aviso: se pregunta por lo que pide el zorro hoy.
+  if (id === 'cuesta') {
+    const opcion = pedidoDe(vista.catalogo, situacion)?.opcion ?? situacion.opciones[0];
+    if (!opcion) {
+      location.replace('#captura');
+      return el('div');
+    }
+    return conversar({
+      vista, hoy, pregunta: 'Te cuesta, está bien. ¿Qué te frena?',
+      conversacion: { atributo: opcion.atributo, dias: 0, total: false, opcion },
+    });
+  }
   // Si la app se recarga antes de responder, la pregunta sigue aquí.
   const conversacion = conversacionDe(situacion, {});
   const yaRespondio = conversacion && await leer('evitaciones', nuevaEvitacion(conversacion, null, hoy).id);

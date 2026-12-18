@@ -1,3 +1,4 @@
+import { fechaLocal, respuestasDe, traerRespuestas } from '../datos/avisos.js';
 import { leerCierre, programarAvisos } from '../datos/cierre.js';
 import { leerCofres } from '../datos/cofre.js';
 import { todos } from '../datos/db.js';
@@ -129,8 +130,9 @@ function lineaDeTickets(saldo, tentaciones) {
 }
 
 // Un solo pedido. Si no hay nada pendiente en ese atributo, la misión se crea al aceptarlo.
-function pedidoDelPersonaje({ atributo, opcion, texto, mision, captura }, hoy) {
+function pedidoDelPersonaje({ atributo, opcion, texto, mision, captura, ruta }, hoy) {
   const contenido = [el('span', {}, texto), ' ', el('strong', {}, 'Vamos')];
+  if (ruta) return el('a', { class: 'habla pedido', href: ruta }, ...contenido);
   if (opcion) return el('a', { class: 'habla pedido', href: `#mazmorra/${opcion.id}` }, ...contenido);
   if (captura) return el('a', { class: 'habla pedido', href: `#captura/${atributo}` }, ...contenido);
   const boton = el('button', {
@@ -187,7 +189,14 @@ export async function mostrar({ hoy, senal, recargar }) {
   // Con los jefes apagados, el paso pendiente de cada uno entra como una tarea más.
   const pasos = encendido('jefes') ? [] : jefes.filter(estaVivo).map((j) => opcionDeJefe(j, hoy)).filter(Boolean);
   const directas = candidatas([...misiones.map((m) => opcionDeMision(m, hoy)), ...pasos], perfil.atributos_foco).slice(0, SUGERIDAS);
-  const pedido = ocupado ? null : pedidoDe(vista.catalogo, situacion);
+  // «Hoy no puedo» en el aviso de la mañana: el zorro ofrece 2 minutos, sin reproche.
+  // Las respuestas dadas sin abrir la app se traen de ntfy, sin esperar más de un momento.
+  if (!ganado && !ocupado) await Promise.race([traerRespuestas(), new Promise((listo) => setTimeout(listo, 1500))]);
+  const noPuede = !ganado && !ocupado
+    && (await respuestasDe(`manana-${fechaLocal(new Date())}`)).some((r) => r.respuesta === 'no-puedo');
+  const pedido = ocupado ? null
+    : noPuede ? { texto: 'Está bien, sin reproche. ¿2 minutos y ganamos el día?', ruta: '#rescate' }
+    : pedidoDe(vista.catalogo, situacion);
   if (pedido && bono && !ganado) pedido.texto = `Te esperaba. ${pedido.texto}`;
   const personaje = await figura(vista, animoDe(situacion, { ocupado, pide: Boolean(pedido) }), {
     lugar: 'puerta',
@@ -218,6 +227,7 @@ export async function mostrar({ hoy, senal, recargar }) {
       pie: estadoDelDia({ ganado, bono, ocupado, cofre: encendido('cofre') && cofres.listos.length > 0, noche }, recargar),
       // Entrar lleva a lo que pide el zorro, no a la búsqueda.
       destino: ocupado ? '#mazmorra'
+        : pedido?.ruta ? pedido.ruta
         : pedido?.opcion ? `#mazmorra/${pedido.opcion.id}`
         : pedido?.captura ? `#captura/${pedido.atributo}`
         : hayAlgo ? '#mazmorra' : '#captura',

@@ -33,8 +33,9 @@ export function seccionAvisos({ avisos }, recargar) {
     return el('section', { class: 'grupo', 'aria-labelledby': 'tus-avisos' },
       titulo,
       el('p', { class: 'suave' },
-        'Te avisa cuando se cumple el tiempo, aunque el teléfono esté bloqueado. Y cada día te escribe por la mañana '
-        + 'con lo primero que toca, vuelve a preguntar si no has empezado y te busca si pasas dos días sin abrir la app.'),
+        'El zorro te escribe por la mañana con lo primero que toca, vuelve a preguntar si no has empezado y te invita '
+        + 'a cerrar el día en la noche. Nunca más de 3 avisos al día, con botones para contestar sin abrir la app. '
+        + 'Si pasas dos días sin aparecer, te busca.'),
       horaDeLaNoche(avisos),
       el('button', {
         type: 'button',
@@ -75,6 +76,10 @@ export function seccionAvisos({ avisos }, recargar) {
     el('p', { class: 'ayuda' },
       `Tu tema secreto en ntfy es ${avisos.tema}. Los avisos pasan por ntfy.sh y llevan el nombre de la tarea; `
       + 'nadie más los ve si no conoce ese nombre.'),
+    el('p', { class: 'ayuda' },
+      'Si quieres que el zorro te busque también cuando pasas más de 3 días sin abrir la app, guarda ese tema en GitHub '
+      + 'como secreto con el nombre NTFY_TEMA. ',
+      el('a', { href: 'https://github.com/chiartano/metanoia/settings/secrets/actions/new', target: '_blank', rel: 'noopener' }, 'Abrir GitHub')),
     el('button', {
       type: 'button',
       class: 'enlace',

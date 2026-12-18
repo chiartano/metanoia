@@ -15,6 +15,7 @@ import * as personaje from './pantallas/personaje.js';
 import * as probabilidades from './pantallas/probabilidades.js';
 import * as regreso from './pantallas/regreso.js';
 import * as rescate from './pantallas/rescate.js';
+import * as respuesta from './pantallas/respuesta.js';
 import * as primerUso from './pantallas/primer-uso.js';
 import { avisar, el, pintarBarraDeEstado } from './pantallas/ui.js';
 import { encendido } from './reglas/config.js';
@@ -28,6 +29,7 @@ const PANTALLAS = {
   noche,
   botin,
   rescate,
+  respuesta,
   regreso,
   conversacion,
   cofre,

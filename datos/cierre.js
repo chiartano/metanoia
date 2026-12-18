@@ -3,7 +3,7 @@ import { nuevoCierre, primeroDeHoy, primeroSinCierre, textoDelPrimero } from '..
 import { sumarDias } from '../reglas/fecha.js';
 import { validarMision } from '../reglas/misiones.js';
 import { guardar, leer } from './db.js';
-import { programarDias } from './avisos.js';
+import { programarDias, traerRespuestas } from './avisos.js';
 import { enFila } from './fila.js';
 import { opcionesParaEntrar } from './partida.js';
 
@@ -31,14 +31,19 @@ export const cerrarDia = ({ hoy, opcion, primer_paso, hechas = [], quedaron = []
   return cierre;
 });
 
-// Deja programados los avisos de hoy y mañana con lo que trae cada mañana.
+// Deja programados los avisos de hoy, mañana y pasado con lo que trae cada mañana.
+// Antes trae las respuestas que llegaron por los botones, para saber si hay que bajar.
 export async function programarAvisos(hoy, { ganado, opciones = null }) {
   const lista = opciones ?? await opcionesParaEntrar(hoy);
   const esta = await leerCierre(hoy);
-  const manana = esta ? { opcion: { titulo: esta.titulo }, primer_paso: esta.primer_paso } : primeroSinCierre(lista);
+  const sinCierre = textoDelPrimero(primeroSinCierre(lista));
+  await traerRespuestas();
   await programarDias({
-    primeraHoy: textoDelPrimero(await primeroDelDia(hoy, lista)),
-    primeraManana: textoDelPrimero(manana),
+    primeras: [
+      textoDelPrimero(await primeroDelDia(hoy, lista)),
+      esta ? textoDelPrimero({ opcion: { titulo: esta.titulo }, primer_paso: esta.primer_paso }) : sinCierre,
+      sinCierre,
+    ],
     ganado,
     cerrado: Boolean(esta),
   });
