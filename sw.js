@@ -1,6 +1,6 @@
 // Guarda la app completa para abrirla sin conexión.
 // VERSION y ARCHIVOS los escribe `npm run sellar`: no los edites a mano.
-const VERSION = 'a33ac9fe85';
+const VERSION = '953c995588';
 const ARCHIVOS = [
   './',
   'index.html',
@@ -28,15 +28,22 @@ const ARCHIVOS = [
   'iconos/icono-192.png',
   'iconos/icono-512.png',
   'iconos/icono-maskable-512.png',
-  'imagenes/escena/boton-arco.webp',
+  'imagenes/escena/arco-activo.webp',
+  'imagenes/escena/arco-inactivo.webp',
+  'imagenes/escena/barra.webp',
   'imagenes/escena/boton-cuadrado.webp',
-  'imagenes/escena/boton-pastilla.webp',
-  'imagenes/escena/boton-redondo.webp',
+  'imagenes/escena/casa-activa.webp',
+  'imagenes/escena/casa-inactiva.webp',
+  'imagenes/escena/medallon.webp',
   'imagenes/escena/muro.webp',
+  'imagenes/escena/nota.webp',
+  'imagenes/escena/papel.webp',
+  'imagenes/escena/placa-verde.webp',
   'imagenes/escena/puerta-abierta.webp',
   'imagenes/escena/puerta-abriendose.webp',
   'imagenes/escena/puerta-cerrada.webp',
   'imagenes/escena/puerta-entreabierta.webp',
+  'imagenes/escena/tabla-madera.webp',
   'imagenes/personaje/audifonos_puestos.webp',
   'imagenes/personaje/balon.webp',
   'imagenes/personaje/banca.webp',

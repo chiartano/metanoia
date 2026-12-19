@@ -393,3 +393,11 @@ Andrés vio cuatro modelos mentales en la misma pantalla (negociar 5 minutos, do
 - El musgo ahora es un velo verde sobre el muro, hasta 45 %, que se aclara con cada inicio. La madrugada y la noche oscurecen y calientan las imágenes con un filtro.
 - Entrar usa la placa en arco con hojas doradas, la puerta lateral usa la pastilla y el + de «Nueva tarea» va sobre la moneda redonda. El botón cuadrado queda guardado para botones de ícono.
 - El personaje sigue de frente: con 85 capas de accesorios, cada dirección nueva multiplicaría el dibujo.
+
+## Recibidor en estilo ilustrado, con pincel y desgaste (19 de diciembre de 2026)
+
+- Originales en /mnt/project-files/metanoia/assets-andres/. Andrés mandó una hoja con la barra de navegación (tabla de madera, arco y casa en activo e inactivo y el medallón «Nueva tarea»), la nota de papel, la placa verde de Entrar, la tabla de madera de «Me cuesta entrar» y el papelito de «Lo hice en la obra». Se recortaron a `imagenes/escena/`.
+- La nota del zorro es el papel rasgado con cola (`border-image`, crece con el texto). El título va con serifa y la segunda línea en cursiva. «No es esta» es una pastilla con flechas en círculo.
+- Entrar usa la placa verde con esquinas cortadas. «Me cuesta entrar» y «Solo ver mi cuarto» usan la tabla de madera (con una mano en «Me cuesta entrar»). Los enlaces del pie van en papelitos rasgados, con ✓ en «Lo hice en la obra».
+- La barra es la tabla de madera (tapas originales y el centro estirado como veta). Los íconos dibujados se encienden con `aria-current` y el medallón sube sobre la escena.
+- Quedaron fuera la placa en arco y la pastilla del día anterior. El zorro de 6 poses espera la decisión de Andrés: el actual es un muñeco por piezas con 85 capas de accesorios.

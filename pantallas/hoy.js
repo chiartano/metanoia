@@ -31,7 +31,7 @@ import { figura } from './figura.js';
 import { tickets } from './formato.js';
 import { describir } from './misiones.js';
 import { propuestaDeJefe, tarjetaDeJefe } from './tarjeta-jefe.js';
-import { avisar, el, vibrar } from './ui.js';
+import { avisar, el, icono, vibrar } from './ui.js';
 
 export const titulo = 'Recibidor';
 
@@ -152,7 +152,10 @@ const entradaDe = (pedido, hoy) => destinoDe(pedido) ?? (async () => {
 
 const SIN_RELOJ = 'Un primer movimiento. Sin reloj.';
 const linea = (clase, texto) => el('p', { class: clase }, texto);
-const pequeno = (texto, onclick) => el('button', { type: 'button', class: 'pedido-enlace', onclick }, texto);
+const pequeno = (texto, onclick, trazo = null) => el('button', { type: 'button', class: 'pedido-enlace', onclick }, trazo && icono(trazo), texto);
+// Iconos de 24×24: dos flechas en círculo y una mano abierta.
+const ICONO_OTRA = 'M4 12a8 8 0 0 1 14-5.3M20 4v4h-4M20 12a8 8 0 0 1-14 5.3M4 20v-4h4';
+const ICONO_MANO = 'M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5a1.5 1.5 0 0 1 3 0V11m0-5a1.5 1.5 0 0 1 3 0V12m0-3.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.9-2.6L4.5 15a1.5 1.5 0 0 1 2.4-1.8L8 14.5';
 const eleccion = (texto, onclick) => el('button', { type: 'button', class: 'pedido-opcion', onclick }, texto);
 
 // Un globo cuyo contenido cambia sin cambiar de sitio. Tras cada cambio, el foco va a la primera acción.
@@ -181,13 +184,13 @@ function propuestaDelZorro({ pedido, ganado, opciones, alCambiar, alBloquear }) 
         linea('pedido-texto', 'Hoy ya está ganado.'),
         linea('pedido-sub', 'Puedes entrar sin obligación o cerrar aquí.'),
         tarea && linea('pedido-sub pedido-tarea', `Si entras: «${tarea}»`),
-        cambiable() && pequeno('No es esta', noEsEsta));
+        cambiable() && pequeno('No es esta', noEsEsta, ICONO_OTRA));
       return;
     }
     nodo.poner(
       linea('pedido-texto', actual.texto),
       linea('pedido-sub', SIN_RELOJ),
-      cambiable() && pequeno('No es esta', noEsEsta));
+      cambiable() && pequeno('No es esta', noEsEsta, ICONO_OTRA));
   }
   function noEsEsta() {
     nodo.poner(
@@ -396,7 +399,7 @@ export async function mostrar({ id, hoy, senal, recargar }) {
   // La puerta lateral: tan digna como la entrada, aunque no la domine.
   const lateral = ocupado || descanso ? null
     : ganado ? el('a', { class: 'boton-lateral', href: '#personaje' }, 'Solo ver mi cuarto')
-    : el('button', { type: 'button', class: 'boton-lateral', onclick: abrirMeCuesta }, 'Me cuesta entrar');
+    : el('button', { type: 'button', class: 'boton-lateral', onclick: abrirMeCuesta }, icono(ICONO_MANO), 'Me cuesta entrar');
 
   const retratoDelDia = esDiaNuevo(hoy) ? await figura(vista, 'contento', { busto: true }).catch(() => null) : null;
   laEscena = escena({

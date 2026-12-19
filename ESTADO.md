@@ -46,6 +46,8 @@ Revisión pantalla por pantalla, que es la fase actual:
   - El + de la barra dice "Nueva tarea" y es del tamaño de los otros.
 - **Assets de Andrés** (19 dic): muro de piedra, puerta en 4 momentos, botones verdes con dorado e ícono del zorro asomado, en `imagenes/escena/` e `iconos/`. Ver HITOS.md.
   - Decisión: el zorro queda de frente con gestos breves, sin 4 u 8 direcciones.
+- **Estilo ilustrado** (19 dic, segunda hoja de Andrés): nota de papel rasgado, placa verde para Entrar, tabla de madera para "Me cuesta entrar", papelitos en el pie y barra de madera con arco, casa y medallón dibujados.
+  - Pendiente: Andrés mandó un zorro nuevo en 6 poses (base, saludando, inhalando y exhalando, natural y meditación) con camiseta azul oscuro. No entra tal cual porque el zorro actual se arma por piezas y lleva accesorios. Se le preguntó si lo manda por piezas.
 - **Sala** (da3b864):
   - Tres zonas: Tu progreso, Tu personaje y su cuarto, y Lo que evitas.
   - Cifras en una línea y en singular.

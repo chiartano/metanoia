@@ -165,12 +165,23 @@ progress::-moz-progress-bar { background: var(--luz); }
 }
 .barra a:focus-visible { outline-offset: -4px; }
 .barra a[aria-current] { color: var(--luz); }
+/* La barra es una tabla de madera gastada; sus íconos, dibujados, se encienden al estar ahí. */
+.barra { background: url("imagenes/escena/barra.webp") center top / 100% calc(100% + 2px) no-repeat, var(--noche); }
+.barra a { color: #f1e4c4; font-weight: 600; text-shadow: 0 1px 2px rgb(0 0 0 / 0.7); }
+.barra a[aria-current] { color: #f5c86a; }
+.barra-icono { display: block; width: 2.1rem; height: 1.9rem; background: center bottom / contain no-repeat; }
+.barra-recibidor { background-image: url("imagenes/escena/arco-inactivo.webp"); }
+.barra-sala { background-image: url("imagenes/escena/casa-inactiva.webp"); }
+.barra a[aria-current] .barra-recibidor { background-image: url("imagenes/escena/arco-activo.webp"); }
+.barra a[aria-current] .barra-sala { background-image: url("imagenes/escena/casa-activa.webp"); }
+.barra-medallon {
+  display: block; width: 3.4rem; height: 3.4rem; margin-top: -1.6rem;
+  background: url("imagenes/escena/medallon.webp") center / contain no-repeat;
+  filter: drop-shadow(0 0.2rem 0.3rem rgb(0 0 0 / 0.45));
+}
+.barra .capturar { place-content: end center; padding-bottom: 0.45rem; }
+.capturar:active .barra-medallon { filter: brightness(1.12) drop-shadow(0 0.1rem 0.2rem rgb(0 0 0 / 0.45)); }
 /* «Nueva tarea»: con nombre y del tamaño de los otros, para no hacerle sombra a la puerta. */
-.capturar svg { display: block; width: 1.75rem; height: 1.75rem; padding: 0.3rem; background: url("imagenes/escena/boton-redondo.webp") center / contain no-repeat; }
-.barra .capturar-arco, body:has([data-mundo="luz"]) .barra .capturar-arco { display: none; }
-.capturar-arco { fill: var(--hoja); stroke: color-mix(in srgb, var(--luz) 60%, transparent); stroke-width: 1.5; }
-.capturar-mas { fill: none; stroke: #f1dca0; stroke-width: 6; }
-.capturar svg { overflow: visible; }
 .sin-barra .barra { display: none; }
 
 /* ---- Hoy: la puerta ---- */
@@ -230,27 +241,28 @@ progress::-moz-progress-bar { background: var(--luz); }
 
 .entrar {
   position: absolute;
-  bottom: calc(var(--alto-pie, 4rem) + 0.5rem);
+  bottom: calc(var(--alto-pie, 4rem) + 2.1rem);
   left: 50%;
   translate: -50%;
   display: grid;
   place-items: center;
   align-content: center;
   width: min(76%, 17rem);
-  aspect-ratio: 720 / 226;
-  padding: 0.6rem 1rem 0.4rem;
-  /* El umbral: la placa verde con dorado y hojas, con la forma de la puerta. */
-  background: url("imagenes/escena/boton-arco.webp") center / 100% 100% no-repeat;
+  aspect-ratio: 390 / 115;
+  padding: 0.3rem 1rem 0.2rem;
+  /* El umbral: la placa verde con marco dorado y hojas. */
+  background: url("imagenes/escena/placa-verde.webp") center / 100% 100% no-repeat;
   filter: drop-shadow(0 0.35rem 0.6rem rgb(0 0 0 / 0.35));
-  color: var(--hueso);
+  color: #f3e6c4;
   font: 700 2.75rem/1 var(--titulos);
-  text-shadow: 0 0.1rem 0.3rem rgb(0 0 0 / 0.35);
+  text-shadow: 0 0.1rem 0.3rem rgb(0 0 0 / 0.45);
   text-decoration: none;
 }
 .entrar:active { filter: brightness(1.12) drop-shadow(0 0.2rem 0.4rem rgb(0 0 0 / 0.35)); }
 .escena-pie {
   position: absolute;
-  inset: auto var(--margen) 0.25rem;
+  /* Deja sitio al medallón de la barra, que sube un poco sobre la escena. */
+  inset: auto var(--margen) 1.6rem;
   display: grid;
   align-content: center;
   justify-items: center;
@@ -264,15 +276,26 @@ progress::-moz-progress-bar { background: var(--luz); }
 .escena-enlaces { display: flex; justify-content: center; gap: 1.5rem; }
 .escena-pie .boton { display: grid; place-content: center; min-height: 3.5rem; text-decoration: none; }
 .entrar:focus-visible { outline-offset: 3px; }
-.entrar-nota { margin-top: 0.2rem; color: color-mix(in srgb, var(--hueso) 80%, transparent); font: 500 1rem/1 var(--texto); }
+.entrar-nota { margin-top: 0.1rem; color: #e6d6ae; font: italic 500 0.9375rem/1 var(--titulos); }
+.entrar:has(.entrar-nota) { font-size: 2.25rem; padding-top: 0.15rem; }
 /* La puerta lateral, «Me cuesta entrar»: del ancho de la entrada, sin dominarla. */
 .escena-pie a.boton-lateral, .escena-pie button.boton-lateral {
-  display: grid; place-content: center; width: min(76vw, 17rem); aspect-ratio: 720 / 138; padding: 0 1rem; border: 0;
-  background: url("imagenes/escena/boton-pastilla.webp") center / 100% 100% no-repeat;
+  display: flex; justify-content: center; align-items: center; gap: 0.5rem; width: min(76vw, 17rem); aspect-ratio: 407 / 72; padding: 0 1rem; border: 0;
+  background: url("imagenes/escena/tabla-madera.webp") center / 100% 100% no-repeat;
   filter: drop-shadow(0 0.25rem 0.4rem rgb(0 0 0 / 0.3));
-  color: var(--hueso); font: 600 1.0625rem/1.1 var(--texto); text-decoration: none; cursor: pointer;
+  color: #f3e6c4; font: 600 1.125rem/1.1 var(--titulos); text-shadow: 0 1px 2px rgb(0 0 0 / 0.5); text-decoration: none; cursor: pointer;
 }
+.boton-lateral .icono { width: 1.25rem; height: 1.25rem; }
 .escena-pie .boton-lateral:active { filter: brightness(1.15); }
+/* Lo pequeño del pie va en papelitos rasgados. */
+.escena-pie .escena-enlaces { gap: 0.4rem 0.6rem; margin-top: 0.35rem; }
+.escena-pie .escena-enlaces > a, .escena-pie .escena-enlaces > button {
+  display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 0.8rem;
+  border: solid transparent; border-width: 0.35rem 0.5rem; border-image: url("imagenes/escena/papel.webp") 30 40 fill / 0.35rem 0.5rem stretch;
+  background: none; color: #4a3520; font: 500 0.9375rem/1 var(--texto); text-decoration: underline; text-underline-offset: 0.2em;
+  filter: drop-shadow(0 0.15rem 0.2rem rgb(0 0 0 / 0.35));
+}
+.escena-pie .obra::before { content: "✓"; margin-right: 0.4rem; text-decoration: none; font-weight: 700; }
 /* Mientras el globo ofrece salidas, o el día descansa, la puerta no insiste. */
 .escena:has(.charla, .cuesta-menu) .entrar, .escena:has(.charla, .cuesta-menu) .boton-lateral, .en-descanso .entrar { display: none; }
 
@@ -372,23 +395,31 @@ progress::-moz-progress-bar { background: var(--luz); }
   content: ""; position: absolute; left: 50%; bottom: -0.55rem; width: 1.1rem; height: 1.1rem; translate: -50%; rotate: 45deg;
   border-radius: 0 0 0.25rem 0; background: var(--hueso);
 }
-.pedido { gap: 0.3rem; }
-.pedido-texto { display: -webkit-box; margin: 0; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-weight: 600; font-size: 1.0625rem; text-wrap: pretty; }
-.pedido-sub { margin: 0; color: color-mix(in srgb, var(--noche) 72%, transparent); font-size: 0.9375rem; text-wrap: pretty; }
-.pedido-tarea { color: var(--noche); }
+/* La nota es un papel rasgado con su cola; crece con lo que dice. */
+.pedido {
+  gap: 0.3rem; padding: 0.3rem 0.45rem 0.15rem; border: solid transparent; border-width: 1rem 1.1rem 2.1rem; border-radius: 0;
+  border-image: url("imagenes/escena/nota.webp") 40 40 72 40 fill / 1rem 1.1rem 2.1rem stretch;
+  background: none; box-shadow: none; color: #3a2a1a; filter: drop-shadow(0 0.35rem 0.6rem rgb(0 0 0 / 0.3));
+}
+.pedido::after { display: none; }
+.pedido-texto { display: -webkit-box; margin: 0; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font: 600 1.25rem/1.2 var(--titulos); text-wrap: pretty; }
+.pedido-sub { margin: 0; color: #5a4632; font: italic 400 1rem/1.3 var(--titulos); text-wrap: pretty; }
+.pedido-tarea { color: #3a2a1a; font-style: normal; }
 /* «No es esta» y «Volver»: pequeños, pero se ven y se tocan. */
 .pedido-enlace {
-  justify-self: start; min-height: 2.75rem; margin: 0 0 -0.4rem; padding: 0 0.1rem; border: 0; background: none;
-  color: var(--madera); font: 600 0.9375rem/1 var(--texto); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer;
+  justify-self: start; display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.5rem; margin-top: 0.35rem; padding: 0 0.7rem;
+  border: 1px solid rgb(90 60 30 / 0.4); border-radius: 0.45rem; background: rgb(120 90 50 / 0.08);
+  color: #4a3520; font: 500 0.9375rem/1 var(--texto); cursor: pointer;
 }
+.pedido-enlace .icono { width: 1.05rem; height: 1.05rem; }
 .pedido-opciones { display: grid; gap: 0.4rem; margin-top: 0.35rem; }
 .pedido-opcion {
   display: flex; align-items: center; min-height: 2.75rem; padding: 0.5rem 0.85rem;
-  border: 1px solid color-mix(in srgb, var(--noche) 22%, transparent); border-radius: 0.75rem; background: none;
-  color: var(--noche); font: 500 1rem/1.25 var(--texto); text-align: start; text-decoration: none; cursor: pointer;
+  border: 1px solid rgb(90 60 30 / 0.35); border-radius: 0.5rem; background: rgb(255 255 255 / 0.3);
+  color: #3a2a1a; font: 500 1rem/1.25 var(--texto); text-align: start; text-decoration: none; cursor: pointer;
 }
-.pedido-opcion:active { background: color-mix(in srgb, var(--noche) 10%, transparent); }
-.pedido-enlace:focus-visible, .pedido-opcion:focus-visible { outline: 2px solid var(--madera); outline-offset: 2px; }
+.pedido-opcion:active, .pedido-enlace:active { background: rgb(120 90 50 / 0.18); }
+.pedido-enlace:focus-visible, .pedido-opcion:focus-visible { outline: 2px solid #6b4a2a; outline-offset: 2px; }
 
 .hoy-resto { display: grid; gap: 3rem; padding-top: 2rem; }
 
@@ -772,7 +803,6 @@ dialog form:not(.editor) { display: flex; flex-wrap: wrap; justify-content: end;
 .salida-figura { display: grid; justify-items: center; margin-block: 1.5rem; }
 .salida-figura .figura { height: 16rem; }
 
-.escena-pie .obra { min-height: 2.75rem; padding: 0; color: var(--niebla); }
 /* Libreta: cada tarea se edita al tocarla y tiene su Entrar. */
 .tus-tareas { margin-top: 2rem; }
 .tarea { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.75rem; }
@@ -930,7 +960,6 @@ dialog form:not(.editor) { display: flex; flex-wrap: wrap; justify-content: end;
 @keyframes destello { 0% { opacity: 0; rotate: -30deg; scale: 0.4; } 40% { opacity: 1; scale: 1.6; } 100% { opacity: 0; rotate: 30deg; scale: 0.8; } }
 
 /* En el mundo de luz, el + se invierte para seguir siendo la puerta principal. */
-body:has([data-mundo="luz"]) .capturar-arco { fill: var(--hoja); stroke: color-mix(in srgb, var(--luz) 60%, transparent); stroke-width: 1.5; }
 .salida-figura { position: relative; }
 .cosa-nueva { position: absolute; bottom: 0.25rem; left: calc(50% + 4.5rem); width: 4.5rem; aspect-ratio: 1; display: grid; place-items: end center; }
 .cosa-nueva img { position: relative; max-width: 100%; max-height: 100%; }
