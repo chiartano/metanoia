@@ -1,5 +1,7 @@
-// El personaje animado: respira, parpadea, mueve las orejas y la cola, saluda y salta.
+// El personaje animado: parpadea, mueve un poco las orejas y la cola, y cambia de pose.
 // Se dibuja por piezas en un lienzo, en las unidades del dibujo original (864 × 1152).
+// Los movimientos grandes (saludar, respirar hondo) son poses dibujadas por Andrés, enteras:
+// el cuerpo no se estira, no salta ni dobla los brazos.
 // Qué piezas hay y dónde va cada una está en datos/personaje.json; aquí, cómo se mueven.
 
 // ---- Ánimos ----
@@ -23,7 +25,6 @@ const CON_REBOTE = ['orejaI', 'orejaD', 'orejaAlto', 'cabezaY', 'cabezaA', 'cola
 const metaDe = (animo) => ({ ...ANIMOS.neutral, ...(ANIMOS[animo] ?? {}) });
 
 const rad = (g) => (g * Math.PI) / 180;
-const suave = (u) => { const v = Math.min(1, Math.max(0, u)); return v * v * (3 - 2 * v); };
 export const anchoDe = (imagen) => imagen.naturalWidth || imagen.width;
 export const altoDe = (imagen) => imagen.naturalHeight || imagen.height;
 
@@ -55,6 +56,15 @@ const SALIDA_OREJA = [-0.375, -0.927]; // Hacia dónde crece.
 const LARGO_OREJA = 115;
 const AIRE = 44; // Espacio alrededor de la oreja para que la punta no se corte al girar.
 const DURA_SALUDO = 2.5;
+const RAIZ_COLA = [560, 860]; // Donde nace la cola, tapado por el cuerpo.
+const RESPIRO = 6; // Segundos de una respiración honda: la mitad inhala, la mitad exhala.
+// Las poses enteras. `cabeza`: cómo se mueve lo que lleva en la cabeza (matriz del lienzo).
+// `brazo_i`: dónde queda lo de la muñeca izquierda; null, no se ve. `brazo_d` y `mano`: quedan como en la base.
+const POSES = {
+  saludo: { cabeza: [0.9899, 0.0621, -0.0621, 0.9899, 36.36, -18.78], brazo_i: { desde: [235, 745], hasta: [175, 390], giro: 134.4 }, brazo_d: true, mano: true },
+  inhala: { cabeza: [0.9969, -0.0184, 0.0184, 0.9969, -6.46, 8.86], brazo_i: null, brazo_d: false, mano: false },
+  exhala: { cabeza: [0.9998, -0.0146, 0.0146, 0.9998, -10.05, 6.91], brazo_i: null, brazo_d: false, mano: false },
+};
 // El orden en que se ponen las cosas sobre el cuerpo.
 const SOBRE_EL_CUERPO = ['torso', 'capa', 'cuello', 'pecho'];
 
@@ -72,9 +82,8 @@ export function nuevoPersonaje(img, lleva = {}, animo = 'neutral') {
   let doble = false;
   let sacudida = { oreja: 'orejaD', desde: -9 };
   let siguienteSacudida = 4;
-  let salto = -9;
-  let agachado = -9;
   let saludo = -9;
+  let respirando = false;
   const orejas = {};
   let ctx;
 
@@ -110,7 +119,7 @@ export function nuevoPersonaje(img, lleva = {}, animo = 'neutral') {
     Object.assign(pose, objetivo());
     CON_REBOTE.forEach((c) => { empuje[c] = 0; });
     sacudida = { oreja: 'orejaD', desde: -9 };
-    salto = agachado = saludo = -9;
+    saludo = -9;
     parpadeo = t + 2;
   }
 
@@ -134,56 +143,13 @@ export function nuevoPersonaje(img, lleva = {}, animo = 'neutral') {
     ctx.lineTo(...lista.at(-1));
   }
 
+  // La cola dibujada se mece apenas desde su raíz.
   function cola() {
-    const N = 18;
-    const LARGO = 310;
+    if (!img.cola) return;
     const ciclo = t % 2.4;
     const turno = pose.pausas > 0.5 ? (ciclo < 1.4 ? Math.sin((Math.PI * ciclo) / 1.4) : 0) : 1;
-    const arriba = [];
-    const abajo = [];
-    let x = 545;
-    let y = 766;
-    for (let i = 0; i <= N; i++) {
-      const u = i / N;
-      const a = rad(pose.cola + pose.rizo * u ** 1.1 + pose.amplitud * turno * Math.sin(fase - u * 1.6) * (0.35 + u));
-      const ancho = 16 * (1 - u) + 39 * Math.sin(Math.PI * u ** 0.9) ** 0.8;
-      arriba.push([x - Math.sin(a) * ancho, y - Math.cos(a) * ancho]);
-      abajo.push([x + Math.sin(a) * ancho, y + Math.cos(a) * ancho]);
-      x += (Math.cos(a) * LARGO) / N;
-      y -= (Math.sin(a) * LARGO) / N;
-    }
-    const medio = (i, k) => [arriba[i][0] + (abajo[i][0] - arriba[i][0]) * k, arriba[i][1] + (abajo[i][1] - arriba[i][1]) * k];
-    const silueta = () => { ctx.beginPath(); curva(arriba); curva(abajo.toReversed(), false); ctx.closePath(); };
-    aparte(() => {
-      silueta();
-      ctx.fillStyle = '#d4894a';
-      ctx.fill();
-      ctx.clip();
-      // La punta clara, con el borde en picos como el pelaje.
-      ctx.beginPath();
-      ctx.moveTo(...medio(11, -0.2));
-      [[13, 0.12], [10, 0.32], [12, 0.5], [9, 0.68], [12, 0.86], [11, 1.2]].forEach(([i, k]) => ctx.lineTo(...medio(i, k)));
-      for (let i = 12; i <= N; i++) ctx.lineTo(...medio(i, 1.4));
-      for (let i = N; i >= 11; i--) ctx.lineTo(...medio(i, -0.4));
-      ctx.closePath();
-      ctx.fillStyle = '#f5e2c2';
-      ctx.fill();
-      ctx.beginPath();
-      curva(Array.from({ length: N + 1 }, (_, i) => medio(i, 0.64)));
-      for (let i = N; i >= 0; i--) ctx.lineTo(...medio(i, 1.3));
-      ctx.closePath();
-      ctx.fillStyle = 'rgb(140 70 30 / 0.28)';
-      ctx.fill();
-    });
-    silueta();
-    ctx.lineWidth = 4.5;
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#6b3f22';
-    ctx.stroke();
-    ctx.beginPath();
-    curva(arriba.slice(4, 17));
-    ctx.strokeStyle = '#ecb47c';
-    ctx.stroke();
+    const grados = -(pose.cola + 12) * 0.15 - pose.amplitud * 0.2 * turno * Math.sin(fase);
+    aparte(() => { girar(...RAIZ_COLA, grados); poner('cola'); });
   }
 
   function ojo({ pieza, x }, parpado, feliz) {
@@ -320,18 +286,9 @@ export function nuevoPersonaje(img, lleva = {}, animo = 'neutral') {
     });
   }
 
-  // Cuánto se levanta el brazo del saludo. El ánimo decide la altura y la energía; la cara no cambia.
-  function saludando() {
-    const s = t - saludo;
-    if (s < 0 || s > DURA_SALUDO) return { hombro: 0, codo: 0 };
-    const sube = suave(s / 0.42) * suave((DURA_SALUDO - s) / 0.5);
-    const onda = Math.sin(Math.max(0, s - 0.3) * Math.PI * 2 * pose.saludoRitmo);
-    return { hombro: sube * (pose.saludoAlto + onda * 3), codo: sube * (56 + onda * pose.saludoAmplio) };
-  }
-
   const sacudir = (oreja) => {
     const s = t - sacudida.desde;
-    return sacudida.oreja === oreja && s < 0.9 ? 15 * Math.sin(s * 34) * Math.exp(-5 * s) : 0;
+    return sacudida.oreja === oreja && s < 0.9 ? 8 * Math.sin(s * 34) * Math.exp(-5 * s) : 0;
   };
 
   // ---- Orejas ----
@@ -408,53 +365,54 @@ export function nuevoPersonaje(img, lleva = {}, animo = 'neutral') {
     ctx.drawImage(o.hoja, img[nombre].x - AIRE, img[nombre].y - AIRE);
   }
 
+  // ---- Poses enteras ----
+  function poseActual() {
+    if (t - saludo >= 0 && t - saludo < DURA_SALUDO) return 'saludo';
+    if (respirando) return t % RESPIRO < RESPIRO / 2 ? 'inhala' : 'exhala';
+    return null;
+  }
+  function dibujarPose(nombre) {
+    const meta = POSES[nombre];
+    de('atras').forEach(poner);
+    if (meta.mano) de('mano').forEach((m) => enMano(m, -1, 0, 0));
+    (de('pies').length > 0 ? de('pies') : ['pies']).forEach(poner);
+    poner(`pose_${nombre}`);
+    if (meta.brazo_i) {
+      const { desde, hasta, giro } = meta.brazo_i;
+      aparte(() => { ctx.translate(...hasta); ctx.rotate(rad(giro)); ctx.translate(-desde[0], -desde[1]); de('brazo_i').forEach(poner); });
+    }
+    if (meta.brazo_d) de('brazo_d').forEach(poner);
+    SOBRE_EL_CUERPO.flatMap(de).forEach(poner);
+    ctx.transform(...meta.cabeza);
+    ['cabeza', 'mechon', 'cara', 'sombrero', 'gafas'].flatMap(de).forEach(poner);
+  }
+
   // ---- Todo junto ----
   function dibujar(pincel) {
     ctx = pincel;
     ctx.save();
-    // Salto: se agacha, sube y cae con un rebote.
-    const s = (t - salto) / 0.95;
-    let sube = 0;
-    let aplasta = 0;
-    if (s >= 0 && s < 1) {
-      if (s < 0.2) aplasta = 0.09 * Math.sin((s / 0.2) * Math.PI * 0.5);
-      else if (s < 0.75) { const u = (s - 0.2) / 0.55; sube = 4 * u * (1 - u); aplasta = -0.05 * Math.cos(u * Math.PI * 0.5); }
-      else aplasta = 0.08 * Math.sin(((s - 0.75) / 0.25) * Math.PI);
-    }
-    const g = (t - agachado) / 0.45;
-    if (g >= 0 && g < 1) aplasta += 0.08 * Math.sin(g * Math.PI * 0.75);
-    const respira = Math.sin(t * pose.respiro * 1.5) * pose.aire;
-
-    ctx.translate(...PIES);
     aparte(() => {
+      ctx.translate(...PIES);
       ctx.beginPath();
-      ctx.ellipse(0, 0, 152 * (1 - sube * 0.3), 20 * (1 - sube * 0.3), 0, 0, 7);
+      ctx.ellipse(0, 0, 152, 20, 0, 0, 7);
       ctx.fillStyle = 'rgb(31 20 30 / 0.35)';
       ctx.fill();
     });
-    ctx.translate(0, -sube * 168);
-    ctx.scale(1 + aplasta * 0.6, 1 - aplasta);
-    ctx.translate(-PIES[0], -PIES[1]);
+    const enPose = poseActual();
+    if (enPose && img[`pose_${enPose}`]) { dibujarPose(enPose); ctx.restore(); return; }
 
+    // Respira solo con la cabeza, apenas: el cuerpo queda quieto.
+    const respira = Math.sin(t * pose.respiro * 1.5) * pose.aire;
     cola();
-    aparte(() => { ctx.translate(0, -respira * 2.2); de('atras').forEach(poner); });
-    const mano = saludando();
-    const mecer = pose.hombros + (respira / pose.aire) * pose.vaiven;
-    const celebra = sube * 62 - Math.max(0, aplasta) * 60;
-    aparte(() => {
-      ctx.translate(0, -respira * 2.2);
-      brazo('brazo_i', 1, mecer + celebra + mano.hombro, celebra * 0.4 + mano.codo, de('brazo_i'));
-      de('mano').forEach((m) => enMano(m, -1, mecer + celebra, celebra * 0.4));
-      brazo('brazo_d', -1, mecer + celebra, celebra * 0.4, de('brazo_d'));
-    });
-    aparte(() => {
-      ctx.translate(...PIES); ctx.scale(1 - respira * 0.002, 1 + respira * 0.005); ctx.translate(-PIES[0], -PIES[1]);
-      (de('pies').length > 0 ? de('pies') : ['pies']).forEach(poner);
-      poner('cuerpo');
-      SOBRE_EL_CUERPO.flatMap(de).forEach(poner);
-    });
-    ctx.translate(0, pose.cabezaY - respira * 3.2 + aplasta * 60);
-    girar(432, 448, pose.cabezaA + Math.sin(t * 0.7) * 0.5);
+    de('atras').forEach(poner);
+    brazo('brazo_i', 1, 0, 0, de('brazo_i'));
+    de('mano').forEach((m) => enMano(m, -1, 0, 0));
+    brazo('brazo_d', -1, 0, 0, de('brazo_d'));
+    (de('pies').length > 0 ? de('pies') : ['pies']).forEach(poner);
+    poner('cuerpo');
+    SOBRE_EL_CUERPO.flatMap(de).forEach(poner);
+    ctx.translate(0, pose.cabezaY * 0.5 - respira * 1.2);
+    girar(432, 448, pose.cabezaA * 0.6);
     poner('cabeza');
     ['cabeza', 'mechon'].flatMap(de).forEach(poner);
     boca();
@@ -464,8 +422,8 @@ export function nuevoPersonaje(img, lleva = {}, animo = 'neutral') {
     aparte(() => { ctx.translate(0, pose.cejaY); girar(372, 260, -pose.cejaA); poner('ceja_i'); });
     aparte(() => { ctx.translate(0, pose.cejaY); girar(512, 270, pose.cejaA); poner('ceja_d'); });
     de('cara').forEach(poner);
-    oreja('oreja_i', 1, pose.orejaI + sacudir('orejaI'));
-    oreja('oreja_d', -1, pose.orejaD + sacudir('orejaD'));
+    oreja('oreja_i', 1, pose.orejaI * 0.6 + sacudir('orejaI'));
+    oreja('oreja_d', -1, pose.orejaD * 0.6 + sacudir('orejaD'));
     ['sombrero', 'gafas'].flatMap(de).forEach(poner);
     ctx.restore();
   }
@@ -478,8 +436,10 @@ export function nuevoPersonaje(img, lleva = {}, animo = 'neutral') {
     set animo(nuevo) { actual = nuevo; prestado = null; },
     vestir(nuevas) { capas = nuevas; },
     saludar(retraso = 0) { saludo = t + retraso; },
-    saltar() { salto = t; prestado = { animo: 'contento', hasta: t + 2.6 }; },
-    agacharse() { agachado = t; prestado = { animo: 'concentrado', hasta: t + 1.4 }; },
+    // Celebrar es saludar contento: ya no salta.
+    saltar() { saludo = t + 0.1; prestado = { animo: 'contento', hasta: t + 2.6 }; },
+    agacharse() { prestado = { animo: 'concentrado', hasta: t + 1.4 }; },
+    respirar(si = true) { respirando = si; },
     tocar(lado) { sacudida = { oreja: lado < 0 ? 'orejaI' : 'orejaD', desde: t }; parpadeo = Math.min(parpadeo, t + 0.05); },
   };
 }

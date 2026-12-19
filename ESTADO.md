@@ -48,6 +48,9 @@ Revisión pantalla por pantalla, que es la fase actual:
   - Decisión: el zorro queda de frente con gestos breves, sin 4 u 8 direcciones.
 - **Estilo ilustrado** (19 dic, segunda hoja de Andrés): nota de papel rasgado, placa verde para Entrar, tabla de madera para "Me cuesta entrar", papelitos en el pie y barra de madera con arco, casa y medallón dibujados.
 - **Zorro nuevo** (19 dic): la pose base del zorro de 6 poses de Andrés, recortada por piezas para el muñeco (cabeza, orejas, ojos, cejas, cuerpo, brazos, pies). Los accesorios siguen encajando. Color nuevo de camiseta "Azul noche" (el primero de la lista): Andrés debe elegirlo en el vestidor para que coincida con su dibujo. Las otras 5 poses quedan guardadas (podrían servir para un ejercicio de respiración); el saludo y la respiración se animan en código.
+- **Poses dibujadas** (19 dic, tras la crítica de Andrés): el zorro ya no salta, no se estira ni dobla los brazos. Saludar (y celebrar) es su pose "Saludando"; respirar hondo en el taller alterna sus poses "Inhalando" y "Exhalando". La cola es la suya, recortada, y apenas se mece. Los gestos estirarse, caminar, balancearse y flexión quedan quietos hasta tener sus poses.
+  - Lo rosado de los accesorios pasó a mostaza, musgo o azul noche mientras él los redibuja.
+  - Lista de assets pedida: doc https://claude.ai/artifact/YGTpQKPAjmSRY9XdRF5sxi (11 poses y caras, 28 accesorios, 42 objetos del cuarto, reglas y paleta).
 - **Sala** (da3b864):
   - Tres zonas: Tu progreso, Tu personaje y su cuarto, y Lo que evitas.
   - Cifras en una línea y en singular.
@@ -77,6 +80,8 @@ Revisión pantalla por pantalla, que es la fase actual:
 - El zorro nuevo en su celular, con "Azul noche" elegido en el vestidor.
 
 ## Pendiente
+
+0. Esperar los assets de la lista (poses y caras primero) y pasar el zorro del todo a poses dibujadas; después, los accesorios y objetos nuevos.
 
 1. En el taller, "Hecho" o "Avancé" aparecen desde el minuto 5 y el día se gana ahí (`CONFIG.mazmorra.minutos_libres`). Andrés pidió una sesión con cierre positivo ("Terminé por ahora") y no solo el reloj: pendiente de su visto bueno.
 2. Seguir la revisión pantalla por pantalla. Faltan, entre otras: Libreta/captura (+), taller (ya tuvo una ronda), cierre de la noche, revisión de la semana, rescate (2 minutos), Ajustes y primer uso.

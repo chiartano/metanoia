@@ -1,6 +1,6 @@
 // Guarda la app completa para abrirla sin conexión.
 // VERSION y ARCHIVOS los escribe `npm run sellar`: no los edites a mano.
-const VERSION = 'ee850702e5';
+const VERSION = '509794717c';
 const ARCHIVOS = [
   './',
   'index.html',
@@ -72,6 +72,7 @@ const ARCHIVOS = [
   'imagenes/personaje/ceja_d.webp',
   'imagenes/personaje/ceja_i.webp',
   'imagenes/personaje/cojin.webp',
+  'imagenes/personaje/cola.webp',
   'imagenes/personaje/corbatin_puesto.webp',
   'imagenes/personaje/corona_puesta.webp',
   'imagenes/personaje/cuerda.webp',
@@ -116,6 +117,9 @@ const ARCHIVOS = [
   'imagenes/personaje/pin_puesto.webp',
   'imagenes/personaje/pinceles.webp',
   'imagenes/personaje/portarretratos.webp',
+  'imagenes/personaje/pose_exhala.webp',
+  'imagenes/personaje/pose_inhala.webp',
+  'imagenes/personaje/pose_saludo.webp',
   'imagenes/personaje/pulsera_puesta.webp',
   'imagenes/personaje/reloj_arena.webp',
   'imagenes/personaje/reloj_puesto.webp',

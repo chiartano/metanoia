@@ -18,7 +18,7 @@ const MARCOS = {
   puerta: { x: 12.5, y: 205, ancho: 350, alto: 400, pies: [187.5, 549], escala: 0.25 },
   cuarto: { x: 0, y: 0, ...CUARTO, pies: [175, 498], escala: 0.25 },
 };
-const BASE = ['cuerpo', 'brazo_i', 'brazo_d', 'pies', 'cabeza', 'ojo_i', 'ojo_d', 'ceja_i', 'ceja_d', 'oreja_i', 'oreja_d'];
+const BASE = ['cuerpo', 'brazo_i', 'brazo_d', 'pies', 'cola', 'cabeza', 'ojo_i', 'ojo_d', 'ceja_i', 'ceja_d', 'oreja_i', 'oreja_d', 'pose_saludo', 'pose_inhala', 'pose_exhala'];
 const NITIDEZ = 2; // Puntos por píxel como máximo: más no se nota y cuesta batería.
 
 // ---- Imágenes ----
@@ -148,8 +148,9 @@ export async function figura({ catalogo, personaje }, expresion, { busto = false
   const [px, py] = marco.pies;
   vivo.style.transformOrigin = `${(100 * (px - marco.x)) / marco.ancho}% ${(100 * (py - marco.y)) / marco.alto}%`;
   const aprendido = gestosDe(catalogo, personaje).includes(gesto);
-  if (aprendido) vivo.classList.add(`gesto-${gesto}`);
-  const salta = !aprendido && expresion === 'contento'; // Lo hace desde el primer día.
+  // Respirar hondo usa las poses dibujadas; los demás gestos esperan las suyas.
+  if (aprendido && gesto === 'respirar-hondo') personajeVivo.respirar();
+  const salta = expresion === 'contento'; // Celebra saludando, desde el primer día.
   const clase = ['figura', busto && 'busto', lugar && `en-${lugar}`].filter(Boolean).join(' ');
   const etiqueta = lugar === 'cuarto' ? 'Tu personaje en su cuarto' : 'Tu personaje';
   const nodo = el('div', { class: clase, role: 'img', 'aria-label': `${etiqueta}, ${SIENTE[expresion] ?? SIENTE.neutral}` }, fondo, vivo);

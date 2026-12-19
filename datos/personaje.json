@@ -12,6 +12,10 @@
     "boina_puesta": [295, 74],
     "bolso_puesto": [377, 425],
     "brazo_d": [535, 576],
+    "cola": [550, 704],
+    "pose_saludo": [91, 120],
+    "pose_inhala": [216, 123],
+    "pose_exhala": [175, 123],
     "brazo_i": [173, 576],
     "bufanda_puesta": [324, 416],
     "cabeza": [256, 131],
@@ -97,7 +101,10 @@
     "tenidas": [
       "cuerpo",
       "brazo_i",
-      "brazo_d"
+      "brazo_d",
+      "pose_saludo",
+      "pose_inhala",
+      "pose_exhala"
     ]
   },
   "puerta": {

@@ -410,3 +410,12 @@ Andrés vio cuatro modelos mentales en la misma pantalla (negociar 5 minutos, do
 - Cada manga se corta por su dobladillo medido; el brazo empieza justo debajo y lleva un trozo oculto bajo la manga para cuando sube. El derecho es el espejo del izquierdo, 17 unidades más adentro (`BRAZO_D_ADENTRO`).
 - Puntos nuevos del muñeco (hombro, codo, mano, base de la oreja, boca, cola) y colores de la cola tomados del dibujo. Muñequeras, pulsera y reloj se movieron a la muñeca nueva.
 - Color nuevo «Azul noche» (#2f3652), el primero de la lista, igual al dibujo. Lo guardado por el usuario no cambia.
+
+## Poses dibujadas en vez de movimientos por código (19 de diciembre de 2026)
+
+- Andrés vio raros el salto, el estirón y los brazos que se doblan. Ahora el cuerpo no se deforma: solo parpadea, mueve un poco las orejas (60 % del ángulo de antes) y la cabeza respira 1 px.
+- Sus poses Saludando, Inhalando y Exhalando entran enteras (`pose_saludo`, `pose_inhala`, `pose_exhala`). Se alinearon con la base por las piernas y la cabeza (SIFT + similitud), con la cabeza a la escala de las piezas y la camiseta en verde clave. Los pies van aparte para que sirvan los tenis.
+- `POSES` en dibujo-personaje.js dice cómo se mueve lo de la cabeza en cada pose y dónde queda la muñeca levantada del saludo. Celebrar es saludar contento. Respirar hondo alterna inhala y exhala cada 3 s.
+- La cola es la de su dibujo (`cola.webp`), girando unos grados desde su raíz.
+- Lo rosado de 37 accesorios y objetos se pasó a mostaza, musgo o azul noche, con sus sombras. El mechón de la banda quedó del color del pelo nuevo.
+- Scripts: /mnt/project-files/metanoia/herramientas/ (zorro-por-piezas.py, poses-enteras.py, cola.py, sin-rosado.py).
