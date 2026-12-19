@@ -77,7 +77,8 @@ body:has(.escena[data-ambiente="madrugada"]) {
   --hueso: #e3ddc8;
   --niebla: #a7ab86;
 }
-body:has(.escena[data-ambiente="madrugada"]) .mundo { filter: brightness(.82); }
+body:has(.escena[data-ambiente="madrugada"]) .mundo { filter: brightness(.55) saturate(.75); }
+body:has(.escena[data-ambiente="noche"]) .mundo { filter: sepia(.3) brightness(.72) saturate(1.1); }
 /* La noche del recibidor: lámpara cálida, la misma del cierre. */
 body:has(.escena[data-ambiente="noche"]) {
   --noche: #20180e;
@@ -165,9 +166,11 @@ progress::-moz-progress-bar { background: var(--luz); }
 .barra a:focus-visible { outline-offset: -4px; }
 .barra a[aria-current] { color: var(--luz); }
 /* «Nueva tarea»: con nombre y del tamaño de los otros, para no hacerle sombra a la puerta. */
-.capturar svg { display: block; width: 1.5rem; height: 1.6875rem; }
+.capturar svg { display: block; width: 1.75rem; height: 1.75rem; padding: 0.3rem; background: url("imagenes/escena/boton-redondo.webp") center / contain no-repeat; }
+.barra .capturar-arco, body:has([data-mundo="luz"]) .barra .capturar-arco { display: none; }
 .capturar-arco { fill: var(--hoja); stroke: color-mix(in srgb, var(--luz) 60%, transparent); stroke-width: 1.5; }
-.capturar-mas { fill: none; stroke: var(--luz); stroke-width: 5; }
+.capturar-mas { fill: none; stroke: #f1dca0; stroke-width: 6; }
+.capturar svg { overflow: visible; }
 .sin-barra .barra { display: none; }
 
 /* ---- Hoy: la puerta ---- */
@@ -188,15 +191,19 @@ progress::-moz-progress-bar { background: var(--luz); }
   position: absolute;
   inset: auto 0 0;
   z-index: -1;
-  height: 5rem;
-  background: linear-gradient(to top, var(--noche), transparent);
+  height: 9rem;
+  /* El muro es claro: abajo se oscurece para que se lean los enlaces del pie. */
+  background: linear-gradient(to top, var(--noche) 0%, color-mix(in srgb, var(--noche) 70%, transparent) 45%, transparent);
 }
 /* La puerta y el personaje son un solo dibujo que crece con el alto de la pantalla. */
 .mundo { position: absolute; inset-block: 0; left: 50%; z-index: -1; aspect-ratio: 375 / 700; translate: -50%; transform-origin: 50% 58%; }
 .puerta { display: block; width: 100%; height: 100%; overflow: visible; }
 /* Cada piedra del muro: rosada si está limpia, verde si el musgo la cubre. */
-.puerta .piedra { fill: var(--piedra); transition: fill 1.2s ease; }
-.puerta .piedra.con-musgo { fill: var(--musgo); }
+/* Los cuatro momentos de la puerta, uno sobre otro: se ve solo el de ahora. */
+.puerta-cuadro { opacity: 0; transition: opacity 160ms linear; }
+.puerta-cuadro.visible { opacity: 1; }
+/* El musgo de lo pendiente: un velo verde sobre el muro que se aclara con cada inicio. */
+.musgo-velo { mix-blend-mode: multiply; transition: opacity 1.2s ease; }
 /* El personaje y lo que tiene junto a la puerta: su dibujo usa las medidas de la puerta. */
 .mundo .en-puerta { position: absolute; top: 29.2857%; left: 3.3333%; width: 93.3333%; }
 
@@ -228,21 +235,19 @@ progress::-moz-progress-bar { background: var(--luz); }
   translate: -50%;
   display: grid;
   place-items: center;
+  align-content: center;
   width: min(76%, 17rem);
-  min-height: 4.75rem;
-  padding: 0.5rem 1rem 0.6rem;
-  /* El umbral: un arco translúcido sobre el escalón, con la forma de la puerta. */
-  border: 1px solid color-mix(in srgb, var(--luz) 55%, transparent);
-  border-radius: 3rem 3rem 0.6rem 0.6rem;
-  background: color-mix(in srgb, var(--noche) 55%, transparent);
-  -webkit-backdrop-filter: blur(3px);
-  backdrop-filter: blur(3px);
-  box-shadow: 0 0 1.5rem color-mix(in srgb, var(--luz) 25%, transparent), inset 0 1px 0 color-mix(in srgb, var(--luz) 35%, transparent);
+  aspect-ratio: 720 / 226;
+  padding: 0.6rem 1rem 0.4rem;
+  /* El umbral: la placa verde con dorado y hojas, con la forma de la puerta. */
+  background: url("imagenes/escena/boton-arco.webp") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 0.35rem 0.6rem rgb(0 0 0 / 0.35));
   color: var(--hueso);
   font: 700 2.75rem/1 var(--titulos);
+  text-shadow: 0 0.1rem 0.3rem rgb(0 0 0 / 0.35);
   text-decoration: none;
 }
-.entrar:active { background: color-mix(in srgb, var(--luz-honda) 40%, transparent); }
+.entrar:active { filter: brightness(1.12) drop-shadow(0 0.2rem 0.4rem rgb(0 0 0 / 0.35)); }
 .escena-pie {
   position: absolute;
   inset: auto var(--margen) 0.25rem;
@@ -262,12 +267,12 @@ progress::-moz-progress-bar { background: var(--luz); }
 .entrar-nota { margin-top: 0.2rem; color: color-mix(in srgb, var(--hueso) 80%, transparent); font: 500 1rem/1 var(--texto); }
 /* La puerta lateral, «Me cuesta entrar»: del ancho de la entrada, sin dominarla. */
 .escena-pie a.boton-lateral, .escena-pie button.boton-lateral {
-  display: grid; place-content: center; width: min(76vw, 17rem); min-height: 3rem; padding: 0.4rem 1rem;
-  border: 1px solid color-mix(in srgb, var(--hueso) 45%, transparent); border-radius: 999px;
-  background: color-mix(in srgb, var(--noche) 60%, transparent); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  display: grid; place-content: center; width: min(76vw, 17rem); aspect-ratio: 720 / 138; padding: 0 1rem; border: 0;
+  background: url("imagenes/escena/boton-pastilla.webp") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 0.25rem 0.4rem rgb(0 0 0 / 0.3));
   color: var(--hueso); font: 600 1.0625rem/1.1 var(--texto); text-decoration: none; cursor: pointer;
 }
-.escena-pie .boton-lateral:active { background: color-mix(in srgb, var(--hueso) 15%, transparent); }
+.escena-pie .boton-lateral:active { filter: brightness(1.15); }
 /* Mientras el globo ofrece salidas, o el día descansa, la puerta no insiste. */
 .escena:has(.charla, .cuesta-menu) .entrar, .escena:has(.charla, .cuesta-menu) .boton-lateral, .en-descanso .entrar { display: none; }
 
@@ -885,7 +890,7 @@ dialog form:not(.editor) { display: flex; flex-wrap: wrap; justify-content: end;
 .revision .boton { display: grid; place-content: center; text-decoration: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .puerta .piedra { transition: none; }
+  .puerta-cuadro, .musgo-velo { transition: none; }
 }
 
 /* Salida: un solo eje centrado. El premio es el centro; dos acciones de igual tamaño. */

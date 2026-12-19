@@ -413,6 +413,7 @@ export async function mostrar({ id, hoy, senal, recargar }) {
     destino: !ocupado && pedido ? entradaDe(pedido, hoy) : destinoSinPedido,
     accion: botin && encendido('botin') ? 'Cobrar' : partida || botin ? 'Seguir' : 'Entrar',
     nota: ganado && !ocupado ? 'sin presión' : null,
+    cerrada: descanso,
   });
   laEscena.classList.toggle('en-descanso', descanso);
   return el('div', { class: 'hoy' },

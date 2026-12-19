@@ -384,3 +384,12 @@ Andrés vio cuatro modelos mentales en la misma pantalla (negociar 5 minutos, do
 - «¿Día malo? 2 minutos» salió del pie: está dentro de «Me cuesta». Abajo quedan «Lo hice en la obra», «Cerrar el día» de noche y la revisión los domingos.
 - Fuera los «5 minutos» de lo que dice el zorro, de los avisos de ntfy, de «Entrar con ese paso» en la conversación y de los pasos por emoción.
 - El + de la barra se llama «Nueva tarea» y tiene el tamaño de los otros dos.
+
+## Assets dibujados de Andrés en el recibidor (19 de diciembre de 2026)
+
+- Andrés mandó el muro de piedra con suelo, la puerta en cuatro momentos (cerrada, entreabierta, abriéndose, abierta), botones verdes con dorado y un ícono con el zorro asomado. Se recortaron los fondos y viven en `imagenes/escena/` y `iconos/`.
+- El muro (con espejos a los lados) y la puerta reemplazan el dibujo geométrico; el vano sigue en `contorno` y `CAJA_VANO` para las otras pantallas.
+- La puerta muestra un momento según los inicios de hoy: 0 entreabierta, 1-2 abriéndose, 3 o más abierta. Cerrada solo con el día en descanso. Al entrar pasa por los momentos que faltan.
+- El musgo ahora es un velo verde sobre el muro, hasta 45 %, que se aclara con cada inicio. La madrugada y la noche oscurecen y calientan las imágenes con un filtro.
+- Entrar usa la placa en arco con hojas doradas, la puerta lateral usa la pastilla y el + de «Nueva tarea» va sobre la moneda redonda. El botón cuadrado queda guardado para botones de ícono.
+- El personaje sigue de frente: con 85 capas de accesorios, cada dirección nueva multiplicaría el dibujo.

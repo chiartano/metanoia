@@ -1,4 +1,4 @@
-# METANOIA: estado al 18 de diciembre de 2026
+# METANOIA: estado al 19 de diciembre de 2026
 
 Lee esto primero si continúas el trabajo en un chat nuevo.
 
@@ -44,6 +44,8 @@ Revisión pantalla por pantalla, que es la fase actual:
   - "Me cuesta entrar" es botón lateral y abre: mirar el cuarto, la tarea me bloquea, hoy no puedo (descanso del día o 2 minutos).
   - Día ganado tiene su estado: "Hoy ya está ganado…", "Entrar sin presión" y "Solo ver mi cuarto".
   - El + de la barra dice "Nueva tarea" y es del tamaño de los otros.
+- **Assets de Andrés** (19 dic): muro de piedra, puerta en 4 momentos, botones verdes con dorado e ícono del zorro asomado, en `imagenes/escena/` e `iconos/`. Ver HITOS.md.
+  - Decisión: el zorro queda de frente con gestos breves, sin 4 u 8 direcciones.
 - **Sala** (da3b864):
   - Tres zonas: Tu progreso, Tu personaje y su cuarto, y Lo que evitas.
   - Cifras en una línea y en singular.
@@ -66,7 +68,8 @@ Revisión pantalla por pantalla, que es la fase actual:
 ## Lo que falta probar en su Android
 
 - Que "Voy" en un aviso abra la app instalada y no el navegador.
-- Las pantallas nuevas en su celular: recompensa, recibidor replanteado (tres estados y "Me cuesta entrar") y Sala en zonas.
+- Las pantallas nuevas en su celular: recompensa, recibidor replanteado (tres estados, "Me cuesta entrar" y los assets dibujados) y Sala en zonas.
+- Que el ícono nuevo se vea bien al reinstalar la app (Android guarda el viejo hasta reinstalar).
 - Que la luz a las 5:30 no deslumbre y que el musgo se limpie al volver de una sesión.
 - Que en la Sala el zorro lleve lo mismo que en el recibidor, como la camisa gris y el pin.
 

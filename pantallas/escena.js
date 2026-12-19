@@ -8,12 +8,12 @@ const MS_ENTRADA = 700;
 // `pedido`, lo que dice, y `pie`, lo que va debajo de Entrar.
 // `musgo` y `musgoAntes`: si se limpió desde la última vez, se ve cómo se destapan las piedras.
 // `destino`: la ruta, o una función que la prepara al entrar (por ejemplo, crea la tarea).
-// `nota`: una línea pequeña bajo la acción, como «sin presión».
-export function escena({ inicios, musgo = 0, musgoAntes = null, ambiente = 'dia', arriba, personaje, pedido, pie = [], destino, accion, nota = null }) {
+// `nota`: una línea pequeña bajo la acción, como «sin presión». `cerrada`: el día descansa.
+export function escena({ inicios, musgo = 0, musgoAntes = null, ambiente = 'dia', arriba, personaje, pedido, pie = [], destino, accion, nota = null, cerrada = false }) {
   let a = destino;
   const href = (d) => (typeof d === 'function' ? '#mazmorra' : d);
   const limpiando = musgoAntes !== null && musgoAntes > musgo + 0.01;
-  const puerta = dibujarPuerta({ inicios, musgo: limpiando ? musgoAntes : musgo });
+  const puerta = dibujarPuerta({ inicios, musgo: limpiando ? musgoAntes : musgo, cerrada });
   if (limpiando) setTimeout(() => puerta.ponerMusgo(musgo), 700);
   const nodo = el('section', { class: 'escena', 'data-ambiente': ambiente, 'aria-label': 'La puerta' },
     el('div', { class: 'mundo' }, puerta.nodo, personaje),
