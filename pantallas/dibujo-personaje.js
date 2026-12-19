@@ -41,17 +41,18 @@ export function resplandor(pincel, x, y, radio) {
 
 // Medidas del dibujo original.
 const PIES = [432, 1046];
-const HOMBRO = [352, 522];
-const CODO = [303, 625]; // Donde empieza a doblarse el brazo izquierdo; el derecho es su espejo.
-const MANO = [240, 752];
-const EJE = [-0.4, 0.9165];
+const HOMBRO = [284, 567];
+const CODO = [247, 709]; // Donde empieza a doblarse el brazo izquierdo; el derecho es su espejo.
+const MANO = [210, 795];
+const BRAZO_D_ADENTRO = 17;
+const EJE = [-0.395, 0.919];
 const FRANJAS_CODO = 16;
 const LARGO_CODO = 72;
 const OJOS = [{ pieza: 'ojo_i', x: 361.5 }, { pieza: 'ojo_d', x: 502.5 }];
-const OJO_Y = 333;
-const BASE_OREJA = [330, 234]; // Centro de la base de la izquierda; la derecha es su espejo.
-const SALIDA_OREJA = [-0.804, -0.594]; // Hacia dónde crece.
-const LARGO_OREJA = 100;
+const OJO_Y = 333; // El zorro nuevo (19 dic) se recortó para que sus ojos queden aquí.
+const BASE_OREJA = [331, 232]; // Centro de la base de la izquierda; la derecha es su espejo.
+const SALIDA_OREJA = [-0.375, -0.927]; // Hacia dónde crece.
+const LARGO_OREJA = 115;
 const AIRE = 44; // Espacio alrededor de la oreja para que la punta no se corte al girar.
 const DURA_SALUDO = 2.5;
 // El orden en que se ponen las cosas sobre el cuerpo.
@@ -140,8 +141,8 @@ export function nuevoPersonaje(img, lleva = {}, animo = 'neutral') {
     const turno = pose.pausas > 0.5 ? (ciclo < 1.4 ? Math.sin((Math.PI * ciclo) / 1.4) : 0) : 1;
     const arriba = [];
     const abajo = [];
-    let x = 490;
-    let y = 800;
+    let x = 545;
+    let y = 766;
     for (let i = 0; i <= N; i++) {
       const u = i / N;
       const a = rad(pose.cola + pose.rizo * u ** 1.1 + pose.amplitud * turno * Math.sin(fase - u * 1.6) * (0.35 + u));
@@ -155,7 +156,7 @@ export function nuevoPersonaje(img, lleva = {}, animo = 'neutral') {
     const silueta = () => { ctx.beginPath(); curva(arriba); curva(abajo.toReversed(), false); ctx.closePath(); };
     aparte(() => {
       silueta();
-      ctx.fillStyle = '#dcb78d';
+      ctx.fillStyle = '#d4894a';
       ctx.fill();
       ctx.clip();
       // La punta clara, con el borde en picos como el pelaje.
@@ -165,29 +166,29 @@ export function nuevoPersonaje(img, lleva = {}, animo = 'neutral') {
       for (let i = 12; i <= N; i++) ctx.lineTo(...medio(i, 1.4));
       for (let i = N; i >= 11; i--) ctx.lineTo(...medio(i, -0.4));
       ctx.closePath();
-      ctx.fillStyle = '#f6dfc0';
+      ctx.fillStyle = '#f5e2c2';
       ctx.fill();
       ctx.beginPath();
       curva(Array.from({ length: N + 1 }, (_, i) => medio(i, 0.64)));
       for (let i = N; i >= 0; i--) ctx.lineTo(...medio(i, 1.3));
       ctx.closePath();
-      ctx.fillStyle = 'rgb(160 96 84 / 0.28)';
+      ctx.fillStyle = 'rgb(140 70 30 / 0.28)';
       ctx.fill();
     });
     silueta();
     ctx.lineWidth = 4.5;
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#7d543e';
+    ctx.strokeStyle = '#6b3f22';
     ctx.stroke();
     ctx.beginPath();
     curva(arriba.slice(4, 17));
-    ctx.strokeStyle = '#b08bb8';
+    ctx.strokeStyle = '#ecb47c';
     ctx.stroke();
   }
 
   function ojo({ pieza, x }, parpado, feliz) {
-    const RX = 33;
-    const RY = 33;
+    const RX = 36;
+    const RY = 36;
     const borde = (u) => {
       const abierto = OJO_Y - (RY + 1) * Math.sqrt(Math.max(0, 1 - u * u));
       const bajando = OJO_Y + 6 + 13 * (1 - u * u);
@@ -228,8 +229,8 @@ export function nuevoPersonaje(img, lleva = {}, animo = 'neutral') {
   }
 
   function boca() {
-    const cx = 431.7;
-    const y = 407;
+    const cx = 433;
+    const y = 411;
     const w = 42 * pose.bocaAncho;
     const c = 11 * pose.bocaCurva;
     ctx.lineWidth = 2.9;
@@ -254,7 +255,7 @@ export function nuevoPersonaje(img, lleva = {}, animo = 'neutral') {
       });
     }
     ctx.beginPath();
-    ctx.moveTo(cx, 391);
+    ctx.moveTo(cx, 396);
     ctx.lineTo(cx, y);
     ctx.moveTo(cx - w, y - c * 0.5);
     ctx.bezierCurveTo(cx - w * 0.75, y + c * 0.75, cx - w * 0.3, y + c * 0.6, cx, y);
@@ -264,7 +265,8 @@ export function nuevoPersonaje(img, lleva = {}, animo = 'neutral') {
 
   // ---- Brazos ----
   // El hombro gira entero y el codo se reparte en franjas finas, para que no se quiebre.
-  const real = (lado, x) => (lado === 1 ? x : 864 - x);
+  // El brazo derecho es el espejo del izquierdo, pero en el dibujo está un poco más adentro.
+  const real = (lado, x) => (lado === 1 ? x : 864 - x - BRAZO_D_ADENTRO);
   function doblarBrazo(lado, hombro, codo, cadaFranja) {
     girar(real(lado, HOMBRO[0]), HOMBRO[1], hombro * lado);
     for (let i = 0; i < FRANJAS_CODO; i++) {
@@ -347,7 +349,7 @@ export function nuevoPersonaje(img, lleva = {}, animo = 'neutral') {
   }
   function doblar(o, { x, y }, lado, grados, estira) {
     const { ancho, alto, origen, salida: { data } } = o;
-    const bx = real(lado, BASE_OREJA[0]) - x + AIRE;
+    const bx = (lado === 1 ? BASE_OREJA[0] : 864 - BASE_OREJA[0]) - x + AIRE;
     const by = BASE_OREJA[1] - y + AIRE;
     const nx = SALIDA_OREJA[0] * lado;
     const ny = SALIDA_OREJA[1];
@@ -459,8 +461,8 @@ export function nuevoPersonaje(img, lleva = {}, animo = 'neutral') {
     const p = Math.max(0, 1 - Math.abs(t - parpadeo - 0.09) / 0.09);
     const parpado = Math.max(pose.parpado, p);
     for (const o of OJOS) ojo(o, parpado, pose.feliz);
-    aparte(() => { ctx.translate(0, pose.cejaY); girar(361, 272, -pose.cejaA); poner('ceja_i'); });
-    aparte(() => { ctx.translate(0, pose.cejaY); girar(503, 272, pose.cejaA); poner('ceja_d'); });
+    aparte(() => { ctx.translate(0, pose.cejaY); girar(372, 260, -pose.cejaA); poner('ceja_i'); });
+    aparte(() => { ctx.translate(0, pose.cejaY); girar(512, 270, pose.cejaA); poner('ceja_d'); });
     de('cara').forEach(poner);
     oreja('oreja_i', 1, pose.orejaI + sacudir('orejaI'));
     oreja('oreja_d', -1, pose.orejaD + sacudir('orejaD'));

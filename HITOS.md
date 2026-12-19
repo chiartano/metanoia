@@ -400,4 +400,13 @@ Andrés vio cuatro modelos mentales en la misma pantalla (negociar 5 minutos, do
 - La nota del zorro es el papel rasgado con cola (`border-image`, crece con el texto). El título va con serifa y la segunda línea en cursiva. «No es esta» es una pastilla con flechas en círculo.
 - Entrar usa la placa verde con esquinas cortadas. «Me cuesta entrar» y «Solo ver mi cuarto» usan la tabla de madera (con una mano en «Me cuesta entrar»). Los enlaces del pie van en papelitos rasgados, con ✓ en «Lo hice en la obra».
 - La barra es la tabla de madera (tapas originales y el centro estirado como veta). Los íconos dibujados se encienden con `aria-current` y el medallón sube sobre la escena.
-- Quedaron fuera la placa en arco y la pastilla del día anterior. El zorro de 6 poses espera la decisión de Andrés: el actual es un muñeco por piezas con 85 capas de accesorios.
+- Quedaron fuera la placa en arco y la pastilla del día anterior.
+
+## Zorro nuevo de Andrés, por piezas (19 de diciembre de 2026)
+
+- Andrés eligió que se recortara su zorro de 6 poses (original en /mnt/project-files/metanoia/assets-andres/zorro-6-poses.jpg). Se usó la pose base. La cabeza se escaló con la distancia entre los ojos (141 del lienzo) y el cuerpo con el alto de cuello a pies; todo en las unidades de siempre (864 × 1152, pies en 432, 1046).
+- Ojos, cejas y boca se sacaron de la cabeza y el hueco se rellenó con pelaje (inpaint); la boca sigue dibujada en código. Las orejas se cortan en su base para doblarse.
+- La camiseta pasa al verde clave para teñirse, con la franja clara de los hombros y sin tocar los contornos (que quedan oscuros en cualquier color). El cuerpo se guarda sin pérdida: con pérdida, el verde se corría al jean.
+- Cada manga se corta por su dobladillo medido; el brazo empieza justo debajo y lleva un trozo oculto bajo la manga para cuando sube. El derecho es el espejo del izquierdo, 17 unidades más adentro (`BRAZO_D_ADENTRO`).
+- Puntos nuevos del muñeco (hombro, codo, mano, base de la oreja, boca, cola) y colores de la cola tomados del dibujo. Muñequeras, pulsera y reloj se movieron a la muñeca nueva.
+- Color nuevo «Azul noche» (#2f3652), el primero de la lista, igual al dibujo. Lo guardado por el usuario no cambia.

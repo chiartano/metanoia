@@ -47,7 +47,7 @@ Revisión pantalla por pantalla, que es la fase actual:
 - **Assets de Andrés** (19 dic): muro de piedra, puerta en 4 momentos, botones verdes con dorado e ícono del zorro asomado, en `imagenes/escena/` e `iconos/`. Ver HITOS.md.
   - Decisión: el zorro queda de frente con gestos breves, sin 4 u 8 direcciones.
 - **Estilo ilustrado** (19 dic, segunda hoja de Andrés): nota de papel rasgado, placa verde para Entrar, tabla de madera para "Me cuesta entrar", papelitos en el pie y barra de madera con arco, casa y medallón dibujados.
-  - Pendiente: Andrés mandó un zorro nuevo en 6 poses (base, saludando, inhalando y exhalando, natural y meditación) con camiseta azul oscuro. No entra tal cual porque el zorro actual se arma por piezas y lleva accesorios. Se le preguntó si lo manda por piezas.
+- **Zorro nuevo** (19 dic): la pose base del zorro de 6 poses de Andrés, recortada por piezas para el muñeco (cabeza, orejas, ojos, cejas, cuerpo, brazos, pies). Los accesorios siguen encajando. Color nuevo de camiseta "Azul noche" (el primero de la lista): Andrés debe elegirlo en el vestidor para que coincida con su dibujo. Las otras 5 poses quedan guardadas (podrían servir para un ejercicio de respiración); el saludo y la respiración se animan en código.
 - **Sala** (da3b864):
   - Tres zonas: Tu progreso, Tu personaje y su cuarto, y Lo que evitas.
   - Cifras en una línea y en singular.
@@ -73,7 +73,8 @@ Revisión pantalla por pantalla, que es la fase actual:
 - Las pantallas nuevas en su celular: recompensa, recibidor replanteado (tres estados, "Me cuesta entrar" y los assets dibujados) y Sala en zonas.
 - Que el ícono nuevo se vea bien al reinstalar la app (Android guarda el viejo hasta reinstalar).
 - Que la luz a las 5:30 no deslumbre y que el musgo se limpie al volver de una sesión.
-- Que en la Sala el zorro lleve lo mismo que en el recibidor, como la camisa gris y el pin.
+- Que en la Sala el zorro lleve lo mismo que en el recibidor, como la camisa y el pin.
+- El zorro nuevo en su celular, con "Azul noche" elegido en el vestidor.
 
 ## Pendiente
 

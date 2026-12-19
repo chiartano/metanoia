@@ -1,6 +1,6 @@
 // Guarda la app completa para abrirla sin conexión.
 // VERSION y ARCHIVOS los escribe `npm run sellar`: no los edites a mano.
-const VERSION = '953c995588';
+const VERSION = 'ee850702e5';
 const ARCHIVOS = [
   './',
   'index.html',
