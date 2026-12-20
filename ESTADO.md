@@ -51,6 +51,9 @@ Revisión pantalla por pantalla, que es la fase actual:
 - **Poses dibujadas** (19 dic, tras la crítica de Andrés): el zorro ya no salta, no se estira ni dobla los brazos. Saludar (y celebrar) es su pose "Saludando"; respirar hondo en el taller alterna sus poses "Inhalando" y "Exhalando". La cola es la suya, recortada, y apenas se mece. Los gestos estirarse, caminar, balancearse y flexión quedan quietos hasta tener sus poses.
   - Lo rosado de los accesorios pasó a mostaza, musgo o azul noche mientras él los redibuja.
   - Lista de assets pedida: doc https://claude.ai/artifact/YGTpQKPAjmSRY9XdRF5sxi (11 poses y caras, 28 accesorios, 42 objetos del cuarto, reglas y paleta).
+- **Zorro de 13 poses** (20 dic): Andrés mandó 13 poses (base, ojos cerrados, contento, concentrado, cansado, pidiendo, saludo en 2 cuadros, celebrando, estirándose, caminando en 2 cuadros, músculo). El muñeco por piezas se retiró: cada ánimo es una pose, parpadea con "ojos cerrados", saluda alternando 2 cuadros, celebra con los brazos arriba, y los gestos aprendidos son poses (estirarse, caminar, músculo, respirar hondo). Cabezas y cuerpos igualados para que no salte al cambiar.
+  - La camiseta se tiñe con una máscara por pose (`pose_x_ropa.png`). Los accesorios se llevan a cada pose con matrices (`POSES` en dibujo-personaje.js); los de muñeca y mano se ocultan cuando esa mano está ocupada.
+  - Inhalar/exhalar siguen siendo de la hoja vieja (igualados): si Andrés los manda en el estilo nuevo, se cambian.
 - **Sala** (da3b864):
   - Tres zonas: Tu progreso, Tu personaje y su cuarto, y Lo que evitas.
   - Cifras en una línea y en singular.
@@ -81,7 +84,7 @@ Revisión pantalla por pantalla, que es la fase actual:
 
 ## Pendiente
 
-0. Esperar los assets de la lista (poses y caras primero) y pasar el zorro del todo a poses dibujadas; después, los accesorios y objetos nuevos.
+0. Poses listas (20 dic). Faltan los 28 accesorios y 42 objetos redibujados de la lista; cuando lleguen, ubicarlos por pose.
 
 1. En el taller, "Hecho" o "Avancé" aparecen desde el minuto 5 y el día se gana ahí (`CONFIG.mazmorra.minutos_libres`). Andrés pidió una sesión con cierre positivo ("Terminé por ahora") y no solo el reloj: pendiente de su visto bueno.
 2. Seguir la revisión pantalla por pantalla. Faltan, entre otras: Libreta/captura (+), taller (ya tuvo una ronda), cierre de la noche, revisión de la semana, rescate (2 minutos), Ajustes y primer uso.

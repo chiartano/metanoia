@@ -2,7 +2,7 @@
 // en la puerta o en su cuarto, las cosas que ha ganado. Se mueve solo mientras se ve.
 import { cuartoDe, gestosDe, juntoDe, puestosDe } from '../reglas/personaje.js';
 import { ASENTARSE, CUARTO, paredes, ponerCosa } from './cuarto.js';
-import { nuevoPersonaje } from './dibujo-personaje.js';
+import { NOMBRES_DE_POSES, nuevoPersonaje } from './dibujo-personaje.js';
 import { tenir } from './tenir.js';
 import { el, sinMovimiento } from './ui.js';
 
@@ -18,7 +18,7 @@ const MARCOS = {
   puerta: { x: 12.5, y: 205, ancho: 350, alto: 400, pies: [187.5, 549], escala: 0.25 },
   cuarto: { x: 0, y: 0, ...CUARTO, pies: [175, 498], escala: 0.25 },
 };
-const BASE = ['cuerpo', 'brazo_i', 'brazo_d', 'pies', 'cola', 'cabeza', 'ojo_i', 'ojo_d', 'ceja_i', 'ceja_d', 'oreja_i', 'oreja_d', 'pose_saludo', 'pose_inhala', 'pose_exhala'];
+const BASE = NOMBRES_DE_POSES.map((n) => `pose_${n}`);
 const NITIDEZ = 2; // Puntos por píxel como máximo: más no se nota y cuesta batería.
 
 // ---- Imágenes ----
@@ -42,19 +42,23 @@ function cargar(ruta) {
   return imagenes.get(ruta);
 }
 
-// La camiseta viene en un verde plano (`ropa.clave`) y se tiñe del color elegido, una vez
-// por color mientras la app está abierta.
+// Cada pose trae al lado la máscara de su camiseta (`_ropa.png`); se tiñe del color elegido,
+// una vez por color mientras la app está abierta.
 const tenidas = new Map();
-function tenida(ruta, clave, color) {
+function tenida(ruta, color) {
   const id = `${ruta} ${color}`;
   if (!tenidas.has(id)) {
-    tenidas.set(id, cargar(ruta).then((original) => {
+    tenidas.set(id, Promise.all([cargar(ruta), cargar(ruta.replace(/\.webp$/, '_ropa.png'))]).then(([original, mascara]) => {
       if (!original) { tenidas.delete(id); return null; }
+      if (!mascara) return original;
       const lienzo = el('canvas', { width: original.naturalWidth, height: original.naturalHeight });
       const pincel = lienzo.getContext('2d', { willReadFrequently: true });
+      pincel.drawImage(mascara, 0, 0);
+      const marca = pincel.getImageData(0, 0, lienzo.width, lienzo.height).data;
+      pincel.clearRect(0, 0, lienzo.width, lienzo.height);
       pincel.drawImage(original, 0, 0);
       const datos = pincel.getImageData(0, 0, lienzo.width, lienzo.height);
-      tenir(datos.data, clave, color);
+      tenir(datos.data, marca, color);
       pincel.putImageData(datos, 0, 0);
       return lienzo;
     }));
@@ -87,7 +91,7 @@ async function armar(catalogo, personaje, lugar) {
   const img = {};
   await Promise.all(nombres.map(async ([nombre, desde]) => {
     const ruta = `${desde}${nombre}.webp`;
-    const imagen = await (ropa.tenidas.includes(nombre) ? tenida(ruta, ropa.clave, color) : cargar(ruta));
+    const imagen = await (ropa.tenidas.includes(nombre) ? tenida(ruta, color) : cargar(ruta));
     if (!imagen) return;
     const [x, y] = piezas[nombre] ?? [0, 0];
     img[nombre] = { imagen, x, y };
@@ -148,9 +152,8 @@ export async function figura({ catalogo, personaje }, expresion, { busto = false
   const [px, py] = marco.pies;
   vivo.style.transformOrigin = `${(100 * (px - marco.x)) / marco.ancho}% ${(100 * (py - marco.y)) / marco.alto}%`;
   const aprendido = gestosDe(catalogo, personaje).includes(gesto);
-  // Respirar hondo usa las poses dibujadas; los demás gestos esperan las suyas.
-  if (aprendido && gesto === 'respirar-hondo') personajeVivo.respirar();
-  const salta = expresion === 'contento'; // Celebra saludando, desde el primer día.
+  if (aprendido) personajeVivo.gesto(gesto); // Cada gesto es una pose dibujada.
+  const salta = expresion === 'contento' && !(aprendido && gesto === 'agacharse'); // Celebra desde el primer día.
   const clase = ['figura', busto && 'busto', lugar && `en-${lugar}`].filter(Boolean).join(' ');
   const etiqueta = lugar === 'cuarto' ? 'Tu personaje en su cuarto' : 'Tu personaje';
   const nodo = el('div', { class: clase, role: 'img', 'aria-label': `${etiqueta}, ${SIENTE[expresion] ?? SIENTE.neutral}` }, fondo, vivo);

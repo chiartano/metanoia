@@ -2,25 +2,34 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { tenir } from '../pantallas/tenir.js';
 
-const CLAVE = '#00b140';
-const tenido = (punto, color = '#f1ead0') => {
-  const pixeles = Uint8ClampedArray.from(punto);
-  tenir(pixeles, CLAVE, color);
-  return [...pixeles];
-};
+// Una camiseta azul oscuro de tres puntos (normal, sombra, luz) y un punto de piel.
+const camiseta = () => Uint8ClampedArray.from([50, 52, 70, 255, 30, 31, 42, 255, 70, 73, 98, 255, 214, 140, 80, 255]);
+const mascara = Uint8ClampedArray.from([255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 0, 0, 0, 255]);
 
-test('el verde de la camiseta pasa a ser el color elegido', () => {
-  assert.deepEqual(tenido([0, 177, 64, 255]), [241, 234, 208, 255]);
-  assert.deepEqual(tenido([0, 177, 64, 120], '#4b4a55'), [75, 74, 85, 120], 'conserva la transparencia del borde');
+test('lo que es camiseta pasa al color elegido', () => {
+  const p = camiseta();
+  tenir(p, mascara, '#f1ead0');
+  assert.deepEqual([...p.slice(0, 4)], [241, 234, 208, 255]);
 });
 
-test('las sombras de la camiseta siguen siendo sombras', () => {
-  const [r, g, b] = tenido([0, 140, 51, 255]);
-  assert.ok(Math.abs(r - 241 * 0.79) < 3 && Math.abs(g - 234 * 0.79) < 3 && Math.abs(b - 208 * 0.79) < 3, `${r} ${g} ${b}`);
+test('las sombras y las luces de la camiseta se conservan', () => {
+  const p = camiseta();
+  tenir(p, mascara, '#f1ead0');
+  assert.ok(p[4] < 241 * 0.85, `sombra ${p[4]}`);
+  assert.ok(p[8] > 241 * 1.0 || p[8] === 255, `luz ${p[8]}`);
 });
 
-test('la piel, el pelo, el pantalón y lo transparente no cambian', () => {
-  for (const punto of [[217, 189, 184, 255], [59, 12, 49, 255], [93, 90, 107, 255], [251, 247, 228, 255], [0, 0, 0, 0], [0, 177, 64, 0]]) {
-    assert.deepEqual(tenido(punto), punto);
-  }
+test('la piel y lo transparente no cambian', () => {
+  const p = camiseta();
+  tenir(p, mascara, '#a3b657');
+  assert.deepEqual([...p.slice(12)], [214, 140, 80, 255]);
+  const vacio = Uint8ClampedArray.from([50, 52, 70, 0]);
+  tenir(vacio, Uint8ClampedArray.from([255, 0, 0, 255]), '#a3b657');
+  assert.deepEqual([...vacio], [50, 52, 70, 0]);
+});
+
+test('el borde de la máscara mezcla los dos colores', () => {
+  const p = Uint8ClampedArray.from([50, 52, 70, 255, 50, 52, 70, 255]);
+  tenir(p, Uint8ClampedArray.from([255, 0, 0, 255, 128, 0, 0, 255]), '#f1ead0');
+  assert.ok(p[4] > 50 && p[4] < 241, `${p[4]}`);
 });

@@ -419,3 +419,12 @@ Andrés vio cuatro modelos mentales en la misma pantalla (negociar 5 minutos, do
 - La cola es la de su dibujo (`cola.webp`), girando unos grados desde su raíz.
 - Lo rosado de 37 accesorios y objetos se pasó a mostaza, musgo o azul noche, con sus sombras. El mechón de la banda quedó del color del pelo nuevo.
 - Scripts: /mnt/project-files/metanoia/herramientas/ (zorro-por-piezas.py, poses-enteras.py, cola.py, sin-rosado.py).
+
+## El zorro pasa a 13 poses dibujadas (20 de diciembre de 2026)
+
+- Hojas originales: /mnt/project-files/metanoia/assets-andres/poses-13-{a,b,c,d}.jpg. Scripts en /mnt/project-files/metanoia/herramientas/ (p13_*.py).
+- Cada pose se recorta sin fondo ni sombra y se iguala con la base: el cuerpo por el largo de cuello a pies (las hojas venían a escalas distintas) y la cabeza por la distancia entre los ojos, escalada desde la barbilla (en otras hojas la cabeza venía hasta 13 % más grande). Estirándose no se separa la cabeza (los puños la tocan) y se reparte la diferencia.
+- Se guardan con pérdida (unos 80 KB cada una) y con la máscara de la camiseta aparte; `tenir` usa la máscara y conserva las sombras con la mediana de luz de la camiseta.
+- dibujo-personaje.js se reescribió: ánimo → pose, parpadeo con «cerrados» solo en la base, saludo de 2 cuadros cada 0,3 s, celebrar = «celebra», tocar = saludar, gestos: estirarse y flexión una vez, caminar 4 pasos cada 8 s, respirar hondo alterna inhala y exhala cada 3 s.
+- Accesorios: medidas viejas llevadas a cada pose. Cabeza por la nariz y la inclinación; cuerpo con una sola matriz; muñecas medidas a mano por pose; los tenis por pie, siguiendo al que se levanta; lo que agarra la mano se oculta si esa mano está arriba u ocupada.
+- Se borraron las piezas del muñeco (cuerpo, brazos, cabeza, ojos, cejas, orejas, pies, cola).
