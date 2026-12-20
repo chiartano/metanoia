@@ -29,6 +29,7 @@ const CUERPO = [0.9373, 0, 0, 0.9373, 34.1522, 66.1607];
 const PIES_T = [[1.06, 0, 0, 1.06, 352.5 - 1.06 * 351, 1066 - 1.06 * 1059], [1.06, 0, 0, 1.06, 517.5 - 1.06 * 512.5, 1066 - 1.06 * 1059]];
 const MANO = [625, 810]; // La mano derecha de la base, donde va lo que agarra.
 const MANO_VIEJA = [637, 795];
+const DEDOS = 42; // Del centro de la mano a la punta de los dedos: de ahí para abajo, lo que agarra va delante.
 export const POSES = {
   base: { cabeza: [1.0424, 0.0, -0.0, 1.0424, -16.0201, 2.1292], muneca_i: [0.935, 0.0654, -0.0654, 0.935, 79.8528, 54.0564], muneca_d: [0.9373, 0.0, -0.0, 0.9373, 45.4419, 67.657], mano: [0, 0], pies: [[0.0, 0.0], [0.0, 0.0]] },
   cerrados: { cabeza: [1.0424, 0.0, -0.0, 1.0424, -15.1201, 2.1292], muneca_i: [0.935, 0.0654, -0.0654, 0.935, 79.8528, 54.0564], muneca_d: [0.9373, 0.0, -0.0, 0.9373, 45.4419, 67.657], mano: [0, 0], pies: [[0.4, 0.0], [2.2, 0.1]] },
@@ -113,14 +114,21 @@ export function nuevoPersonaje(img, lleva = {}, animo = 'neutral') {
   const aparte = (dibujar) => { ctx.save(); dibujar(); ctx.restore(); };
   const con = (matriz, nombres) => { if (matriz && nombres.length) aparte(() => { ctx.transform(...matriz); nombres.forEach(poner); }); };
 
-  function enMano({ imagen, agarre, luz }, corre) {
+  // Lo que agarra se dibuja dos veces: entero detrás de la mano y, de los dedos para abajo, delante
+  // del cuerpo y la cola, para que se vea colgando de la mano.
+  function enMano({ imagen, agarre, luz }, corre, delante = false) {
     const pieza = img[imagen];
     if (!pieza) return;
     aparte(() => {
       ctx.translate(MANO[0] + corre[0], MANO[1] + corre[1]);
       ctx.scale(CUERPO[0], CUERPO[0]);
+      if (delante) {
+        ctx.beginPath();
+        ctx.rect(-2000, DEDOS / CUERPO[0], 4000, 4000);
+        ctx.clip();
+      }
       ctx.drawImage(pieza.imagen, -agarre[0], -agarre[1]);
-      if (luz) resplandor(ctx, luz[0] - agarre[0], luz[1] - agarre[1], luz[2]);
+      if (luz && delante) resplandor(ctx, luz[0] - agarre[0], luz[1] - agarre[1], luz[2]);
     });
   }
 
@@ -159,6 +167,7 @@ export function nuevoPersonaje(img, lleva = {}, animo = 'neutral') {
     con(CUERPO, de('atras'));
     if (meta.mano) de('mano').forEach((m) => enMano(m, meta.mano));
     poner(`pose_${pose}`);
+    if (meta.mano) de('mano').forEach((m) => enMano(m, meta.mano, true));
     con(meta.muneca_i, de('brazo_i'));
     con(meta.muneca_d, de('brazo_d'));
     pies(meta.pies);

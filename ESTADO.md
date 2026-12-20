@@ -84,7 +84,7 @@ Revisión pantalla por pantalla, que es la fase actual:
 
 ## Pendiente
 
-0. Poses listas (20 dic). Faltan los 28 accesorios y 42 objetos redibujados de la lista; cuando lleguen, ubicarlos por pose.
+0. Poses listas (20 dic). Los 27 accesorios redibujados ya están puestos (20 dic; falta la medalla, que sigue siendo la vieja). Faltan los 42 objetos del cuarto redibujados; cuando lleguen, ubicarlos.
 
 1. En el taller, "Hecho" o "Avancé" aparecen desde el minuto 5 y el día se gana ahí (`CONFIG.mazmorra.minutos_libres`). Andrés pidió una sesión con cierre positivo ("Terminé por ahora") y no solo el reloj: pendiente de su visto bueno.
 2. Seguir la revisión pantalla por pantalla. Faltan, entre otras: Libreta/captura (+), taller (ya tuvo una ronda), cierre de la noche, revisión de la semana, rescate (2 minutos), Ajustes y primer uso.

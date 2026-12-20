@@ -428,3 +428,13 @@ Andrés vio cuatro modelos mentales en la misma pantalla (negociar 5 minutos, do
 - dibujo-personaje.js se reescribió: ánimo → pose, parpadeo con «cerrados» solo en la base, saludo de 2 cuadros cada 0,3 s, celebrar = «celebra», tocar = saludar, gestos: estirarse y flexión una vez, caminar 4 pasos cada 8 s, respirar hondo alterna inhala y exhala cada 3 s.
 - Accesorios: medidas viejas llevadas a cada pose. Cabeza por la nariz y la inclinación; cuerpo con una sola matriz; muñecas medidas a mano por pose; los tenis por pie, siguiendo al que se levanta; lo que agarra la mano se oculta si esa mano está arriba u ocupada.
 - Se borraron las piezas del muñeco (cuerpo, brazos, cabeza, ojos, cejas, orejas, pies, cola).
+
+## Los 28 accesorios redibujados por Andrés (20 de diciembre de 2026)
+
+- Hojas originales: /mnt/project-files/metanoia/assets-andres/accesorios/hoja1..4. Scripts en /mnt/project-files/metanoia/herramientas/accesorios/ (cajas, cortar, farol, capas, prep, colocar, json_upd, pos.json).
+- Cada «asset suelto» se recorta sin fondo (relleno desde el borde y huecos de papel). Se colocan pensando en el lienzo de la pose base (`pos.json`: centro, ancho y giro) y `colocar.py` los lleva a las unidades viejas, así las matrices de cada pose siguen sirviendo.
+- Arreglos: la banda sin el arco de atrás (y sin el mechón aparte: trae el suyo); pañuelo, pañoleta y audífonos sin la parte que va detrás del cuello; las correas de la cámara estiradas hasta el cuello; el reloj acostado; el lápiz en espejo; el bastón en espejo para que el mango quede detrás de la mano.
+- Al farol se le quitó la pata dibujada y se le dibujó el asa entera.
+- Capas en dos partes: atrás va la capa entera y delante solo el cuello. La capa corta ahora también tiene parte de atrás (`capa_corta_atras`). La «parte trasera» de la capa larga no se usa porque el zorro siempre mira de frente.
+- Lo que agarra la mano se dibuja dos veces: entero detrás de la mano y, de los dedos para abajo (`DEDOS`), delante del cuerpo y la cola.
+- La medalla sigue siendo la vieja: no venía en las hojas.

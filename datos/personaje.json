@@ -21,36 +21,36 @@
     "pose_musculo": [182, 102],
     "pose_inhala": [233, 142],
     "pose_exhala": [195, 141],
-    "audifonos_puestos": [318, 392],
-    "banda_puesta": [291, 206],
-    "birrete_puesto": [290, 62],
-    "boina_puesta": [295, 74],
-    "bolso_puesto": [377, 425],
-    "bufanda_puesta": [324, 416],
-    "camara_puesta": [356, 404],
-    "capa_corta_puesta": [241, 426],
-    "capa_larga_atras": [194, 422],
-    "capa_larga_cuello": [296, 422],
-    "corbatin_puesto": [364, 452],
-    "corona_puesta": [285, 153],
-    "delantal_puesto": [302, 424],
-    "gafas_puestas": [292, 275],
-    "gorro_puesto": [307, 2],
-    "lapiz_puesto": [492, 221],
-    "mechon": [355, 128],
+    "audifonos_puestos": [326, 472],
+    "banda_puesta": [255, 113],
+    "birrete_puesto": [245, 34],
+    "boina_puesta": [238, 53],
+    "bolso_puesto": [327, 486],
+    "bufanda_puesta": [316, 452],
+    "camara_puesta": [363, 471],
+    "capa_corta_atras": [189, 424],
+    "capa_corta_puesta": [189, 424],
+    "capa_larga_atras": [193, 469],
+    "capa_larga_cuello": [193, 469],
+    "corbatin_puesto": [380, 475],
+    "corona_puesta": [250, 96],
+    "delantal_puesto": [257, 471],
+    "gafas_puestas": [286, 279],
+    "gorro_puesto": [289, 40],
+    "lapiz_puesto": [495, 183],
     "medalla_puesta": [378, 436],
-    "mochila_atras": [262, 392],
-    "mochila_correas": [333, 463],
-    "morral_puesto": [377, 425],
-    "munequera_d": [577, 713],
-    "munequera_i": [198, 713],
-    "panoleta_puesta": [336, 398],
-    "panuelo_puesto": [332, 418],
-    "pin_puesto": [338, 492],
-    "pulsera_puesta": [204, 722],
-    "reloj_puesto": [205, 721],
-    "tenis_puestos": [295, 918],
-    "toalla_puesta": [465, 471]
+    "mochila_atras": [284, 436],
+    "mochila_correas": [310, 515],
+    "morral_puesto": [278, 490],
+    "munequera_d": [571, 717],
+    "munequera_i": [193, 711],
+    "panoleta_puesta": [321, 459],
+    "panuelo_puesto": [321, 464],
+    "pin_puesto": [476, 565],
+    "pulsera_puesta": [191, 719],
+    "reloj_puesto": [196, 717],
+    "tenis_puestos": [294, 940],
+    "toalla_puesta": [454, 498]
   },
   "expresiones": [
     "neutral",
@@ -274,8 +274,7 @@
           "nombre": "Banda para la cabeza",
           "sitio": "cabeza",
           "capas": {
-            "cabeza": "banda_puesta",
-            "mechon": "mechon"
+            "cabeza": "banda_puesta"
           }
         },
         {
@@ -840,8 +839,8 @@
         "capas": {
           "mano": {
             "imagen": "farol_mano",
-            "agarre": [48, 7],
-            "luz": [48, 118, 150]
+            "agarre": [55, 4],
+            "luz": [57, 145, 150]
           }
         }
       },
@@ -862,6 +861,10 @@
         "nombre": "Capa corta",
         "sitio": "espalda",
         "capas": {
+          "atras": "capa_corta_atras",
+          "atras": "capa_corta_atras",
+          "atras": "capa_corta_atras",
+          "atras": "capa_corta_atras",
           "capa": "capa_corta_puesta"
         }
       },
@@ -885,7 +888,7 @@
         "capas": {
           "mano": {
             "imagen": "baston_mano",
-            "agarre": [66, 172]
+            "agarre": [225, 145]
           }
         }
       },
